@@ -14,6 +14,7 @@ class ClipWorker : public FlexDRWorker {
  public:
   using FlexDRWorker::FlexDRWorker;
   using FlexDRWorker::endRemoveNets_pathSeg;
+  using FlexDRWorker::initNetObjs_pathSeg;
 };
 
 void require(bool value, const char* message) {
@@ -54,12 +55,40 @@ void checkHighEdge(bool vertical, bool justTouches) {
   FlexDR router(&design, reference, config);
   ClipWorker worker(&router);
   worker.setRouteBox({0, 0, 40, 40});
+  auto checkInput = [&](bool repair) {
+    std::set<frNet*, frBlockObjectComp> nets;
+    std::map<frNet*, std::vector<std::unique_ptr<drConnFig>>, frBlockObjectComp> route, external;
+    worker.initNetObjs_pathSeg(original, nets, route, external);
+    require(nets.size() == 1 && *nets.begin() == &net, "input segment lost its net");
+    const auto& pieces = (repair ? route : external).at(&net);
+    require((repair ? external : route).empty(), "wrong input segment classification");
+    const std::vector<int> cuts = repair && !justTouches ? std::vector<int>{-20, 0, 40, 60}
+                                                        : std::vector<int>{-20, justTouches ? 0 : 60};
+    require(pieces.size() + 1 == cuts.size(), "wrong input piece count");
+    for (size_t i = 0; i < pieces.size(); ++i) {
+      const auto* piece = static_cast<const drPathSeg*>(pieces[i].get());
+      frPoint first, last;
+      frSegStyle pieceStyle;
+      piece->getPoints(first, last);
+      piece->getStyle(pieceStyle);
+      require(first == point(cuts[i]) && last == point(cuts[i + 1]), "wrong input piece order");
+      const bool atStart = i == 0;
+      const bool atEnd = i + 1 == pieces.size();
+      require(pieceStyle.getWidth() == 4 &&
+              pieceStyle.getBeginStyle() == (atStart ? frcVariableEndStyle : frcExtendEndStyle) &&
+              pieceStyle.getEndStyle() == (atEnd ? frcVariableEndStyle : frcExtendEndStyle) &&
+              pieceStyle.getBeginExt() == (atStart ? 1 : 5) &&
+              pieceStyle.getEndExt() == (atEnd ? 2 : 5), "wrong input endpoint style");
+    }
+  };
+  checkInput(false);
   std::set<std::pair<frPoint, frLayerNum>> boundaries;
   worker.endRemoveNets_pathSeg(original, boundaries);
   require(boundaries.empty() && net.getShapes().size() == 1 &&
           net.getShapes().front().get() == original, "initial routing changed the high edge");
 
   worker.setDRIter(1);
+  checkInput(true);
   worker.endRemoveNets_pathSeg(original, boundaries);
   std::set<std::pair<frPoint, frLayerNum>> expected{{point(0), 0}};
   if (!justTouches) expected.emplace(point(40), 0);
