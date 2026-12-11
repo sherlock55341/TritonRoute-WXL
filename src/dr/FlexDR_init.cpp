@@ -282,7 +282,6 @@ void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
                                    map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                                    map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
                                    map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
-  //map<frNet*, vector<frBlockObject*>, frBlockObjectComp > netTerms;
   map<frNet*, set<frBlockObject*, frBlockObjectComp>, frBlockObjectComp > netTerms;
   vector<frBlockObject*> result;
   getRegionQuery()->queryGRPin(getRouteBox(), result);
@@ -290,12 +289,10 @@ void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
     if (obj->typeId() == frcInstTerm) {
       auto net = static_cast<frInstTerm*>(obj)->getNet();
       nets.insert(net);
-      //netTerms[net].push_back(obj);
       netTerms[net].insert(obj);
     } else if (obj->typeId() == frcTerm) {
       auto net = static_cast<frTerm*>(obj)->getNet();
       nets.insert(net);
-      //netTerms[net].push_back(obj);
       netTerms[net].insert(obj);
     } else {
       cout <<"Error: initNetTerms unsupported obj" <<endl;
@@ -312,7 +309,6 @@ void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
     }
     vector<frBlockObject*> tmpTerms;
     tmpTerms.assign(netTerms[net].begin(), netTerms[net].end());
-    //initNet(net, vRouteObjs, vExtObjs, netTerms[net]);
     initNet(net, vRouteObjs, vExtObjs, netOrigGuides[net], tmpTerms);
   }
 }
@@ -2061,15 +2057,12 @@ void FlexDRWorker::initNet(frNet* net,
                            vector<unique_ptr<drConnFig> > &extObjs,
                            vector<frRect> &origGuides,
                            vector<frBlockObject*> &terms) {
-  //bool enableOutput = false;
-  //bool enableOutput = true;
   auto dNet = make_unique<drNet>();
   dNet->setFrNet(net);
-  // true pin
   initNet_term_new(dNet.get(), terms);
-  // boundary pin, could overlap with any of true pins
+  // Boundary pins can coincide with terminal pins.
   initNet_boundary(dNet.get(), extObjs);
-  // no ext routes in initDR to avoid weird TA shapes
+  // External geometry is kept in every mode. Only mode 0 keeps the existing route.
   for (auto &obj: extObjs) {
     dNet->addRoute(obj, true);
   }
@@ -2081,7 +2074,6 @@ void FlexDRWorker::initNet(frNet* net,
   dNet->setOrigGuides(origGuides);
   dNet->setId(nets.size());
   initNet_addNet(dNet);
-  //nets.push_back(std::move(dNet));
 }
 
 void FlexDRWorker::initNets_regionQuery() {
