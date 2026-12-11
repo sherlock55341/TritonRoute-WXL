@@ -41,3 +41,7 @@ The separate branch `fix/flute-reload` contains the ownership fix at `e1b6a7a` a
 | aa2aeae | Release CTest passed all seven fixtures, including three successive table reads in the new fixture. | build/p5/flute-reload-vytO9O/ctest-seven.log | author |
 
 The reload branch is under performance and end-to-end qualification. The release matrix for `43f9aeb` remains associated with that earlier binary.
+
+In nine paired microbenchmark runs, the initial fix at `e1b6a7a` loaded the tables once with a median time ratio of 1.000743 and equal peak RSS (18,432 KiB). The A/A time range spanned 0.933666–1.054149 and the result changed direction with pair order, so the first-load timing remains unverified. Eight loads in one process gave a 0.896883 median time ratio and reduced peak RSS from 118,784 to 34,816 KiB. These measurements cover table loading. Router wall time has its own gate. Evidence is in `build/p5/review-flute-native-T42p2o/summary.json`.
+
+The subsequent `perf/flute-blocks` experiment at `4c55e9a` allocates arrays of 1,024 solutions as needed. Each group is contiguous and its address remains stable as more blocks are allocated. Independent review checked every one of 102,276 group pointers, including 86,420 aliases, and eight allocation failures. Four alternating full unguided sample routes also matched the reference files in one ASan/UBSan process with a leak check after each route. This branch is under separate performance qualification. Evidence is in `build/p5/review-flute-pmr-jujif9/4c55e9a.log` and `build/p5/flute-reload-vytO9O/blocks-check`.
