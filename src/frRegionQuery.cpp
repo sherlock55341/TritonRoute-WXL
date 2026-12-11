@@ -76,12 +76,26 @@ void frRegionQuery::addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segm
   tree.insert(entry);
 }
 
-void frRegionQuery::removeRoutedSegment(frPathSeg& segment) {
+void frRegionQuery::unindexRoutedSegment(frPathSeg& segment) {
   auto& tree = drObjs.at(segment.getLayerNum());
   if (tree.remove(indexedShape(segment)) != 1) {
     throw std::runtime_error("Cannot remove routed segment: its current bounds are missing from the index");
   }
+}
+
+void frRegionQuery::removeRoutedSegment(frPathSeg& segment) {
+  unindexRoutedSegment(segment);
   segment.getNet()->removeShape(&segment);
+}
+
+void frRegionQuery::updateRoutedSegment(frPathSeg& segment, const frPoint& begin, const frPoint& end,
+                                      const frSegStyle* style) {
+  unindexRoutedSegment(segment);
+  if (style) {
+    segment.setStyle(*style);
+  }
+  segment.setPoints(begin, end);
+  addDRObj(&segment);
 }
 
 void frRegionQuery::addDRObj(frShape* shape) {

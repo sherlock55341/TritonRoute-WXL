@@ -794,27 +794,20 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
     reverseNodeMap[idx1] = newPr1;
     reverseNodeMap[idx2] = newPr2;
 
-    auto uPs2 = make_unique<frPathSeg>(*ps1);
-    auto ps2 = uPs2.get();
-    addedPS.push_back(ps2);
-    unique_ptr<frShape> uShape(std::move(uPs2));
-    net->addShape(uShape);
-    // manipulate ps1
-    regionQuery->removeDRObj(ps1);
-    frSegStyle ps1Style;
-    ps1->getStyle(ps1Style);
-    ps1Style.setEndStyle(frEndStyle(frcTruncateEndStyle), 0);
-    ps1->setStyle(ps1Style);
-    ps1->setPoints(bp1, splitPt);
-    regionQuery->addDRObj(ps1);
+    auto second = make_unique<frPathSeg>(*ps1);
+    addedPS.push_back(second.get());
 
-    // manipulate ps2
-    frSegStyle ps2Style;
-    ps2->getStyle(ps2Style);
-    ps2Style.setBeginStyle(frEndStyle(frcTruncateEndStyle), 0);
-    ps2->setStyle(ps2Style);
-    ps2->setPoints(splitPt, ep1);
-    regionQuery->addDRObj(ps2);
+    frSegStyle firstStyle;
+    ps1->getStyle(firstStyle);
+    firstStyle.setEndStyle(frEndStyle(frcTruncateEndStyle), 0);
+    regionQuery->updateRoutedSegment(*ps1, bp1, splitPt, &firstStyle);
+
+    frSegStyle secondStyle;
+    second->getStyle(secondStyle);
+    secondStyle.setBeginStyle(frEndStyle(frcTruncateEndStyle), 0);
+    second->setStyle(secondStyle);
+    second->setPoints(splitPt, ep1);
+    regionQuery->addRoutedSegment(*net, std::move(second));
 
   }
   
@@ -854,9 +847,7 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
       // ps->getBBox(bbox);
       // checkConnectivity_addMarker(net, ps->getLayerNum(), bbox);
 
-      regionQuery->removeDRObj(ps);
-      ps->setPoints(minPt, maxPt);
-      regionQuery->addDRObj(ps);
+      regionQuery->updateRoutedSegment(*ps, minPt, maxPt);
       if (enableOutput) {
         cout <<"net " <<net->getName() <<" shrinking pathseg" <<endl;
       }
@@ -1128,20 +1119,10 @@ void FlexDR::checkConnectivity_merge_commit(frNet *net,
   if (victims.empty()) {
     return;
   }
-  // frRegionQuery* regionQuery = nullptr;
   auto regionQuery = getRegionQuery();
-  // add segments from overlapped segments
   int cnt = 0;
-  // auto templatePathSeg = static_cast<frPathSeg*>(netRouteObjs[victims[0]]);
   for (auto &newSegSpan: newSegSpans) {
-    // if (regionQuery == nullptr) {
-    //   regionQuery = getRegionQuery();
-    // }
-    // unique_ptr<frShape> uShape = make_unique<frPathSeg>(*templatePathSeg);
-    // auto rptr = static_cast<frPathSeg*>(uShape.get());
     auto victimPathSeg = static_cast<frPathSeg*>(netRouteObjs[victims[cnt]]);
-    regionQuery->removeDRObj(static_cast<frShape*>(victimPathSeg));
-
     frPoint bp, ep;
     if (isHorz) {
       bp.set(newSegSpan.first, trackCoord);
@@ -1150,14 +1131,7 @@ void FlexDR::checkConnectivity_merge_commit(frNet *net,
       bp.set(trackCoord, newSegSpan.first);
       ep.set(trackCoord, newSegSpan.second);
     }
-    victimPathSeg->setPoints(bp, ep);
-    // cout << "creating segment from (" << bp.x() << ", " << bp.y() 
-    //      << ") - (" << ep.x() << ", " << ep.y() << ")\n";
-    // rptr->setLayerNum(lNum);
-
-    // net->addShape(uShape);
-    regionQuery->addDRObj(victimPathSeg);
-    // netRouteObjs[victims[cnt]] = victimPathSeg;
+    regionQuery->updateRoutedSegment(*victimPathSeg, bp, ep);
     cnt++;
   }
   // remove previously overlapped segments

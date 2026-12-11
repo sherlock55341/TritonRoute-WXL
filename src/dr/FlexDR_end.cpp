@@ -525,8 +525,8 @@ void FlexDRWorker::endAddNets_merge(frNet* net, set<pair<frPoint, frLayerNum> > 
       }
       rptr->setStyle(style);
       
-      regionQuery->removeDRObj(horzPathSegs[0]);
-      regionQuery->removeDRObj(horzPathSegs[1]);
+      regionQuery->unindexRoutedSegment(*horzPathSegs[0]);
+      regionQuery->unindexRoutedSegment(*horzPathSegs[1]);
       net->removeShape(horzPathSegs[0]);
       net->removeShape(horzPathSegs[1]);
 
@@ -552,8 +552,8 @@ void FlexDRWorker::endAddNets_merge(frNet* net, set<pair<frPoint, frLayerNum> > 
       }
       rptr->setStyle(style);
       
-      regionQuery->removeDRObj(vertPathSegs[0]);
-      regionQuery->removeDRObj(vertPathSegs[1]);
+      regionQuery->unindexRoutedSegment(*vertPathSegs[0]);
+      regionQuery->unindexRoutedSegment(*vertPathSegs[1]);
       net->removeShape(vertPathSegs[0]);
       net->removeShape(vertPathSegs[1]);
 

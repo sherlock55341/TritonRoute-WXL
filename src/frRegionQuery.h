@@ -36,6 +36,7 @@ namespace fr {
   class frDesign;
   class frRPin;
   class frPathSeg;
+  class frSegStyle;
   class grBlockObject;
   class grShape;
   class grVia;
@@ -60,7 +61,10 @@ namespace fr {
     // If Boost throws while mutating a tree, its entries may be incomplete.
     // The net retains ownership. Rebuild with initDRObj before querying again.
     void addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segment);
+    void unindexRoutedSegment(frPathSeg& segment);
     void removeRoutedSegment(frPathSeg& segment);
+    void updateRoutedSegment(frPathSeg& segment, const frPoint& begin, const frPoint& end,
+                             const frSegStyle* style = nullptr);
     void addDRObj(frShape* in);
     void addDRObj(frVia* in);
     void addMarker(frMarker* in);
