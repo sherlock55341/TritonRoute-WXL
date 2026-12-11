@@ -15,6 +15,8 @@ The integration at `2b4ed13` includes the FLUTE lifetime repair and the fixed-bl
 
 ## Qualification
 
+The main branch at `bef8ffc` passed the nine single-thread samples and all four small paired performance comparisons. The detailed routing record lists the two eight-thread replays, sanitizer checks, and per-reference medians. [Worker grid storage qualification](detailed-routing-refactor.md#worker-grid-storage-on-the-main-branch).
+
 Full-router ThreadSanitizer with OpenMP Archer detected four concurrent writes to the same design-net flag on guided eight-thread `ispd18_test1` at `4c55e9a`. The routed DEF still matched Release byte for byte. Both years’ first samples had passed in both guide modes at one and eight threads. This real design therefore remains part of the concurrency regression checks.
 
 | Revision and check | Evidence | Reviewer | Verdict |

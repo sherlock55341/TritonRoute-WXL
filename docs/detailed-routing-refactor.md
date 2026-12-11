@@ -127,6 +127,21 @@ The following shared-host Release measurements used one router thread, pinned CP
 | cdca66c | ispd18_sample2-guided-1 | 9 | 0.359298 | 0.034881 | passed |
 | cdca66c | ispd19_sample-unguided-1 | 9 | 0.380785 | 0.047230 | passed |
 
-Against `4c55e9a` on unguided ISPD19 sample, RSS stayed above 1.000 in both starting orders after the reverse-order repeat. The largest observed pair increased from 25,672 to 26,692 KiB. The independent replay is in `review-82ZjR3l6/performance.json` under the evidence root above. In all 36 measured A/B executions on that case, the detailed routing log reported a higher peak than at routing data preparation. This observation localizes the high-water mark to a phase. It does not identify the cause of the difference between executables. The main branch's performance verdict for this case is **failed**.
+Against `4c55e9a` on unguided ISPD19 sample, RSS stayed above 1.000 in both starting orders after the reverse-order repeat. The largest observed pair increased from 25,672 to 26,692 KiB. The independent replay is in `review-82ZjR3l6/performance.json` under the evidence root above. In all 36 measured A/B executions on that case, the detailed routing log reported a higher peak than at routing data preparation. This observation localizes the high-water mark to a phase. It does not identify the cause of the difference between executables. The performance verdict for this case at `b129e14` is **failed**.
 
-The isolated candidate `46f55fc` reapplies the worker-only A* storage change from `9623e63` to the current subnet code. Its public grid API still allocates the cost table. On the previously failing unguided ISPD19 sample, nine alternating pairs against `4c55e9a` gave a median RSS ratio of 0.961359 and wall ratio of 0.995690. Every pair used less RSS, and the DEF, generated guide and all 39 scoring fields matched. This passes that case. The evidence is in `/data/cyzhao/tritonroute-wxl/subnet-grid-storage-study/review-gLyAJEV9`. The candidate runs on the separate `study/subnet-grid-storage` branch while the other small configurations are checked.
+### Worker grid storage on the main branch
+
+`bef8ffc` integrates the worker-only storage change from `46f55fc`. Router-owned batch workers skip the unused A* cost table. The public grid initialization and cost accessors retain their allocation, write and reset behavior. The primary Release executable matched the isolated clean build byte for byte (SHA-256 `97bf735a9b0e4b165a3398eb2ccd9eec6270171dd1b505b9f66dc7ae0494340a`).
+
+| Reference | Sample and mode (1T) | Pairs | Median wall ratio | Median peak RSS ratio | Verdict |
+| --- | --- | ---: | ---: | ---: | --- |
+| `4c55e9a` | ISPD18 sample2 guided | 9 | 0.996122 | 1.000000 | passed |
+| `4c55e9a` | ISPD19 sample unguided | 9 | 0.995690 | 0.961359 | passed |
+| `cdca66c` | ISPD18 sample2 guided | 9 | 0.365543 | 0.034879 | passed |
+| `cdca66c` | ISPD19 sample unguided | 9 | 0.358837 | 0.045347 | passed |
+
+The nine 1T sample configurations in the subnet table reproduced the DEFs, generated guides and scores of `b129e14` and `4c55e9a`. Sample4 retains the original writer limitation described above. ISPD18 sample2 guided and ISPD19 sample unguided also matched at eight threads and via the parameter-file entry at one thread. The installed executable reproduced the guided and unguided outputs using the host libraries. CMake removes the build runpath during installation, so the installed executable has a different hash and its timing remains unverified.
+
+All 13 primary Release and clean ASan/UBSan CTests passed. The instrumented router reproduced the Release outputs for both one-thread representative samples. The expanded clip fixture at `0dbb4ae` additionally verifies that each of two disconnected tracks retains both exterior stubs on its own subnet. It passed against the instrumented library and failed against a control that redirected every stub to component zero.
+
+Evidence is under `/data/cyzhao/tritonroute-wxl/subnet-grid-storage-study`. The independently recomputed per-case verdicts, raw receipt paths and worst pairs are in `review-gLyAJEV9/expanded-summary.json`, the primary build checks in `primary-{ctest.log,binary.sha256}`, and the sanitizer logs under `asan-ubsan`. The installed runs use `installed-sample2-guided` and `installed-sample-unguided`. The eight-thread and parameter-file review is in `build/p5/review-study-qualification-SzoPU2/verdict.md`. Final release qualification on the larger matrix remains open.
