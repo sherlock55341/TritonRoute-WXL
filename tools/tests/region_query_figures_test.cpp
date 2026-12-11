@@ -1,9 +1,11 @@
 // Link with flexroutelib, using the headers from the same build.
 #include "frDesign.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <random>
 #include <vector>
 
 using namespace fr;
@@ -41,6 +43,71 @@ void checkFigures(frRegionQuery& index, frVia* via, frPatchWire* patch) {
   checkPoint(index, 20, 31, 3, patch);
   checkPoint(index, 22, 35, 3, patch);
   checkPoint(index, 23, 35, 3, nullptr);
+}
+
+struct ExpectedFigure {
+  frBlockObject* figure;
+  frBox bounds;
+  frLayerNum layer;
+};
+
+void checkWindow(frRegionQuery& index, const std::vector<ExpectedFigure>& live,
+                 const frBox& window, frLayerNum layer) {
+  std::vector<frBlockObject*> hits;
+  index.queryDRObj(window, layer, hits);
+  size_t count = 0;
+  for (const auto& figure : live) {
+    const auto& box = figure.bounds;
+    if (figure.layer == layer && box.left() <= window.right() && box.right() >= window.left() &&
+        box.bottom() <= window.top() && box.top() >= window.bottom()) {
+      ++count;
+      require(std::count(hits.begin(), hits.end(), figure.figure) == 1,
+              "Lost or duplicated a live figure in a window query");
+    }
+  }
+  require(hits.size() == count, "Window query returned a stale or unexpected figure");
+}
+
+void stressIndex(frRegionQuery& index, frNet& net, frViaDef& def) {
+  std::mt19937 random(413);
+  std::uniform_int_distribution<int> coordinate(-40, 40);
+  std::vector<ExpectedFigure> live;
+  for (int step = 0; step < 2000; ++step) {
+    const int x = coordinate(random);
+    const int y = coordinate(random);
+    if (live.empty() || random() % 2 == 0) {
+      if (random() % 2 == 0) {
+        auto via = std::make_unique<frVia>(&def);
+        via->setOrigin({x, y});
+        live.push_back({via.get(), {x - 7, y - 2, x + 7, y + 2}, 2});
+        index.addRoutedVia(net, std::move(via));
+      } else {
+        auto path = std::make_unique<frPathSeg>();
+        frSegStyle style;
+        style.setWidth(4);
+        path->setStyle(style);
+        path->setLayerNum(1);
+        path->setPoints({x, y}, {x + 12, y});
+        live.push_back({path.get(), {x, y - 2, x + 12, y + 2}, 1});
+        index.addRoutedSegment(net, std::move(path));
+      }
+    } else {
+      auto it = live.begin() + random() % live.size();
+      if (it->layer == 1) {
+        index.removeRoutedSegment(*static_cast<frPathSeg*>(it->figure));
+      } else {
+        index.removeRoutedVia(*static_cast<frVia*>(it->figure));
+      }
+      live.erase(it);
+    }
+    if (step % 97 == 0) {
+      index.initDRObj(4);
+    }
+    for (int layer = 0; layer < 4; ++layer) {
+      checkWindow(index, live, {-60, -60, 60, 60}, layer);
+      checkWindow(index, live, {x, y, x + 8, y + 5}, layer);
+    }
+  }
 }
 
 } // namespace
@@ -101,4 +168,5 @@ int main() {
     index.queryGuide({-10, -10, 100, 100}, hits);
     require(hits.empty(), "Guide index retained destroyed guide");
   }
+  stressIndex(index, net, def);
 }
