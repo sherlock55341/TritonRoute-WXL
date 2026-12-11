@@ -779,70 +779,20 @@ void FlexGCWorker::initRegionQuery() {
 
 // init initializes all nets from frDesign if no drWorker is provided
 void FlexGCWorker::init() {
-  //bool enableOutput = true;
-  bool enableOutput = false;
   addNet(design->getTopBlock()->getFakeVSSNet()); //[0] floating VSS
   addNet(design->getTopBlock()->getFakeVDDNet()); //[1] floating VDD
   initDesign();
   initDRWorker();
-  if (enableOutput) {
-    cout <<"#gcNets = " <<nets.size() <<endl;
-    int cntFloating = 0;
-    int cntNet  = 0;
-    int cntTerm = 0;
-    int cntBlk  = 0;
-    for (auto &net: nets) {
-      if (net->getOwner() == nullptr) {
-        cntFloating++;
-      } else {
-        if (net->getOwner()->typeId() == frcInstTerm || net->getOwner()->typeId() == frcTerm) {
-          cntTerm++;
-        } else if (net->getOwner()->typeId() == frcInstBlockage || net->getOwner()->typeId() == frcBlockage) {
-          cntBlk++;
-        } else if (net->getOwner()->typeId() == frcNet) {
-          cntNet++;
-        } else {
-          cout <<"Error: FlexGCWorker::init unknown type" <<endl;
-        }
-      }
-    }
-    cout <<"  #net/term/blk = " <<cntNet <<"/" <<cntTerm <<"/" <<cntBlk <<endl;
-  }
   initNets();
   initRegionQuery();
 }
 
 // init initializes all nets from frDesign if no drWorker is provided
 void FlexGCWorker::initPA0() {
-  //bool enableOutput = true;
-  bool enableOutput = false;
   addNet(design->getTopBlock()->getFakeVSSNet()); //[0] floating VSS
   addNet(design->getTopBlock()->getFakeVDDNet()); //[1] floating VDD
   initDesign();
   initDRWorker();
-  if (enableOutput) {
-    cout <<"#gcNets = " <<nets.size() <<endl;
-    int cntFloating = 0;
-    int cntNet  = 0;
-    int cntTerm = 0;
-    int cntBlk  = 0;
-    for (auto &net: nets) {
-      if (net->getOwner() == nullptr) {
-        cntFloating++;
-      } else {
-        if (net->getOwner()->typeId() == frcInstTerm || net->getOwner()->typeId() == frcTerm) {
-          cntTerm++;
-        } else if (net->getOwner()->typeId() == frcInstBlockage || net->getOwner()->typeId() == frcBlockage) {
-          cntBlk++;
-        } else if (net->getOwner()->typeId() == frcNet) {
-          cntNet++;
-        } else {
-          cout <<"Error: FlexGCWorker::init unknown type" <<endl;
-        }
-      }
-    }
-    cout <<"  #net/term/blk = " <<cntNet <<"/" <<cntTerm <<"/" <<cntBlk <<endl;
-  }
 }
 
 void FlexGCWorker::initPA1() {
