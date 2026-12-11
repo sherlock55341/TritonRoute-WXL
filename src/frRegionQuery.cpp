@@ -863,7 +863,6 @@ void frRegionQuery::initDRObj(frLayerNum numLayers) {
 
   vector<vector<rq_rptr_value_t<frBlockObject> > > allShapes(numLayers);
 
-  int cnt = 0;
   for (auto &net: design->getTopBlock()->getNets()) {
     for (auto &shape: net->getShapes()) {
       addDRObj(shape.get(), allShapes);
@@ -871,29 +870,16 @@ void frRegionQuery::initDRObj(frLayerNum numLayers) {
     for (auto &via: net->getVias()) {
       addDRObj(via.get(), allShapes);
     }
-    cnt++;
-    //if (verbosity > 0) {
-    //  if (cnt < 100000) {
-    //    if (cnt % 10000 == 0) {
-    //      cout <<"  complete " <<cnt <<" nets" <<endl;
-    //    }
-    //  } else {
-    //    if (cnt % 100000 == 0) {
-    //      cout <<"  complete " <<cnt <<" nets" <<endl;
-    //    }
-    //  }
-    //}
+    for (auto &patch: net->getPatchWires()) {
+      addDRObj(patch.get(), allShapes);
+    }
   }
 
-  for (auto i = 0; i < numLayers; i++) {
+  for (int i = 0; i < numLayers; ++i) {
     drObjs.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<frBlockObject>, bgi::quadratic<16> >(allShapes.at(i)));
     allShapes.at(i).clear();
     allShapes.at(i).shrink_to_fit();
-    //if (verbosity > 0) {
-    //  cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<endl;
-    //}
   }
-
 }
 
 void frRegionQuery::initGRObj(frLayerNum numLayers) {
