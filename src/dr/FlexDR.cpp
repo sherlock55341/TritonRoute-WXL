@@ -1788,7 +1788,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
                           frUInt4 workerMarkerBloatWidth, frUInt4 workerMarkerBloatDepth,
                           bool enableDRC, int ripupMode, bool followGuide, 
                           int fixMode, bool TEST) {
-  if (iter > END_ITERATION) {
+  if (iter > config.settings.endIteration) {
     return;
   }
   if (iter && getDesign()->getTopBlock()->getMarkers().size() == 0) {

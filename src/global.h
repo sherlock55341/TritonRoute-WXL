@@ -36,12 +36,8 @@
 #include "db/obj/frBlock.h"
 
 extern std::string DBPROCESSNODE;
-extern std::string OUT_MAZE_FILE;
 extern std::string DRC_RPT_FILE;
 extern std::string CMAP_FILE;
-// to be removed
-extern int OR_SEED;
-extern double OR_K;
 
 extern int MAX_THREADS ;
 extern int BATCHSIZE ;
@@ -77,7 +73,6 @@ extern int MINNUMACCESSPOINT_MACROCELLPIN;
 extern int MINNUMACCESSPOINT_STDCELLPIN;
 extern int ACCESS_PATTERN_END_ITERATION_NUM;
 
-extern int END_ITERATION;
 
 extern fr::frUInt4 TAVIACOST;
 extern fr::frUInt4 TAPINCOST;

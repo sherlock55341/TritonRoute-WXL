@@ -658,8 +658,8 @@ void FlexGridGraph::resetPrevNodeDir() {
 }
 
 // print the grid graph with edge and vertex for debug purpose
-void FlexGridGraph::print() {
-  ofstream mazeLog(OUT_MAZE_FILE.c_str());
+void FlexGridGraph::print(const std::string& path) {
+  ofstream mazeLog(path);
   if (mazeLog.is_open()) {
     // print edges
     frBox gridBBox;

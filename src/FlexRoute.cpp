@@ -45,16 +45,12 @@ namespace {
 
 // Copy startup settings once while routing stages still read the legacy globals.
 void configureRouter(const fr::RouterConfig& config) {
-  OUT_MAZE_FILE = config.mazeOutputFile;
   DRC_RPT_FILE = config.drcReportFile;
   CMAP_FILE = config.cmapFile;
   DBPROCESSNODE = config.processNode;
   const auto& settings = config.settings;
   MAX_THREADS = settings.threads;
   VERBOSE = settings.verbose;
-  END_ITERATION = settings.endIteration;
-  OR_SEED = settings.seed;
-  OR_K = settings.orderK;
   ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM = settings.prefWireBottomLayer;
   ONGRIDONLY_WIRE_PREF_TOPLAYERNUM = settings.prefWireTopLayer;
   ONGRIDONLY_WIRE_NONPREF_BOTTOMLAYERNUM = settings.nonPrefWireBottomLayer;
@@ -121,7 +117,7 @@ int FlexRoute::main(const RouterConfig& config) {
   prep();
   ta(reference, config.taOutputFile);
   {
-    FlexDR dr(getDesign(), reference, config.outputFile);
+    FlexDR dr(getDesign(), reference, config);
     dr.main();
   }
   io::Writer writer(getDesign());

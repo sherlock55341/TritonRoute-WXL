@@ -37,6 +37,7 @@
 #include "dr/FlexWavefront.h"
 //#include "drc/frDRC.h"
 #include <deque>
+#include "RouterConfig.h"
 
 namespace fr {
   namespace io { class ReferenceDef; }
@@ -44,8 +45,9 @@ namespace fr {
   class FlexDR {
   public:
     // constructors
-    FlexDR(frDesign* designIn, io::ReferenceDef& reference, const std::string& output)
-        : design(designIn), referenceDef(reference), outputPath(output) {}
+    FlexDR(frDesign* designIn, io::ReferenceDef& reference, const RouterConfig& settings)
+        : design(designIn), referenceDef(reference), config(settings) {}
+    const RouterConfig& getConfig() const { return config; }
     // getters
     frTechObject* getTech() const {
       return design->getTech();
@@ -73,7 +75,7 @@ namespace fr {
   protected:
     frDesign*          design;
     io::ReferenceDef& referenceDef;
-    const std::string& outputPath;
+    const RouterConfig& config;
     std::vector<std::vector<std::map<frNet*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> > > gcell2BoundaryPin;
 
     std::vector<std::pair<frCoord, frCoord> >  halfViaEncArea; // std::pair<layer1area, layer2area>

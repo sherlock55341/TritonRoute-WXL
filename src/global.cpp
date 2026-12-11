@@ -37,12 +37,8 @@ namespace {
 constexpr RouterSettings defaults;
 }
 
-string OUT_MAZE_FILE;
 string DRC_RPT_FILE;
 string CMAP_FILE;
-// to be removed
-int OR_SEED = defaults.seed;
-double OR_K = defaults.orderK;
 
 //string DBPROCESSNODE = "N16_11m_2xa1xd3xe2y2r_utrdl";
 string DBPROCESSNODE = "";
@@ -84,7 +80,6 @@ frLayerNum ONGRIDONLY_VIA_TOPLAYERNUM             = defaults.viaTopLayer;
 
 frLayerNum VIA_ACCESS_LAYERNUM = 2;
 
-int END_ITERATION = defaults.endIteration;
 
 frUInt4 TAVIACOST       = 1;
 frUInt4 TAPINCOST       = 4;

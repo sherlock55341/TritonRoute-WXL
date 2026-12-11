@@ -790,7 +790,7 @@ namespace fr {
               std::map<frCoord, std::map<frLayerNum, frTrackPattern* > > &xMap,
               std::map<frCoord, std::map<frLayerNum, frTrackPattern* > > &yMap,
               bool initDR, bool followGuide);
-    void print();
+    void print(const std::string& path);
     void resetStatus();
     void resetAStarCosts();
     void resetPrevNodeDir();

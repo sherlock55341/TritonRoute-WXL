@@ -1742,11 +1742,11 @@ bool FlexDRWorker::mazeIterInit_sortRerouteNets(int mazeIter, vector<drNet*> &re
       default:
         ;
     }
-    // to be removed
-    if (OR_SEED != -1 && rerouteNets.size() >= 2) {
+    const auto& settings = getDR()->getConfig().settings;
+    if (settings.seed != -1 && rerouteNets.size() >= 2) {
       uniform_int_distribution<int> distribution(0, rerouteNets.size() - 1);
-      default_random_engine generator(OR_SEED);
-      int numSwap = (double)(rerouteNets.size()) * OR_K;
+      default_random_engine generator(settings.seed);
+      const int numSwap = static_cast<int>(rerouteNets.size() * settings.orderK);
       for (int i = 0; i < numSwap; i++) {
         int idx = distribution(generator);
         swap(rerouteNets[idx], rerouteNets[(idx + 1) % rerouteNets.size()]);
@@ -2535,8 +2535,8 @@ void FlexDRWorker::route_2() {
       if (isRouted == false) {
         // TODO: output maze area
         cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << "). Connectivity Changed.\n";
-        if (OUT_MAZE_FILE != string("")) {
-          gridGraph.print();
+        if (!getDR()->getConfig().mazeOutputFile.empty()) {
+          gridGraph.print(getDR()->getConfig().mazeOutputFile);
         }
         exit(1);
       }
@@ -2708,12 +2708,12 @@ void FlexDRWorker::route_queue_main(deque<pair<frBlockObject*, pair<bool, int> >
              << "(" << routeBox.left() / 2000.0 << ", " << routeBox.bottom() / 2000.0
              << ") - (" << routeBox.right() / 2000.0 << ", " << routeBox.top() / 2000.0
              << "). Connectivity Changed.\n";
-        if (OUT_MAZE_FILE == string("")) {
+        if (getDR()->getConfig().mazeOutputFile.empty()) {
           if (VERBOSE > 0) {
             cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
           }
         } else {
-          gridGraph.print();
+          gridGraph.print(getDR()->getConfig().mazeOutputFile);
         }
         exit(1);
       }
@@ -2841,12 +2841,12 @@ void FlexDRWorker::route_queue_main(deque<pair<frBlockObject*, pair<bool, int> >
 //     if (isRouted == false) {
 //       // TODO: output maze area
 //       cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << "). Connectivity Changed.\n";
-//       if (OUT_MAZE_FILE != string("")) {
+//       if (!getDR()->getConfig().mazeOutputFile.empty()) {
 //         if (VERBOSE > 0) {
 //           cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
 //         }
 //       } else {
-//         gridGraph.print();
+//         gridGraph.print(getDR()->getConfig().mazeOutputFile);
 //       }
 //       exit(1);
 //     }
@@ -2929,8 +2929,8 @@ void FlexDRWorker::route_queue_main(deque<pair<frBlockObject*, pair<bool, int> >
 //   bool isRouted = routeNet(net);
 //   if (isRouted == false) {
 //     cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << "). Connectivity Changed.\n";
-//     if (OUT_MAZE_FILE != string("")) {
-//       gridGraph.print();
+//     if (!getDR()->getConfig().mazeOutputFile.empty()) {
+//       gridGraph.print(getDR()->getConfig().mazeOutputFile);
 //     }
 //     exit(1);
 //   }
@@ -3107,12 +3107,12 @@ void FlexDRWorker::route() {
               cout << "  boundary pin\n";
             }
           }
-          if (OUT_MAZE_FILE == string("")) {
+          if (getDR()->getConfig().mazeOutputFile.empty()) {
             if (VERBOSE > 0) {
               cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
             }
           } else {
-            gridGraph.print();
+            gridGraph.print(getDR()->getConfig().mazeOutputFile);
           }
           exit(1);
         }
