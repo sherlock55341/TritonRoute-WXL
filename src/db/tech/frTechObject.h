@@ -29,6 +29,7 @@
 #ifndef _FR_TECHOBJECT_H_
 #define _FR_TECHOBJECT_H_
 
+#include <limits>
 #include <map>
 #include <iostream>
 #include <vector>
@@ -54,6 +55,11 @@ namespace fr {
     }
     const std::string& getProcessNode() const { return processNode; }
     bool isGF14() const { return gf14; }
+    frLayerNum bottomRoutingLayer() const { return gf14 ? 4 : 2; }
+    frLayerNum topRoutingLayer() const {
+      return gf14 ? 18 : std::numeric_limits<frLayerNum>::max();
+    }
+    bool useNonPreferredTracks() const { return !gf14; }
 
     // LEF USEMINSPACING OBS defaults to ON in this router.
     void setUseMinSpacingForObstructions(bool enabled) { minSpacingObs = enabled; }

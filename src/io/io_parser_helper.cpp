@@ -198,13 +198,13 @@ bool io::Parser::initDefaultVias(bool generateVias) {
         tech->getLayer(layerNum)->setDefaultViaDef(defaultSingleCutVia);
       // }
     } else {
-      if (layerNum >= BOTTOM_ROUTING_LAYER) {
+      if (layerNum >= tech->bottomRoutingLayer()) {
         std::cout << "Error: " << tech->getLayer(layerNum)->getName() << " does not have single-cut via\n";
         exit(1);
       }
     }
     // generate via if default via enclosure is not along pref dir
-    if (generateVias && layerNum >= BOTTOM_ROUTING_LAYER) {
+    if (generateVias && layerNum >= tech->bottomRoutingLayer()) {
       auto techDefautlViaDef = tech->getLayer(layerNum)->getDefaultViaDef();
       frVia via(techDefautlViaDef);
       frBox layer1Box;
@@ -366,7 +366,7 @@ void io::Parser::initCutLayerWidth() {
           cout << "Warning: CUT layer " << layer->getName() << " does not have single-cut via as default via, cut layer width may be set incorrectly\n";
         }
       } else {
-        if (layerNum >= BOTTOM_ROUTING_LAYER) {
+        if (layerNum >= tech->bottomRoutingLayer()) {
           cout << "Error: CUT layer " << layer->getName() << " does not have default via\n";
           exit(1);
         }
@@ -744,9 +744,6 @@ void io::Parser::writeRefDef(ReferenceDef& reference) {
 
 void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
   if (tech->isGF14()) {
-    USENONPREFTRACKS = false;
-    BOTTOM_ROUTING_LAYER = 4;
-    TOP_ROUTING_LAYER = 18;
     generateVias = false;
     // VIAONLY_STDCELLPIN_BOTTOMLAYERNUM = 2;
     // VIAONLY_STDCELLPIN_TOPLAYERNUM = 2;

@@ -314,7 +314,10 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
   //frCoord halfWidth = 0;
   //frTransform xform;
 
+  const bool useNonPreferredTracks = getTech()->useNonPreferredTracks();
   for (auto &[layerNum, dir]: zMap) {
+    const bool routingLayerEnabled = layerNum >= getTech()->bottomRoutingLayer()
+                                 && layerNum <= getTech()->topRoutingLayer();
     // auto currLayer = getTech()->getLayer(layerNum);
     frLayerNum nonPrefLayerNum;
     //viaBox.set(0,0,0,0);
@@ -357,7 +360,7 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
       //for (auto &[layerNum, dir]: zMap) {
         // add edge for preferred direction
         if (dir == frcHorzPrefRoutingDir && yFound) {
-          if (layerNum >= BOTTOM_ROUTING_LAYER && layerNum <= TOP_ROUTING_LAYER) {
+          if (routingLayerEnabled) {
             if (enableOutput) {
               if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::E)) {
                 cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) already set" <<endl;
@@ -410,7 +413,7 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
             }
           }
         } else if (dir == frcVertPrefRoutingDir && xFound) {
-          if (layerNum >= BOTTOM_ROUTING_LAYER && layerNum <= TOP_ROUTING_LAYER) {
+          if (routingLayerEnabled) {
             if (enableOutput) {
               if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
                 cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) already set" <<endl;
@@ -465,11 +468,11 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
           }
         }
         // get non pref track layer --> use upper layer pref dir track if possible
-        if (USENONPREFTRACKS/* && currLayer->getLef58RectOnlyConstraint() == nullptr*/) {
+        if (useNonPreferredTracks) {
           // add edge for non-preferred direction
           // vertical non-pref track
           if (dir == frcHorzPrefRoutingDir && xFound3) {
-            if (layerNum >= BOTTOM_ROUTING_LAYER && layerNum <= TOP_ROUTING_LAYER) {
+            if (routingLayerEnabled) {
               if (enableOutput) {
                 if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
                   cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) already set" <<endl;
@@ -492,7 +495,7 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
             }
           // horizontal non-pref track
           } else if (dir == frcVertPrefRoutingDir && yFound3) {
-            if (layerNum >= BOTTOM_ROUTING_LAYER && layerNum <= TOP_ROUTING_LAYER) {
+            if (routingLayerEnabled) {
               if (enableOutput) {
                 if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::E)) {
                   cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) already set" <<endl;
@@ -575,12 +578,10 @@ void FlexGridGraph::initTracks(map<frCoord, map<frLayerNum, frTrackPattern* > > 
     frPrefRoutingDirEnum currPrefRouteDir = layer->getDir();
     //bool hasTrack = false;
     for (auto &tp: getDesign()->getTopBlock()->getTrackPatterns(currLayerNum)) {
-      // allow wrongway if global varialble and design rule allow
-      bool flag = (USENONPREFTRACKS/* && layer->getLef58RectOnlyConstraint() == nullptr*/) ? 
-                  (tp->isHorizontal()  && currPrefRouteDir == frcVertPrefRoutingDir ||
-                  !tp->isHorizontal() && currPrefRouteDir == frcHorzPrefRoutingDir) : 
-                  true;
-      if (flag) {
+      const bool followsLayerDirection =
+          (tp->isHorizontal() && currPrefRouteDir == frcVertPrefRoutingDir) ||
+          (!tp->isHorizontal() && currPrefRouteDir == frcHorzPrefRoutingDir);
+      if (!getTech()->useNonPreferredTracks() || followsLayerDirection) {
         //cout <<"checkPoint 1" <<endl <<flush;
         int trackNum = ((tp->isHorizontal() ? bbox.left() : bbox.bottom()) - tp->getStartCoord()) / (int)tp->getTrackSpacing();
         if (trackNum < 0) {

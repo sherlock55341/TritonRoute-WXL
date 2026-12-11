@@ -116,7 +116,7 @@ bool FlexTAWorker::initIroute_helper_pin(frGuide* guide, frCoord &maxBegin, frCo
   frBox box;
   box.set(bp, bp);
   nbrGuides.clear();
-  if (layerNum - 2 >= BOTTOM_ROUTING_LAYER) {
+  if (layerNum - 2 >= getTech()->bottomRoutingLayer()) {
     rq->queryGuide(box, layerNum - 2, nbrGuides);
     for (auto &nbrGuide: nbrGuides) {
       if (nbrGuide->getNet() == net) {
@@ -329,7 +329,7 @@ void FlexTAWorker::initIroute_helper_generic(frGuide* guide, frCoord &minBegin, 
       box.set(ep, ep);
       cp = ep;
     }
-    if (layerNum - 2 >= BOTTOM_ROUTING_LAYER) {
+    if (layerNum - 2 >= getTech()->bottomRoutingLayer()) {
       rq->queryGuide(box, layerNum - 2, nbrGuides);
     } 
     if (layerNum + 2 < (int)design->getTech()->getLayers().size()) {

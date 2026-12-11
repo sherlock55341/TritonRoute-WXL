@@ -45,10 +45,7 @@ int    BATCHSIZETA   = 8;
 int    MTSAFEDIST    = 2000;
 int    DRCSAFEDIST   = 500;
 int    VERBOSE       = defaults.verbose;
-int    BOTTOM_ROUTING_LAYER = 2;
-int    TOP_ROUTING_LAYER = std::numeric_limits<frLayerNum>::max();
 bool   ALLOW_PIN_AS_FEEDTHROUGH = false;
-bool   USENONPREFTRACKS = true;
 bool   RESERVE_VIA_ACCESS = true;
 bool   ENABLE_BOUNDARY_MAR_FIX = true;
 

@@ -317,14 +317,14 @@ using namespace fr;
           if (isH) {
             auto gap = abs(nextPoint.y() - dstPoint1.y());
             if (gap &&
-                (getDesign()->getTech()->isVia2ViaForbiddenLen(gridZ, false, false, false, gap, false) || layerNum - 2 < BOTTOM_ROUTING_LAYER) &&
+                (getDesign()->getTech()->isVia2ViaForbiddenLen(gridZ, false, false, false, gap, false) || layerNum - 2 < getTech()->bottomRoutingLayer()) &&
                 (getDesign()->getTech()->isVia2ViaForbiddenLen(gridZ, true, true, false, gap, false) || layerNum + 2 > getDesign()->getTech()->getTopLayerNum())) {
               forbiddenPenalty = layer->getPitch() * ggDRCCost * 20;
             }
           } else {
             auto gap = abs(nextPoint.x() - dstPoint1.x());
             if (gap &&
-                (getDesign()->getTech()->isVia2ViaForbiddenLen(gridZ, false, false, true, gap, false) || layerNum - 2 < BOTTOM_ROUTING_LAYER) &&
+                (getDesign()->getTech()->isVia2ViaForbiddenLen(gridZ, false, false, true, gap, false) || layerNum - 2 < getTech()->bottomRoutingLayer()) &&
                 (getDesign()->getTech()->isVia2ViaForbiddenLen(gridZ, true, true, true, gap, false) || layerNum + 2 > getDesign()->getTech()->getTopLayerNum())) {
               forbiddenPenalty = layer->getPitch() * ggDRCCost * 20;
             }

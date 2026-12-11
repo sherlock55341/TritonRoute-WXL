@@ -349,8 +349,8 @@ void io::Parser::genGuides_gCell2TermMap(map<pair<frPoint, frLayerNum>, set<frBl
         }
 
         bool condition3 = false; // GR implies wrongway connection but technology does not allow
-        if ((layer->getDir() == frcVertPrefRoutingDir && (!USENONPREFTRACKS /*|| layer->getLef58RectOnlyConstraint()*/) && box.left() == gcellBox.left()) ||
-            (layer->getDir() == frcHorzPrefRoutingDir && (!USENONPREFTRACKS /*|| layer->getLef58RectOnlyConstraint()*/) && box.bottom() == gcellBox.bottom())) {
+        if ((layer->getDir() == frcVertPrefRoutingDir && (!tech->useNonPreferredTracks() /*|| layer->getLef58RectOnlyConstraint()*/) && box.left() == gcellBox.left()) ||
+            (layer->getDir() == frcHorzPrefRoutingDir && (!tech->useNonPreferredTracks() /*|| layer->getLef58RectOnlyConstraint()*/) && box.bottom() == gcellBox.bottom())) {
           condition3 = true;
         }
         for (int x = x1; x <= x2; x++) {

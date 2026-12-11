@@ -666,12 +666,12 @@ frUInt4 FlexTAWorker::assignIroute_getPinCost(taPin* iroute, frCoord trackLoc) {
       if (sol) {
         if (isH) {
           // if cannot use bottom or upper layer to bridge, then add cost
-          if ((getTech()->isVia2ViaForbiddenLen(zIdx, false, false, false, sol, false) || layerNum - 2 < BOTTOM_ROUTING_LAYER) &&
+          if ((getTech()->isVia2ViaForbiddenLen(zIdx, false, false, false, sol, false) || layerNum - 2 < getTech()->bottomRoutingLayer()) &&
               (getTech()->isVia2ViaForbiddenLen(zIdx, true, true, false, sol, false) || layerNum + 2 > getTech()->getTopLayerNum())) {
             sol += TADRCCOST;
           }
         } else {
-          if ((getTech()->isVia2ViaForbiddenLen(zIdx, false, false, true, sol, false) || layerNum - 2 < BOTTOM_ROUTING_LAYER) &&
+          if ((getTech()->isVia2ViaForbiddenLen(zIdx, false, false, true, sol, false) || layerNum - 2 < getTech()->bottomRoutingLayer()) &&
               (getTech()->isVia2ViaForbiddenLen(zIdx, true, true, true, sol, false) || layerNum + 2 > getTech()->getTopLayerNum())) {
             sol += TADRCCOST;
           }
