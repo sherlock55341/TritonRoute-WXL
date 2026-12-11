@@ -108,3 +108,9 @@ python3 tools/ispd_baseline.py --include-reruns \
   /data/cyzhao/tritonroute-wxl/43f9aeb/functional \
   /data/cyzhao/tritonroute-wxl/43f9aeb/functional-retry-01
 ```
+
+### Global-routing pressure calibration
+
+The `cdca66c` calibration runs the 20 real designs at eight threads, alternating years in increasing test-number order. The diagnostic executable links the original libraries and CLI. It stops after the normal generated guide has been reread and postprocessed, before track assignment. The first probe stopped immediately after GR and exposed the intermediate guide instead; the full router rewrites that file during postprocessing. The revised probe reproduced both test1 final guides byte for byte and the original final 2D and per-layer 3D congestion reports.
+
+The selection order was frozen before running the larger cases. Rank by the final sum of over-capacity grid cells across routing layers, then the larger of the horizontal and vertical final 2D congestion percentages, then the number of guide rectangles, then case name in ascending order. The commands, raw reports, plan, and eventual selection are under `/data/cyzhao/tritonroute-wxl/cdca66c/gr-pressure-evbwu2ug`. The selected design enters the complete original, predecessor and candidate unguided flow at 1 and 8 threads. Once selected, pass `--unguided-case <case>` to `tools/ispd_baseline.py` to include both configurations in the baseline CSV. A case already represented by the default matrix appears once per configuration.
