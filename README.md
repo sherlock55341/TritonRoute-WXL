@@ -24,27 +24,27 @@ prerequisites:
 * zlib >= 1.2.7
 * CMake >= 3.1
 
-To install TritonRoute-WXL:
-```
-$ git clone https://github.com/ABKGroup/TritonRoute-WXL.git
-$ cd TritonRoute 
-$ mkdir build
-$ cd build
-$ cmake ../
-$ make
-```
-   
-To run TritonRoute-WXL for detailed routing: 
-```
-$ ./TritonRoute -lef <LEF_FILE> -def <DEF_FILE> -guide <GUIDE_FILE> -output <OUTPUT_DEF>
+Build a Release executable from the repository root.
+
+```sh
+git clone https://github.com/ABKGroup/TritonRoute-WXL.git
+cd TritonRoute-WXL
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
 ```
 
-To run TritonRoute-WXL for global-detailed routing: 
+Run detailed routing with an existing guide.
+
+```sh
+./build/TritonRoute -lef tech.lef -def design.def -guide route.guide -output routed.def
 ```
-$ ./TritonRoute -lef <LEF_FILE> -def <DEF_FILE> -output <OUTPUT_DEF>
+
+For global and detailed routing, place the FLUTE tables in the working directory and omit the guide argument.
+
+```sh
+cp src/gr/flute/POST9.dat src/gr/flute/POWV9.dat .
+./build/TritonRoute -lef tech.lef -def design.def -output routed.def
 ```
-Note that you will need to have POST9.dat and POWV9.dat (under /src/gr/flute/) 
-present in your run directory for global-detailed routing.
 
 ## Development and validation
 
