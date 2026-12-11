@@ -34,6 +34,9 @@
 #include <limits.h>
 #include <math.h>
 #include <algorithm>
+#include <array>
+#include <memory>
+#include <vector>
 #include "flute.h"
 
 using namespace std;
@@ -41,13 +44,10 @@ using namespace std;
 namespace flute {
 
     #if FLUTE_D<=7
-    #define MGROUP 5040/4  // Max. # of groups, 7! = 5040
     #define MPOWV 15  // Max. # of POWVs per group
     #elif FLUTE_D==8
-    #define MGROUP 40320/4  // Max. # of groups, 8! = 40320
     #define MPOWV 33  // Max. # of POWVs per group
     #elif FLUTE_D==9
-    #define MGROUP 362880/4  // Max. # of groups, 9! = 362880
     #define MPOWV 79  // Max. # of POWVs per group
     #endif
     int numgrp[10]={0,0,0,0,6,30,180,1260,10080,90720};
@@ -59,9 +59,34 @@ namespace flute {
         unsigned char rowcol[FLUTE_D-2];  // row = rowcol[]/16, col = rowcol[]%16, 
         unsigned char neighbor[2*FLUTE_D-2];
     };
-    struct csoln *LUT[FLUTE_D+1][MGROUP];  // storing 4 .. D
-    int numsoln[FLUTE_D+1][MGROUP];
-    
+    struct SolutionGroup {
+        csoln* solutions;
+        int count;
+    };
+
+    struct LookupTables {
+        // Aliases borrow the same array as their source group.
+        // Keeping each block at a fixed address preserves group pointers as the table grows.
+        // Group sizes are encoded in one byte and each group occupies a single block.
+        static constexpr size_t blockSize = 1024;
+        using Block = std::array<csoln, blockSize>;
+        std::vector<std::unique_ptr<Block>> blocks;
+        size_t used = blockSize;
+
+        csoln* appendGroup(unsigned char count) {
+            if (blockSize - used < count) {
+                blocks.push_back(std::unique_ptr<Block>(new Block));
+                used = 0;
+            }
+            auto* first = blocks.back()->data() + used;
+            used += count;
+            return first;
+        }
+        std::array<std::vector<SolutionGroup>, FLUTE_D + 1> groups;
+    };
+
+    static LookupTables lookupTables;
+
     struct point
     {
         DTYPE x, y;
@@ -79,7 +104,6 @@ namespace flute {
     void readLUT()
     {
         unsigned char charnum[256], line[32], *linep, c;
-        FILE *fpwv, *fprt;
         struct csoln *p;
         int d, i, j, k, kk, ns, nn;
     
@@ -92,38 +116,42 @@ namespace flute {
                 charnum[i] = 0;
         }
     
-        fpwv=fopen(FLUTE_POWVFILE, "r");
+        using File = std::unique_ptr<FILE, decltype(&fclose)>;
+        File powvFile(fopen(FLUTE_POWVFILE, "r"), &fclose);
+        FILE* fpwv = powvFile.get();
         if (fpwv == NULL) {
             printf("Error in opening %s\n", FLUTE_POWVFILE);
             exit(1);
         }
     
     #if FLUTE_ROUTING==1
-        fprt=fopen(FLUTE_POSTFILE, "r");
+        File postFile(fopen(FLUTE_POSTFILE, "r"), &fclose);
+        FILE* fprt = postFile.get();
         if (fprt == NULL) {
             printf("Error in opening %s\n", FLUTE_POSTFILE);
             exit(1);
         }
     #endif
     
+        LookupTables next;
         for (d=4; d<=FLUTE_D; d++) {
             fscanf(fpwv, "d=%d\n", &d);
     #if FLUTE_ROUTING==1
             fscanf(fprt, "d=%d\n", &d);
     #endif
+            auto& groups = next.groups[d];
+            groups.resize(numgrp[d]);
             for (k=0; k<numgrp[d]; k++) {
                 ns = (int) charnum[fgetc(fpwv)];
     
                 if (ns==0) {  // same as some previous group
                     fscanf(fpwv, "%d\n", &kk);
-                    numsoln[d][k] = numsoln[d][kk];
-                    LUT[d][k] = LUT[d][kk];
+                    groups[k] = groups[kk];
                 }
                 else {
                     fgetc(fpwv);  // '\n'
-                    numsoln[d][k] = ns;
-                    p = (struct csoln*) malloc(ns*sizeof(struct csoln));
-                    LUT[d][k] = p;
+                    p = next.appendGroup(ns);
+                    groups[k] = {p, ns};
                     for (i=1; i<=ns; i++) {
                         linep = (unsigned char *) fgets((char *) line, 32, fpwv);
                         p->parent = charnum[*(linep++)];
@@ -150,8 +178,9 @@ namespace flute {
                 }
             }
         }
+        lookupTables = std::move(next);
     }
-    
+
     DTYPE flute_wl(int d, DTYPE x[], DTYPE y[], int acc)
     {
         DTYPE minval, l, xu, xl, yu, yl;
@@ -329,13 +358,14 @@ namespace flute {
             }
             
             minl = l[0] = xs[d-1]-xs[0]+ys[d-1]-ys[0];
-            rlist = LUT[d][k];
+            const auto& group = lookupTables.groups[d][k];
+            rlist = group.solutions;
             for (i=0; rlist->seg[i]>0; i++)
                 minl += dd[rlist->seg[i]];
             
             l[1] = minl;
             j = 2;
-            while (j <= numsoln[d][k]) {
+            while (j <= group.count) {
                 rlist++;
                 sum = l[rlist->parent];
                 for (i=0; rlist->seg[i]>0; i++)
@@ -869,13 +899,14 @@ namespace flute {
             }
             
             minl = l[0] = xs[d-1]-xs[0]+ys[d-1]-ys[0];
-            rlist = LUT[d][k];
+            const auto& group = lookupTables.groups[d][k];
+            rlist = group.solutions;
             for (i=0; rlist->seg[i]>0; i++)
                 minl += dd[rlist->seg[i]];
             bestrlist = rlist;
             l[1] = minl;
             j = 2;
-            while (j <= numsoln[d][k]) {
+            while (j <= group.count) {
                 rlist++;
                 sum = l[rlist->parent];
                 for (i=0; rlist->seg[i]>0; i++)
