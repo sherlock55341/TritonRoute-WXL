@@ -62,8 +62,6 @@ PinAccessCell pinAccessCell(const frInstTerm* term) {
 }
 } // namespace
 
-int gcCallCnt = 0;
-
 void FlexPA::prepPoint_pin_mergePinShapes(vector<gtl::polygon_90_set_data<frCoord> > &pinShapes, frPin* pin, frInstTerm* instTerm, bool isShrink) {
   frInst* inst = nullptr;
   if (instTerm) {
@@ -1271,9 +1269,11 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
       cout <<"Error: no ap for PIN/" <<pin->getTerm()->getName() <<endl;
     }
     if (isStdCellPin) {
+      #pragma omp atomic
       stdCellPinNoApCnt++;
     }
     if (isMacroCellPin) {
+      #pragma omp atomic
       macroCellPinNoApCnt++;
     }
   } else {
@@ -1515,9 +1515,6 @@ void FlexPA::prepPattern() {
     cout <<"  complete " <<cnt <<" groups" <<endl;
   }
 
-  if (enableOutput) {
-    cout << "GC called " << gcCallCnt << " times\n";
-  }
 }
 
 void FlexPA::revertAccessPoints() {
@@ -2118,7 +2115,6 @@ void FlexPA::genPatterns_reset(std::vector<FlexDPNode> &nodes,
 // objs must hold at least 1 obj
 bool FlexPA::genPatterns_gc(frBlockObject* targetObj, vector<pair<frConnFig*, frBlockObject*> > &objs, 
                             std::set<frBlockObject*> *owners) {
-  gcCallCnt++;
   if (objs.empty()) {
     if (verbosity > 1) {
       cout <<"Warning: genPattern_gc objs empty" <<endl;
