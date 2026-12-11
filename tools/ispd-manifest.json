@@ -1,0 +1,696 @@
+{
+  "cases": {
+    "ispd18_sample": {
+      "archive": "benchmarks/ispd18/ispd18_sample.tgz",
+      "archive_sha256": "a76230a1980f92501e900c9e8ca7da721dbd5ebb7421443cdc793a2bf9ff5ddf",
+      "id": "ispd18_sample",
+      "members": {
+        "bad": {
+          "path": "ispd18_sample.solution.bad.def",
+          "sha256": "9bd740b6982117c765b60d3adb8fea05bad9f75e06319767c6cb99c6bf53d874",
+          "size": 6353
+        },
+        "def": {
+          "path": "ispd18_sample.input.def",
+          "sha256": "04e2f68e5b0e353c33bc8a6e3e90688a201ad2a4b1a3f9f6994dc98314dc5c55",
+          "size": 2916
+        },
+        "good": {
+          "path": "ispd18_sample.solution.good.def",
+          "sha256": "4204c2a023285e757eb130aba6ecaee499e5e644498e4f30e17a6312f34c801f",
+          "size": 7106
+        },
+        "guide": {
+          "path": "ispd18_sample.input.guide",
+          "sha256": "6f96267a924a34270184e106771f4c32804efa0ef086f167d600d4238e045316",
+          "size": 1775
+        },
+        "lef": {
+          "path": "ispd18_sample.input.lef",
+          "sha256": "951e16c154c76491f3062b5ac2c5b7b9abedc5a99b4676e811d4725d35f01ca5",
+          "size": 40034
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_sample2": {
+      "archive": "benchmarks/ispd18/ispd18_sample2.tgz",
+      "archive_sha256": "dbbd85806e1beefe29ece8c143dd4afbdee569e2a9a26bfffaab8ff63a29523f",
+      "id": "ispd18_sample2",
+      "members": {
+        "bad": {
+          "path": "ispd18_sample2.solution.bad.def",
+          "sha256": "2c9429d763089381294a50e550f35d08db17f03a16109c85658268746eff3fa2",
+          "size": 9006
+        },
+        "def": {
+          "path": "ispd18_sample2.input.def",
+          "sha256": "b98705a2b1e3da711902c35916e4acb3206d2c2cc74d380e9e83fc2b7ce819bb",
+          "size": 3158
+        },
+        "good": {
+          "path": "ispd18_sample2.solution.good.def",
+          "sha256": "3a922324c426ea67ed430ffa04e876f8cc175434e485d6e73aca2c9b970fe035",
+          "size": 8820
+        },
+        "guide": {
+          "path": "ispd18_sample2.input.guide",
+          "sha256": "001f1b614e57822351f7ecfb1841bd692772bc559afd8299489dca1d529f784d",
+          "size": 2274
+        },
+        "lef": {
+          "path": "ispd18_sample2.input.lef",
+          "sha256": "d71e7086aae6177801d4ea6616759ee54bb53e500c288d0fd2d9119186377a82",
+          "size": 42549
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_sample3": {
+      "archive": "benchmarks/ispd18/ispd18_sample3.tgz",
+      "archive_sha256": "c9b3e2d853f77c9ed5bab9ee4f8874ff1b89aee219ce2573b5963f0f7dd4381a",
+      "id": "ispd18_sample3",
+      "members": {
+        "bad": {
+          "path": "ispd18_sample3.solution.bad.def",
+          "sha256": "998229bbcae94dba14323a29494d49cddd2e88518622faa8d03aa8f64c761ff0",
+          "size": 84367
+        },
+        "def": {
+          "path": "ispd18_sample3.input.def",
+          "sha256": "890d14a3f1343833d3bdb10e1ca258eba87cd0d815a4bb18fc9d346552923640",
+          "size": 80211
+        },
+        "good": {
+          "path": "ispd18_sample3.solution.good.def",
+          "sha256": "0cffad8423f03ea3a418b430145e6894293b279c210bd85ba94d268ac9657bc3",
+          "size": 86985
+        },
+        "guide": {
+          "path": "ispd18_sample3.input.guide",
+          "sha256": "baabd3d4f4d8533593236111629707726fd68517ceb8431af41284075d56d294",
+          "size": 2180
+        },
+        "lef": {
+          "path": "ispd18_sample3.input.lef",
+          "sha256": "6f935990f70bcc9b219b122f5871db5863ae4f014334fd7c65094f7d5b212a6c",
+          "size": 40483
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test1": {
+      "archive": "benchmarks/ispd18/ispd18_test1.tgz",
+      "archive_sha256": "61d933ed06e54b0bc7f54eff60c2bf7aac39392349e2ebbf76fe58060b35f812",
+      "id": "ispd18_test1",
+      "members": {
+        "def": {
+          "path": "ispd18_test1.input.def",
+          "sha256": "762f32200ade13a785b1d820b3efebb63b6e49595852dbb390aa5b1a5d9c9445",
+          "size": 755718
+        },
+        "guide": {
+          "path": "ispd18_test1.input.guide",
+          "sha256": "f25cff0c8fb4f2b34350938472204d55f2ef5cf3cbe389114e9116c7c216acf8",
+          "size": 951342
+        },
+        "lef": {
+          "path": "ispd18_test1.input.lef",
+          "sha256": "947a047a2acce6eeef50709461e4e5d4455d3f3b9e84a52b3fff034246ea367d",
+          "size": 723308
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test10": {
+      "archive": "benchmarks/ispd18/ispd18_test10.tgz",
+      "archive_sha256": "f1858fbabf90a5a3d51d5ba1cde73a6950e0ccb1a8774a0c2a1f13f7283d2b51",
+      "id": "ispd18_test10",
+      "members": {
+        "def": {
+          "path": "ispd18_test10.input.def",
+          "sha256": "73c99dd175b2bbce83a055540b89dc8d208dad4ca19a44980c9fa9fe03cc2d87",
+          "size": 32896991
+        },
+        "guide": {
+          "path": "ispd18_test10.input.guide",
+          "sha256": "d4a95647cbc30d95118c34786b5eeedf4a25d9a6b9937e70a5084579b85e4b4e",
+          "size": 94425996
+        },
+        "lef": {
+          "path": "ispd18_test10.input.lef",
+          "sha256": "558e1e7387505c405715ca0b14a4b063f525bea31fd0ab496150bae01edc687e",
+          "size": 196996
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test2": {
+      "archive": "benchmarks/ispd18/ispd18_test2.tgz",
+      "archive_sha256": "ef25aa1087d0dc221b784dad77d87d7108b746375a43817d235d79b8f445b27d",
+      "id": "ispd18_test2",
+      "members": {
+        "def": {
+          "path": "ispd18_test2.input.def",
+          "sha256": "8510ddcb37f53edd0ecb6f6fee64c4c61f0f5dfd54513f4bd825c5e6a238a2f5",
+          "size": 5422045
+        },
+        "guide": {
+          "path": "ispd18_test2.input.guide",
+          "sha256": "0ecddc4fdaa89843bad271bda3bc07e1519cd9d534dff8eae7273844b1f1cc66",
+          "size": 11703077
+        },
+        "lef": {
+          "path": "ispd18_test2.input.lef",
+          "sha256": "70bf84913ffecba1ffd20242a32d5bb95443c34ba054d3f8f4188973af115f24",
+          "size": 723311
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test3": {
+      "archive": "benchmarks/ispd18/ispd18_test3.tgz",
+      "archive_sha256": "b687f4e4f9b8d0b4c7fa18aa1ba9800455594c0d8062d69cc4195ed1b2d54560",
+      "id": "ispd18_test3",
+      "members": {
+        "def": {
+          "path": "ispd18_test3.input.def",
+          "sha256": "924633230afd8df6a4522fbb81174346c44b70f9c86c6b4bf35c6b8ceeb9d055",
+          "size": 5348214
+        },
+        "guide": {
+          "path": "ispd18_test3.input.guide",
+          "sha256": "6bd7c9054151aa3594fa6083409693c0dab56d387c243094797eba95ebe8f5a3",
+          "size": 12465364
+        },
+        "lef": {
+          "path": "ispd18_test3.input.lef",
+          "sha256": "087207ea1e3b1a69c801faf4acedd5c1dee1f23a18245c5974ee28690ba5531e",
+          "size": 795524
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test4": {
+      "archive": "benchmarks/ispd18/ispd18_test4.tgz",
+      "archive_sha256": "844b004efab5e667587fbc6c3f1022da3d7451e05c49a5d9818b0108fc3261aa",
+      "id": "ispd18_test4",
+      "members": {
+        "def": {
+          "path": "ispd18_test4.input.def",
+          "sha256": "197bb5eed1b2f276cb09c8045d74e37b682fff6dd5629824dfaaf6ce5d506692",
+          "size": 10354008
+        },
+        "guide": {
+          "path": "ispd18_test4.input.guide",
+          "sha256": "9bed3dee06c0d0d5b6e6e7ea6ff7dc6bb31eabb5e0340ec125c5986af4d7f21a",
+          "size": 27826729
+        },
+        "lef": {
+          "path": "ispd18_test4.input.lef",
+          "sha256": "995163295c1365367a3ab07bfba990edda81e8af368074a56dd5ef0ea0cc4355",
+          "size": 269031
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test5": {
+      "archive": "benchmarks/ispd18/ispd18_test5.tgz",
+      "archive_sha256": "ce418869bba4f7a18ca701bfe157fb385dd2dec751fed2f614b054786e7c38d0",
+      "id": "ispd18_test5",
+      "members": {
+        "def": {
+          "path": "ispd18_test5.input.def",
+          "sha256": "c85b38f3d3b2981cc89ce20d29be8cf7038fb027333c07666c64064d6782b423",
+          "size": 10363472
+        },
+        "guide": {
+          "path": "ispd18_test5.input.guide",
+          "sha256": "b0b0c1c06aa1168689c01d58092fa923a48f6d4ee7e05b993339bd5d54b1529c",
+          "size": 35242922
+        },
+        "lef": {
+          "path": "ispd18_test5.input.lef",
+          "sha256": "ec9d9376d979a90cb5b12b75a27d7fd98770bb48fafaeccfa448fc7f47b00ca6",
+          "size": 284656
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test6": {
+      "archive": "benchmarks/ispd18/ispd18_test6.tgz",
+      "archive_sha256": "c806b34e98a15c3e839453844aaed7d05a9c6634d4650ddf59dce269a26401ea",
+      "id": "ispd18_test6",
+      "members": {
+        "def": {
+          "path": "ispd18_test6.input.def",
+          "sha256": "d9a161aaf8a3a9d7bce321ff3dec2c92aead0cacc358100cb61a9cccc101624b",
+          "size": 15451800
+        },
+        "guide": {
+          "path": "ispd18_test6.input.guide",
+          "sha256": "1390e4fcb03c387ac008184eac5545cc07df37d22d0dc14ffbe65f68158647bd",
+          "size": 53407862
+        },
+        "lef": {
+          "path": "ispd18_test6.input.lef",
+          "sha256": "7660a3586715137f5acc10fdbe83e12f3e2e52d8d6d4f7e7ef88b899bec5f03a",
+          "size": 283636
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test7": {
+      "archive": "benchmarks/ispd18/ispd18_test7.tgz",
+      "archive_sha256": "cd1cb54995b48194822174579742b3a9c3662bb00863642d2a894662eca18e56",
+      "id": "ispd18_test7",
+      "members": {
+        "def": {
+          "path": "ispd18_test7.input.def",
+          "sha256": "41d2c190bbfff0f5d3a74b8877e2568dc88d8ddfdc48517d6205da533b02efa2",
+          "size": 28762380
+        },
+        "guide": {
+          "path": "ispd18_test7.input.guide",
+          "sha256": "19b12d11d747774437cd16045d2fe0c5505e9caa688f473312a0d94c07202812",
+          "size": 89208818
+        },
+        "lef": {
+          "path": "ispd18_test7.input.lef",
+          "sha256": "9e5614e88cea5d50226d76add93af33c459007a4f72122228916beffe2e15af6",
+          "size": 185617
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test8": {
+      "archive": "benchmarks/ispd18/ispd18_test8.tgz",
+      "archive_sha256": "dfb6b08b65abaa97effa762b4fa2e260b6cce6f73713e9fc0da8c684ea598611",
+      "id": "ispd18_test8",
+      "members": {
+        "def": {
+          "path": "ispd18_test8.input.def",
+          "sha256": "1eec7b9d07e89633cc0ae323fc4bbcc85ee96996e508dffed66bb83e9fa0435b",
+          "size": 26930901
+        },
+        "guide": {
+          "path": "ispd18_test8.input.guide",
+          "sha256": "ee1dc45b0f121347b2af758ac992784408df9eaf0343390aadd7a22c72186900",
+          "size": 90061371
+        },
+        "lef": {
+          "path": "ispd18_test8.input.lef",
+          "sha256": "8c5b90b5e735e751332027c29f3e167a766bf687e1c85b45e46e1f7b71747bdf",
+          "size": 194286
+        }
+      },
+      "year": 2018
+    },
+    "ispd18_test9": {
+      "archive": "benchmarks/ispd18/ispd18_test9.tgz",
+      "archive_sha256": "1dfb89ca64ebeff0150701dcb41ab59419a7608e4624d0521abdfc2f4cbc0624",
+      "id": "ispd18_test9",
+      "members": {
+        "def": {
+          "path": "ispd18_test9.input.def",
+          "sha256": "44bb5a72488137e2faccea11133ceddcf253cf3ed6c4f53452fce1025854beab",
+          "size": 26846571
+        },
+        "guide": {
+          "path": "ispd18_test9.input.guide",
+          "sha256": "f509fe79cdc5252405716bc80fc041cbd9b360f124a8398d466997439e6e5ad8",
+          "size": 87353381
+        },
+        "lef": {
+          "path": "ispd18_test9.input.lef",
+          "sha256": "674b120641451d26f1051cc62fc1b96cde42addb00841cd3c9b142a064d981f1",
+          "size": 194286
+        }
+      },
+      "year": 2018
+    },
+    "ispd19_sample": {
+      "archive": "benchmarks/ispd19/ispd19_sample.tgz",
+      "archive_sha256": "ab76eff8b99a948cf301e2dfb257dfc699a184ba875ee130aaab8eee4da66d97",
+      "id": "ispd19_sample",
+      "members": {
+        "bad": {
+          "path": "ispd19_sample/ispd19_sample.solution.bad.def",
+          "sha256": "9bd740b6982117c765b60d3adb8fea05bad9f75e06319767c6cb99c6bf53d874",
+          "size": 6353
+        },
+        "def": {
+          "path": "ispd19_sample/ispd19_sample.input.def",
+          "sha256": "04e2f68e5b0e353c33bc8a6e3e90688a201ad2a4b1a3f9f6994dc98314dc5c55",
+          "size": 2916
+        },
+        "good": {
+          "path": "ispd19_sample/ispd19_sample.solution.good.def",
+          "sha256": "4204c2a023285e757eb130aba6ecaee499e5e644498e4f30e17a6312f34c801f",
+          "size": 7106
+        },
+        "guide": {
+          "path": "ispd19_sample/ispd19_sample.input.guide",
+          "sha256": "6f96267a924a34270184e106771f4c32804efa0ef086f167d600d4238e045316",
+          "size": 1775
+        },
+        "lef": {
+          "path": "ispd19_sample/ispd19_sample.input.lef",
+          "sha256": "951e16c154c76491f3062b5ac2c5b7b9abedc5a99b4676e811d4725d35f01ca5",
+          "size": 40034
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_sample2": {
+      "archive": "benchmarks/ispd19/ispd19_sample2.tgz",
+      "archive_sha256": "c93f4b979d5a9dc21031ace4c211019a54140223de4de24ecfbdf65391d76a2f",
+      "id": "ispd19_sample2",
+      "members": {
+        "bad": {
+          "path": "ispd19_sample2/ispd19_sample2.solution.bad.def",
+          "sha256": "2c9429d763089381294a50e550f35d08db17f03a16109c85658268746eff3fa2",
+          "size": 9006
+        },
+        "def": {
+          "path": "ispd19_sample2/ispd19_sample2.input.def",
+          "sha256": "b98705a2b1e3da711902c35916e4acb3206d2c2cc74d380e9e83fc2b7ce819bb",
+          "size": 3158
+        },
+        "good": {
+          "path": "ispd19_sample2/ispd19_sample2.solution.good.def",
+          "sha256": "3a922324c426ea67ed430ffa04e876f8cc175434e485d6e73aca2c9b970fe035",
+          "size": 8820
+        },
+        "guide": {
+          "path": "ispd19_sample2/ispd19_sample2.input.guide",
+          "sha256": "001f1b614e57822351f7ecfb1841bd692772bc559afd8299489dca1d529f784d",
+          "size": 2274
+        },
+        "lef": {
+          "path": "ispd19_sample2/ispd19_sample2.input.lef",
+          "sha256": "d71e7086aae6177801d4ea6616759ee54bb53e500c288d0fd2d9119186377a82",
+          "size": 42549
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_sample3": {
+      "archive": "benchmarks/ispd19/ispd19_sample3.tgz",
+      "archive_sha256": "1b32db979c94c387a111d8e297c975ee60adb8d108e9306152e12b69b7f7e85e",
+      "id": "ispd19_sample3",
+      "members": {
+        "bad": {
+          "path": "ispd19_sample3/ispd19_sample3.solution.bad.def",
+          "sha256": "998229bbcae94dba14323a29494d49cddd2e88518622faa8d03aa8f64c761ff0",
+          "size": 84367
+        },
+        "def": {
+          "path": "ispd19_sample3/ispd19_sample3.input.def",
+          "sha256": "890d14a3f1343833d3bdb10e1ca258eba87cd0d815a4bb18fc9d346552923640",
+          "size": 80211
+        },
+        "good": {
+          "path": "ispd19_sample3/ispd19_sample3.solution.good.def",
+          "sha256": "0cffad8423f03ea3a418b430145e6894293b279c210bd85ba94d268ac9657bc3",
+          "size": 86985
+        },
+        "guide": {
+          "path": "ispd19_sample3/ispd19_sample3.input.guide",
+          "sha256": "baabd3d4f4d8533593236111629707726fd68517ceb8431af41284075d56d294",
+          "size": 2180
+        },
+        "lef": {
+          "path": "ispd19_sample3/ispd19_sample3.input.lef",
+          "sha256": "6f935990f70bcc9b219b122f5871db5863ae4f014334fd7c65094f7d5b212a6c",
+          "size": 40483
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_sample4": {
+      "archive": "benchmarks/ispd19/ispd19_sample4.tgz",
+      "archive_sha256": "2c72cc89e105773b9175c8f75c4df9d0f74e610564e5a44d13baa9241242a6ce",
+      "id": "ispd19_sample4",
+      "members": {
+        "bad": {
+          "path": "ispd19_sample4/ispd19_sample4.solution.bad.def",
+          "sha256": "5dac437aa103215411a6ad136a4d53c8f1c3d09f7f214139cd8a00e230237aab",
+          "size": 200661
+        },
+        "def": {
+          "path": "ispd19_sample4/ispd19_sample4.input.def",
+          "sha256": "fe9cb1cb876082dab8e77b31ecc568976728b8c081dfb8ebd5d255c0eda08055",
+          "size": 190699
+        },
+        "good": {
+          "path": "ispd19_sample4/ispd19_sample4.solution.good.def",
+          "sha256": "97ede0f6ce79f3a5b15f3ec3e07be315aa2772a8717141c4440b07a873afdb35",
+          "size": 202564
+        },
+        "guide": {
+          "path": "ispd19_sample4/ispd19_sample4.input.guide",
+          "sha256": "640d4fc9e50fc037a118a911709ce10ca5769fc2a2cdb46a8f1760c0b1d4d9c3",
+          "size": 5179
+        },
+        "lef": {
+          "path": "ispd19_sample4/ispd19_sample4.input.lef",
+          "sha256": "2da431a994aedbd18cde5db63c8dd4e27e2eb9f31568c881a767518501bec3d8",
+          "size": 109553
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test1": {
+      "archive": "benchmarks/ispd19/ispd19_test1.tgz",
+      "archive_sha256": "a635f4439f7e1928bf04970e98e7abb526eb925039939b693a8122f34bdbc5a0",
+      "id": "ispd19_test1",
+      "members": {
+        "def": {
+          "path": "ispd19_test1/ispd19_test1.input.def",
+          "sha256": "b8c8d4af0d3ee2fc775e5653a398d6836dd378df713302aa6187260cd3819afb",
+          "size": 934833
+        },
+        "guide": {
+          "path": "ispd19_test1/ispd19_test1.guide",
+          "sha256": "bedf1b28253626e2f7f217fe601fcbc66238c6bb0b74c135362c370547994435",
+          "size": 1131037
+        },
+        "lef": {
+          "path": "ispd19_test1/ispd19_test1.input.lef",
+          "sha256": "e28d313dc139fe65165b9e756f7b12ae053434a5e62d3a7e24d7507ac6006c44",
+          "size": 250123
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test10": {
+      "archive": "benchmarks/ispd19/ispd19_test10.tgz",
+      "archive_sha256": "bdee1caa4f461c0c3e27cd02a673f7b1b4c93905988e9694d42852a5e9982aa2",
+      "id": "ispd19_test10",
+      "members": {
+        "def": {
+          "path": "ispd19_test10/ispd19_test10.input.def",
+          "sha256": "226a01618bc35435b3dc486e35d1c2a149c3016fdb1ac44df0d281d7058a90fc",
+          "size": 134568170
+        },
+        "guide": {
+          "path": "ispd19_test10/ispd19_test10.input.guide",
+          "sha256": "465e6eb918354ec43e2afd06b5b5bb4de8d65ad42befa5da200ab213f4822c71",
+          "size": 508276669
+        },
+        "lef": {
+          "path": "ispd19_test10/ispd19_test10.input.lef",
+          "sha256": "2a5df0db471b7b824e9052fadbe11ee64ea1ecfc549a43df0e8941b90e607de4",
+          "size": 326014
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test2": {
+      "archive": "benchmarks/ispd19/ispd19_test2.tgz",
+      "archive_sha256": "881321d2ab08ee93bdf727d99aed2a9221c412c5072fff04d267df805f33d637",
+      "id": "ispd19_test2",
+      "members": {
+        "def": {
+          "path": "ispd19_test2/ispd19_test2.input.def",
+          "sha256": "0a67fedcc6d197cb990aedba99c936e454e302cfbec14157219aa9c0b2b7d60f",
+          "size": 16742765
+        },
+        "guide": {
+          "path": "ispd19_test2/ispd19_test2.guide",
+          "sha256": "129f8dce95a27d8540bb9ffb47f3910eafe9525fb39556b96fe467f8d1daeab9",
+          "size": 28261747
+        },
+        "lef": {
+          "path": "ispd19_test2/ispd19_test2.input.lef",
+          "sha256": "88e17b56280c37d766f47ed0a51a8fd984cdebaa1511f03cfe33819834309fb3",
+          "size": 480622
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test3": {
+      "archive": "benchmarks/ispd19/ispd19_test3.tgz",
+      "archive_sha256": "7fd9ddb66f3535db6c8cd22a914600c3e97d2eb2fdae7259da2ee27562ce3177",
+      "id": "ispd19_test3",
+      "members": {
+        "def": {
+          "path": "ispd19_test3/ispd19_test3.input.def",
+          "sha256": "283afb1585118b563c5c97f8ae7d68c3e5f9ff0f8851a3541d7cd1a5ef7a9a08",
+          "size": 1215347
+        },
+        "guide": {
+          "path": "ispd19_test3/ispd19_test3.guide",
+          "sha256": "c21392fbd8dad6a020424874db126e9b685f072b1447b545af54d39219cf3577",
+          "size": 2153156
+        },
+        "lef": {
+          "path": "ispd19_test3/ispd19_test3.input.lef",
+          "sha256": "9031a8fccc233b01460de0cf14e9641e40865c3a8bb2d0f390cfe972b24b003e",
+          "size": 638256
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test4": {
+      "archive": "benchmarks/ispd19/ispd19_test4.tgz",
+      "archive_sha256": "0c433e3fc7cd4b29e7fdbdce4a90a30369429f144c5c90568c8ca5fe25db8d84",
+      "id": "ispd19_test4",
+      "members": {
+        "def": {
+          "path": "ispd19_test4/ispd19_test4.input.def",
+          "sha256": "14fbb0c2dc8a6dc9120b88f41efc5c28564786f5c1bcfac1d143c6f4873a2c74",
+          "size": 19410850
+        },
+        "guide": {
+          "path": "ispd19_test4/ispd19_test4.input.guide",
+          "sha256": "9a192078fb9878f59857094a090c3a7efe91c47977037385abb2a74e1d1066ee",
+          "size": 37881438
+        },
+        "lef": {
+          "path": "ispd19_test4/ispd19_test4.input.lef",
+          "sha256": "80a6219a9f9be0b8f6f39cf3dcc49e958280736a111416047495b15bf2d70e57",
+          "size": 721588
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test5": {
+      "archive": "benchmarks/ispd19/ispd19_test5.tgz",
+      "archive_sha256": "f071e022218dd8bab88792a4e486aa061b4e2f8d16a9e7fdf304d4ab6a9d12f0",
+      "id": "ispd19_test5",
+      "members": {
+        "def": {
+          "path": "ispd19_test5/ispd19_test5.input.def",
+          "sha256": "a2c1ebf30c7bc2339825b150705493cda7850450b97e1928a6068b94352d9198",
+          "size": 4857203
+        },
+        "guide": {
+          "path": "ispd19_test5/ispd19_test5.input.guide",
+          "sha256": "004d845d1ac41a70c1f8f8a250203ea960839c7bffba1f0070406d0876be8e3a",
+          "size": 6497591
+        },
+        "lef": {
+          "path": "ispd19_test5/ispd19_test5.input.lef",
+          "sha256": "55afc5b234891a3a402f2c8a76d6dac05bfde62457b5dbebf8ccd7568c0d2ab5",
+          "size": 183336
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test6": {
+      "archive": "benchmarks/ispd19/ispd19_test6.tgz",
+      "archive_sha256": "d75c5b5288e23e2327c9c0ee11967e4b33ff1484d664b3763200028b4eb883f9",
+      "id": "ispd19_test6",
+      "members": {
+        "def": {
+          "path": "ispd19_test6/ispd19_test6.input.def",
+          "sha256": "22459bd0fbc249a67c9147e03e4c193ba178465c11d7a9ce6f38bafea8df70b3",
+          "size": 26859648
+        },
+        "guide": {
+          "path": "ispd19_test6/ispd19_test6.guide",
+          "sha256": "4f313224f812878ea66dca7446ca140b4a2a0bba06fd3cf8d5c531ce6594e290",
+          "size": 73413610
+        },
+        "lef": {
+          "path": "ispd19_test6/ispd19_test6.input.lef",
+          "sha256": "bb8fefb913a6cfa28e3dbf606bef791dc01c118b2d284fd97d32cf5ec4f13ec3",
+          "size": 321699
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test7": {
+      "archive": "benchmarks/ispd19/ispd19_test7.tgz",
+      "archive_sha256": "3b0ca37b4937b030ddb1d983586eaa884e0412e79a11f66b5c95b6896d43edbb",
+      "id": "ispd19_test7",
+      "members": {
+        "def": {
+          "path": "ispd19_test7/ispd19_test7.input.def",
+          "sha256": "c3c2b1129e3d84d6db31348f5d2d77e705d73fd314debeedf363d9fbe4d10cb6",
+          "size": 54038379
+        },
+        "guide": {
+          "path": "ispd19_test7/ispd19_test7.input.guide",
+          "sha256": "013c59d84f1cae5a29f9bb231be8015e77f4f249b2be55bd5bc548d17e3513e4",
+          "size": 194333452
+        },
+        "lef": {
+          "path": "ispd19_test7/ispd19_test7.input.lef",
+          "sha256": "bb8fefb913a6cfa28e3dbf606bef791dc01c118b2d284fd97d32cf5ec4f13ec3",
+          "size": 321699
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test8": {
+      "archive": "benchmarks/ispd19/ispd19_test8.tgz",
+      "archive_sha256": "d8f800b3154ad23333f50960af41363ae7b79074effd4d49a00fec8f2a9a0751",
+      "id": "ispd19_test8",
+      "members": {
+        "def": {
+          "path": "ispd19_test8/ispd19_test8.input.def",
+          "sha256": "c66e897e001fee9c16b7764ab6275314bde2a2bc1c6bacf63fdba7b410839144",
+          "size": 80806623
+        },
+        "guide": {
+          "path": "ispd19_test8/ispd19_test8.input.guide",
+          "sha256": "acf9d94f3491db65ac3ee064be9507a62dfefb0e54e8e2bef857feb4e29aa1e4",
+          "size": 297360607
+        },
+        "lef": {
+          "path": "ispd19_test8/ispd19_test8.input.lef",
+          "sha256": "d50b94524d57e21899a6ec0de049f58d53db56c1f42793f663957cd1db86113f",
+          "size": 321928
+        }
+      },
+      "year": 2019
+    },
+    "ispd19_test9": {
+      "archive": "benchmarks/ispd19/ispd19_test9.tgz",
+      "archive_sha256": "cd06afa167fe9948e10d52629b92500f211b526126ae69b79794b55147bb0560",
+      "id": "ispd19_test9",
+      "members": {
+        "def": {
+          "path": "ispd19_test9/ispd19_test9.input.def",
+          "sha256": "f43461078ac554322dbdd5cfc70f8ee99db33130ddef12b643822696edcae22b",
+          "size": 134800389
+        },
+        "guide": {
+          "path": "ispd19_test9/ispd19_test9.input.guide",
+          "sha256": "ccf749d61601173ff27200e65785513ed77b9cefcff228f681dc859c5ec54ac5",
+          "size": 496037148
+        },
+        "lef": {
+          "path": "ispd19_test9/ispd19_test9.input.lef",
+          "sha256": "d50b94524d57e21899a6ec0de049f58d53db56c1f42793f663957cd1db86113f",
+          "size": 321928
+        }
+      },
+      "year": 2019
+    }
+  },
+  "schema_version": 1
+}
