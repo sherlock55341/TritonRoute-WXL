@@ -2495,7 +2495,7 @@ void FlexDRWorker::route_2() {
     //drcWorker.main();
     drcWorker.check();
     high_resolution_clock::time_point t3 = high_resolution_clock::now();
-    drcWorker.report();
+    drcWorker.report(getDR()->getConfig().drcReportFile);
     
     duration<double> time_span0 = duration_cast<duration<double>>(t1 - t0);
 

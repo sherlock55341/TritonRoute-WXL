@@ -37,7 +37,6 @@ namespace {
 constexpr RouterSettings defaults;
 }
 
-string DRC_RPT_FILE;
 string CMAP_FILE;
 
 int    BATCHSIZE     = 1024;

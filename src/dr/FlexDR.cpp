@@ -2193,14 +2193,13 @@ void FlexDR::end() {
 void FlexDR::reportDRC() {
   double dbu = design->getTech()->getDBUPerUU();
 
-  if (DRC_RPT_FILE == string("")) {
+  if (config.drcReportFile.empty()) {
     if (VERBOSE > 0) {
       cout <<"Waring: no DRC report specified, skipped writing DRC report" <<endl;
     }
     return;
   }
-  //cout << DRC_RPT_FILE << "\n";
-  ofstream drcRpt(DRC_RPT_FILE.c_str());
+  ofstream drcRpt(config.drcReportFile);
   if (drcRpt.is_open()) {
     for (auto &marker: getDesign()->getTopBlock()->getMarkers()) {
       auto con = marker->getConstraint();
@@ -2494,7 +2493,7 @@ int FlexDR::main() {
   // searchRepair(9,  7, -4, 8, DRCCOST*4, MARKERCOST,  60, 4, true, 0, false, 3); // true search and repair
   
 
-  if (DRC_RPT_FILE != string("")) {
+  if (!config.drcReportFile.empty()) {
     reportDRC();
   }
   //time_span_init  = std::chrono::duration<double>(0);

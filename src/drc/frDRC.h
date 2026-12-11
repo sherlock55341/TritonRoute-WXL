@@ -82,7 +82,7 @@ namespace fr {
     void setup();
     void check();
     void check(frBlockObject *obj);
-    void report();
+    void report(const std::string& reportPath = {});
     void addIgnoredConstraintType(frConstraintTypeEnum in) {
       ignoredConstraintTypes.insert(in);
     }

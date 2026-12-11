@@ -445,11 +445,11 @@ std::vector<fr::frMarker*>& fr::DRCWorker::getIncreViolations() {
   return markers;
 }
 
-void fr::DRCWorker::report() {
+void fr::DRCWorker::report(const std::string& reportPath) {
   double dbu = design->getTech()->getDBUPerUU();
-  std::cout << DRC_RPT_FILE << "\n";
-  if (DRC_RPT_FILE != std::string("")) {
-    std::ofstream drcRpt(DRC_RPT_FILE.c_str());
+  std::cout << reportPath << "\n";
+  if (!reportPath.empty()) {
+    std::ofstream drcRpt(reportPath);
     if (drcRpt.is_open()) {
       for (auto &marker: uMarkers) {
         drcRpt << "  violation type: " << int(marker->getConstraint()->typeId()) << "\n";

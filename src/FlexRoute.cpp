@@ -45,7 +45,6 @@ namespace {
 
 // Copy startup settings once while routing stages still read the legacy globals.
 void configureRouter(const fr::RouterConfig& config) {
-  DRC_RPT_FILE = config.drcReportFile;
   CMAP_FILE = config.cmapFile;
   VERBOSE = config.settings.verbose;
 }
