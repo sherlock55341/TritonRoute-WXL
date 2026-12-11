@@ -828,10 +828,10 @@ void fr::DRCWorker::checkMetalSpacingTablePrlRule(const bgi::rtree<std::pair<seg
       frCoord queryEdgeWidth = queryEdge->getWidth();
       frCoord edgeWidth = edge->getWidth();
       // minspacing obs
-      if (USEMINSPACING_OBS && queryEdge->getNetId() == int(drcSpecialNetIdEnum::OBS)) {
+      if (design->getTech()->useMinSpacingForObstructions() && queryEdge->getNetId() == int(drcSpecialNetIdEnum::OBS)) {
         queryEdgeWidth = design->getTech()->getLayer(queryEdge->getLayerNum())->getWidth();
       }
-      if (USEMINSPACING_OBS && edge->getNetId() == int(drcSpecialNetIdEnum::OBS)) {
+      if (design->getTech()->useMinSpacingForObstructions() && edge->getNetId() == int(drcSpecialNetIdEnum::OBS)) {
         edgeWidth = design->getTech()->getLayer(edge->getLayerNum())->getWidth();
       }
 

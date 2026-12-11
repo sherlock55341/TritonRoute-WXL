@@ -200,10 +200,10 @@ void FlexDRWorker::modBlockedVia(const frBox &box, frMIdx z, bool setBlock) {
     if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
       bloatDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
     } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      bloatDist = (isBlockage && USEMINSPACING_OBS) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
+      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions()) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
                                static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), length1);
     } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      bloatDist = (isBlockage && USEMINSPACING_OBS) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
+      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions()) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
                                static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, length1);
     } else {
       cout <<"Warning: min spacing rule not supporterd" <<endl;
@@ -213,7 +213,7 @@ void FlexDRWorker::modBlockedVia(const frBox &box, frMIdx z, bool setBlock) {
     cout <<"Warning: no min spacing rule" <<endl;
     return;
   }
-  // if (isBlockage && (!USEMINSPACING_OBS)) {
+  // if (isBlockage && (!getTech()->useMinSpacingForObstructions())) {
   //   bloatDist = 0;
   // }
   frCoord bloatDistSquare = bloatDist * bloatDist;
@@ -852,12 +852,12 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
     if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
       bloatDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
     } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      bloatDist = (isBlockage && USEMINSPACING_OBS && !isFatVia) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
+      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
                                static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), isCurrPs ? 
                                                                                                          (length2_mar) : 
                                                                                                          min(length1, length2_mar));
     } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      bloatDist = (isBlockage && USEMINSPACING_OBS && !isFatVia) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
+      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
                                static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, isCurrPs ? 
                                                                                                    (length2_mar) : 
                                                                                                    min(length1, length2_mar));
@@ -869,7 +869,7 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
     cout <<"Warning: no min spacing rule" <<endl;
     return;
   }
-  // if (isBlockage && (!USEMINSPACING_OBS)) {
+  // if (isBlockage && (!getTech()->useMinSpacingForObstructions())) {
   //   bloatDist = 0;
   // }
   // other obj eol spc to curr obj
@@ -947,13 +947,13 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
       if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
         reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
       } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-        reqDist = (isBlockage && USEMINSPACING_OBS && !isFatVia) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
+        reqDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
                                static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), prl);
       } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-        reqDist = (isBlockage && USEMINSPACING_OBS && !isFatVia) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
+        reqDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
                                static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, prl);
       }
-      // if (isBlockage && (!USEMINSPACING_OBS)) {
+      // if (isBlockage && (!getTech()->useMinSpacingForObstructions())) {
       //   reqDist = 0;
       // }
       if (distSquare < reqDist * reqDist) {

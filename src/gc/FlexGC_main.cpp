@@ -201,7 +201,7 @@ frCoord FlexGCWorker::checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* 
   if (rect1->getNet()->getOwner() && 
       (rect1->getNet()->getOwner()->typeId() == frcInstBlockage || rect1->getNet()->getOwner()->typeId() == frcBlockage)) {
     isObs = true;
-    if (USEMINSPACING_OBS) {
+    if (getDesign()->getTech()->useMinSpacingForObstructions()) {
       width1 = currLayer->getWidth();
     }
     //frBlockage* obs1 = nullptr;
@@ -222,7 +222,7 @@ frCoord FlexGCWorker::checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* 
   if (rect2->getNet()->getOwner() && 
       (rect2->getNet()->getOwner()->typeId() == frcInstBlockage || rect2->getNet()->getOwner()->typeId() == frcBlockage)) {
     isObs = true;
-    if (USEMINSPACING_OBS) {
+    if (getDesign()->getTech()->useMinSpacingForObstructions()) {
       width2 = currLayer->getWidth();
     }
     //frBlockage* obs1 = nullptr;

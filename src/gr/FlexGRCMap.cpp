@@ -378,7 +378,7 @@ frCoord FlexGRCMap::calcBloatDist(frBlockObject *obj, const frLayerNum lNum, con
   frCoord prl = (layer->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir) ? (boostb.max_corner().x() - boostb.min_corner().x()) :
                                                                                    (boostb.max_corner().y() - boostb.min_corner().y());
   if (obj->typeId() == frcBlockage || obj->typeId() == frcInstBlockage) {
-    if (isOBS && USEMINSPACING_OBS) {
+    if (isOBS && getDesign()->getTech()->useMinSpacingForObstructions()) {
       objWidth = width;
     }
   }

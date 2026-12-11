@@ -5493,7 +5493,7 @@ void FlexDRWorker::initMazeCost_pin() {
         bloatDist = SHAPEBLOATWIDTH * width;
         initMazeCost_pin_helper(box, bloatDist, zIdx);
       } else if (obj->typeId() == frcBlockage || obj->typeId() == frcInstBlockage) {
-        if (USEMINSPACING_OBS) {
+        if (getTech()->useMinSpacingForObstructions()) {
           box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
           bloatDist = SHAPEBLOATWIDTH * width;
           initMazeCost_pin_helper(box, bloatDist, zIdx);

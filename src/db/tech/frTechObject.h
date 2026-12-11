@@ -55,6 +55,10 @@ namespace fr {
     const std::string& getProcessNode() const { return processNode; }
     bool isGF14() const { return gf14; }
 
+    // LEF USEMINSPACING OBS defaults to ON in this router.
+    void setUseMinSpacingForObstructions(bool enabled) { minSpacingObs = enabled; }
+    bool useMinSpacingForObstructions() const { return minSpacingObs; }
+
     // getters
     frUInt4 getDBUPerUU() const {
       return dbUnit;
@@ -220,6 +224,7 @@ namespace fr {
   private:
     std::string processNode;
     bool gf14 = false;
+    bool minSpacingObs = true;
 
   protected:
     frUInt4                                          dbUnit;

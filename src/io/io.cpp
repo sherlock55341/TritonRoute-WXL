@@ -4924,25 +4924,10 @@ int io::Parser::getLefUnits(lefrCallbackType_e type, lefiUnits* units, lefiUserD
 }
 
 int io::Parser::getLefUseMinSpacing(lefrCallbackType_e type, lefiUseMinSpacing* spacing, lefiUserData data) {
-  bool enableOutput = true;
-  if (!strcmp(spacing->lefiUseMinSpacing::name(), "OBS")) {
-    if (enableOutput) {
-      cout << "USEMINSPACING OBS";
-    }
-    if (spacing->lefiUseMinSpacing::value()) {
-      if (enableOutput) {
-        cout << " ON";
-      }
-      USEMINSPACING_OBS = true;
-    } else {
-      if (enableOutput) {
-        cout << " OFF";
-      }
-      USEMINSPACING_OBS = false;
-    }
-    if (enableOutput) {
-      cout << endl;
-    }
+  if (!strcmp(spacing->name(), "OBS")) {
+    const bool enabled = spacing->value() != 0;
+    static_cast<io::Parser*>(data)->tech->setUseMinSpacingForObstructions(enabled);
+    cout << "USEMINSPACING OBS " << (enabled ? "ON" : "OFF") << endl;
   }
   return 0;
 }

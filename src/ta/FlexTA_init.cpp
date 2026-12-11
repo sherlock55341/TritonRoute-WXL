@@ -814,7 +814,7 @@ void FlexTAWorker::initFixedObjs() {
         bloatDist = initFixedObjs_calcBloatDist(obj, layerNum, boostb);
         box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
         initFixedObjs_helper(box, bloatDist, layerNum, nullptr);
-        // if (USEMINSPACING_OBS) {
+        // if (getTech()->useMinSpacingForObstructions()) {
         //   box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
         //   bloatDist = TASHAPEBLOATWIDTH * width;
         //   initFixedObjs_helper(box, bloatDist, layerNum, nullptr);
@@ -879,7 +879,7 @@ frCoord FlexTAWorker::initFixedObjs_calcOBSBloatDistVia(frViaDef *viaDef, const 
   frCoord viaLength = viaBox.length();
 
   frCoord obsWidth = min(boostb.max_corner().x() - boostb.min_corner().x(), boostb.max_corner().y() - boostb.min_corner().y());
-  if (USEMINSPACING_OBS && isOBS) {
+  if (getTech()->useMinSpacingForObstructions() && isOBS) {
     obsWidth = layer->getWidth();
   }
 
@@ -913,7 +913,7 @@ frCoord FlexTAWorker::initFixedObjs_calcBloatDist(frBlockObject *obj, const frLa
   frCoord prl = (layer->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir) ? (boostb.max_corner().x() - boostb.min_corner().x()) :
                                                                                    (boostb.max_corner().y() - boostb.min_corner().y());
   if (obj->typeId() == frcBlockage || obj->typeId() == frcInstBlockage) {
-    if (USEMINSPACING_OBS) {
+    if (getTech()->useMinSpacingForObstructions()) {
       objWidth = width;
     }
   }
