@@ -1203,7 +1203,7 @@ void FlexDR::checkConnectivity(int iter) {
   //vector<frConnFig*> netDRObjs;
   //map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> pin2epMap;
 
-  int batchSize = 131072;
+  constexpr size_t maxBatchSize = 131072;
   vector<vector<frNet*> > batches(1);
   for (auto &uPtr: getDesign()->getTopBlock()->getNets()) {
     auto net = uPtr.get();   
@@ -1211,7 +1211,7 @@ void FlexDR::checkConnectivity(int iter) {
       continue;
     } else {
       net->setModified(false);
-      if ((int)batches.back().size() < batchSize) {
+      if (batches.back().size() < maxBatchSize) {
         batches.back().push_back(net);
       } else {
         batches.push_back(vector<frNet*>());
@@ -1226,6 +1226,7 @@ void FlexDR::checkConnectivity(int iter) {
   // omp_set_num_threads(MAX_THREADS);
   omp_set_num_threads(1);
   for (auto &batch: batches) {
+    const auto batchSize = batch.size();
     // only for init batch vectors, prefix t = temporary
     vector<map<frCoord, vector<int> > >      tHorzPathSegs(getTech()->getLayers().size());
     vector<map<frCoord, vector<int> > >      tVertPathSegs(getTech()->getLayers().size());
