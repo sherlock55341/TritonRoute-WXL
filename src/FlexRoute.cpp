@@ -65,8 +65,10 @@ void FlexRoute::prep() {
 
 void FlexRoute::generateGuide(const RouterConfig& config) {
   const string guidePath = config.guideOutputFile.empty() ? "./route.guide" : config.guideOutputFile;
-  FlexGR gr(getDesign());
-  gr.main(guidePath);
+  {
+    FlexGR globalRouter(getDesign());
+    globalRouter.main(guidePath);
+  }
 
   io::Parser parser(getDesign());
   ENABLE_VIA_GEN = true;
