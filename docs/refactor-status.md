@@ -72,3 +72,7 @@ Of the 303 DRC violations, all 300 metal shorts involve a pin and a blockage of 
 Twenty successive launches of the Release binary at `43f9aeb` alternated the first sample from both years and exercised guided and unguided routing with CLI and parameter-file input. After the twentieth launch, all 90 input, generated guide and routed DEF hashes matched `95fee64`. The per-run inventories, commands and hash check are in `build/p5/row-pattern/process-isolation-86LqUa`.
 
 The same executable passed all seven CLI failure cases on `ispd18_sample`. Commands, exit codes and output checks are in `build/p5/row-pattern/final-cli-failures/summary.json`.
+
+### ISPD19 test3 single-thread scoring reference
+
+The guided one-thread DEF from the original revision fails Innovus import. Comparing it line by line with the isolated via writer fix at `079972c` found three changes, each removing a single pair of apostrophes around the PATTERN value (lines 2768, 2778 and 2869). The repaired reference scored 737823.32 with 63,791 vias, wirelength 164,806,535 DBU and zero opens, unrouted nets or DRC violations. Raw evidence is in `/data/cyzhao/tritonroute-wxl/{cdca66c/p0,079972c/functional}/ispd19_test3-guided-1`. The original numeric score and the final candidate comparison for this configuration are still unverified.
