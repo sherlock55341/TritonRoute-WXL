@@ -34,6 +34,7 @@
 #define CMAPDEMANDSIZE 16
 #define CMAPFRACSIZE 1
 
+#include <string>
 #include "frBaseTypes.h"
 #include "frDesign.h"
 #include "db/obj/frCMap.h"
@@ -454,8 +455,8 @@ namespace fr {
     void init();
     void initFrom3D(FlexGRCMap *cmap3D);
     
-    void print(bool isAll = false);
-    void print2D(bool isAll = false);
+    void print(bool isAll = false, const std::string& outputPath = {});
+    void print2D(bool isAll = false, const std::string& outputPath = {});
     void printLayers();
 
     void cleanup() {

@@ -529,14 +529,14 @@ void FlexGRCMap::printLayers() {
   }
 }
 
-void FlexGRCMap::print(bool isAll) {
+void FlexGRCMap::print(bool isAll, const std::string& outputPath) {
   unsigned layerIdx = 0;
   frBox gcellBox;
   ofstream congMap;
   cout << "printing congestion map...\n";
 
-  if (!CMAP_FILE.empty()) {
-    congMap.open(CMAP_FILE.c_str());
+  if (!outputPath.empty()) {
+    congMap.open(outputPath);
   }
 
   if (congMap.is_open()) {
@@ -586,12 +586,12 @@ void FlexGRCMap::print(bool isAll) {
   }
 }
 
-void FlexGRCMap::print2D(bool isAll) {
+void FlexGRCMap::print2D(bool isAll, const std::string& outputPath) {
   frBox gcellBox;
   cout << "printing 2D congestion map...\n";
   ofstream congMap;
-  if (!CMAP_FILE.empty()) {
-    congMap.open(CMAP_FILE.c_str());
+  if (!outputPath.empty()) {
+    congMap.open(outputPath);
   }
 
   if (congMap.is_open()) {

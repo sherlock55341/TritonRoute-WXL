@@ -35,7 +35,6 @@
 #include "frDesign.h"
 #include "db/obj/frBlock.h"
 
-extern std::string CMAP_FILE;
 
 extern int BATCHSIZE ;
 extern int BATCHSIZETA;

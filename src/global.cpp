@@ -37,7 +37,6 @@ namespace {
 constexpr RouterSettings defaults;
 }
 
-string CMAP_FILE;
 
 int    BATCHSIZE     = 1024;
 int    BATCHSIZETA   = 8;
