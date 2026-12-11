@@ -3186,11 +3186,17 @@ class WriterSession {
 // replacement. A sibling scratch file also keeps the input on a parser error.
 class DefDestination {
  public:
-  DefDestination(const std::string& path, const std::string& original) : target(path) {
+  DefDestination(const std::string& path, const std::string& original, FILE* source)
+      : target(path) {
     struct stat inputInfo{}, outputInfo{};
-    const bool aliasesInput = stat(path.c_str(), &outputInfo) == 0 &&
-        stat(original.c_str(), &inputInfo) == 0 && S_ISREG(inputInfo.st_mode) &&
-        inputInfo.st_dev == outputInfo.st_dev && inputInfo.st_ino == outputInfo.st_ino;
+    const auto sameInode = [&] {
+      return inputInfo.st_dev == outputInfo.st_dev && inputInfo.st_ino == outputInfo.st_ino;
+    };
+    // A preceding TA write may already have replaced the original name.
+    // DR still reads from the pinned stream in that case.
+    const bool aliasesInput = stat(path.c_str(), &outputInfo) == 0 && S_ISREG(outputInfo.st_mode) &&
+        ((fstat(fileno(source), &inputInfo) == 0 && sameInode()) ||
+         (stat(original.c_str(), &inputInfo) == 0 && sameInode()));
     if (!aliasesInput) {
       file.reset(std::fopen(path.c_str(), "w"));
     } else {
@@ -3255,7 +3261,7 @@ class DefDestination {
 
 void io::Writer::writeDef(ReferenceDef& reference, const std::string& outputPath) {
   FILE* source = reference.read();
-  DefDestination output(outputPath, reference.original());
+  DefDestination output(outputPath, reference.original(), source);
   {
     WriterSession session(this, output.stream());
     registerWriterCallbacks(this);
