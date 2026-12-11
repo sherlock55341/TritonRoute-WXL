@@ -13,13 +13,13 @@ using namespace fr;
 
 // For a horizontal 20-DBU path, the default segment style has zero end
 // extensions. A width of 4 DBU covers the inclusive interval [y-2, y+2].
-struct Segment {
+struct ExpectedSegment {
   frPathSeg* shape;
   int x, y;
   frLayerNum layer;
 };
 
-Segment add(frNet& net, int x, int y, frLayerNum layer) {
+ExpectedSegment add(frNet& net, int x, int y, frLayerNum layer) {
   auto path = std::make_unique<frPathSeg>();
   auto* shape = path.get();
   frSegStyle style;
@@ -36,7 +36,7 @@ Segment add(frNet& net, int x, int y, frLayerNum layer) {
   return {shape, x, y, layer};
 }
 
-void check(frRegionQuery& index, const std::vector<Segment>& segments) {
+void check(frRegionQuery& index, const std::vector<ExpectedSegment>& segments) {
   const frBox probes[] = {{-100, -100, 200, 200}, {20, -2, 20, -2},
                           {21, -2, 21, 2}, {-1, 0, 0, 2}, {4, 8, 17, 11}};
   for (const auto& box : probes) {
@@ -73,7 +73,7 @@ int main() {
   block->addNet(owner);
   design.setTopBlock(block);
   auto& index = *design.getRegionQuery();
-  std::vector<Segment> segments{add(net, 0, 0, 1), add(net, 0, 0, 1), add(net, 0, 0, 3)};
+  std::vector<ExpectedSegment> segments{add(net, 0, 0, 1), add(net, 0, 0, 1), add(net, 0, 0, 3)};
   index.initDRObj(4);
   check(index, segments);
   for (int i = 0; i < 64; ++i) {
