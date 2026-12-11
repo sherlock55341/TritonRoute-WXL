@@ -56,7 +56,8 @@ namespace fr {
       void readGuide(const std::string& guidePath);
       void postProcess(bool generateVias, ReferenceDef& reference);
       void postProcessGuide(const std::string& outputPath);
-      void initDefaultVias(bool generateVias);
+      // Returns true if this stage added a via definition to the technology.
+      bool initDefaultVias(bool generateVias);
       void writeRefDef(ReferenceDef& reference);
       void initRPin();
       // rtree init

@@ -172,7 +172,8 @@ using namespace boost::polygon::operators;
 //   }
 // }
 
-void io::Parser::initDefaultVias(bool generateVias) {
+bool io::Parser::initDefaultVias(bool generateVias) {
+  bool addedVias = false;
   for (auto &uViaDef: tech->getVias()) {
     auto viaDef = uViaDef.get();
     tech->getLayer(viaDef->getCutLayerNum())->addViaDef(viaDef);
@@ -263,9 +264,11 @@ void io::Parser::initDefaultVias(bool generateVias) {
         viaDef->setAddedByRouter(true);
         tech->getLayer(layerNum)->setDefaultViaDef(viaDef.get());
         tech->addVia(viaDef);
+        addedVias = true;
       }
     }
   }
+  return addedVias;
 }
 
 // initialize secondLayerNum for rules that apply, reset the samenet rule if corresponding diffnet rule does not exist
@@ -751,7 +754,7 @@ void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
     // VIAONLY_STDCELLPIN_TOPLAYERNUM = 2;
   }
 
-  initDefaultVias(generateVias);
+  const bool addedVias = initDefaultVias(generateVias);
   if (DBPROCESSNODE == "N16_11m_2xa1xd3xe2y2r_utrdl") {
     initDefaultVias_N16(DBPROCESSNODE);
   } else if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
@@ -763,8 +766,9 @@ void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
   initConstraintLayerIdx();
   tech->printDefaultVias();
 
-  // write reference def for def writing hack flow if needed
-  writeRefDef(reference);
+  if (addedVias) {
+    writeRefDef(reference);
+  }
 
   instAnalysis();
 

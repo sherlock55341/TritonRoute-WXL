@@ -98,8 +98,9 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
 
   io::Parser parser(getDesign());
   parser.readGuide(guidePath);
-  parser.initDefaultVias(/*generateVias=*/true);
-  parser.writeRefDef(reference);
+  if (parser.initDefaultVias(/*generateVias=*/true)) {
+    parser.writeRefDef(reference);
+  }
   parser.postProcessGuide(guidePath);
 }
 
