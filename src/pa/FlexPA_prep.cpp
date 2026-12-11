@@ -37,6 +37,31 @@
 using namespace std;
 using namespace fr;
 
+namespace {
+enum class PinAccessCell { standard, macro, io, other };
+
+PinAccessCell pinAccessCell(const frInst& inst) {
+  switch (inst.getRefBlock()->getMacroClass()) {
+    case MacroClassEnum::CORE:
+    case MacroClassEnum::CORE_TIEHIGH:
+    case MacroClassEnum::CORE_TIELOW:
+    case MacroClassEnum::CORE_ANTENNACELL:
+      return PinAccessCell::standard;
+    case MacroClassEnum::BLOCK:
+    case MacroClassEnum::PAD:
+    case MacroClassEnum::PAD_POWER:
+    case MacroClassEnum::RING:
+      return PinAccessCell::macro;
+    default:
+      return PinAccessCell::other;
+  }
+}
+
+PinAccessCell pinAccessCell(const frInstTerm* term) {
+  return term ? pinAccessCell(*term->getInst()) : PinAccessCell::io;
+}
+} // namespace
+
 int gcCallCnt = 0;
 
 void FlexPA::prepPoint_pin_mergePinShapes(vector<gtl::polygon_90_set_data<frCoord> > &pinShapes, frPin* pin, frInstTerm* instTerm, bool isShrink) {
@@ -413,31 +438,12 @@ void FlexPA::prepPoint_pin_genPoints_layerShapes(vector<unique_ptr<frAccessPoint
   if (getDesign()->getTech()->getLayer(layerNum)->getType() != frLayerTypeEnum::ROUTING) {
     return;
   }
-  bool allowPlanar = true;
-  bool isMacroCellPin = false;
-  // bool isIOPin = false;
-  if (instTerm) {
-    if (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE ||
-        instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIEHIGH ||
-        instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIELOW ||
-        instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_ANTENNACELL) {
-      if (isViaInPinLayer(layerNum) || layerNum <= VIA_ACCESS_LAYERNUM) {
-        allowPlanar = false;
-      }
-    } else if (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK ||
-               instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD ||
-               instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD_POWER ||
-               instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING) {
-      isMacroCellPin = true;
-      // if (layerNum >= VIAONLY_MACROCELLPIN_BOTTOMLAYERNUM && layerNum <= VIAONLY_MACROCELLPIN_TOPLAYERNUM) {
-      //   allowPlanar = false;
-      // }
-    }
-  } else {
-    // isIOPin = true;
-    // IO term is treated as the MacroCellPin as the top block
-    isMacroCellPin = true;
-    allowPlanar = true;
+  const auto cell = pinAccessCell(instTerm);
+  const bool allowPlanar = cell != PinAccessCell::standard ||
+                           !(isViaInPinLayer(layerNum) || layerNum <= VIA_ACCESS_LAYERNUM);
+  // The top-level terminal uses macro pin geometry and permits planar access only.
+  const bool isMacroCellPin = cell == PinAccessCell::macro || cell == PinAccessCell::io;
+  if (cell == PinAccessCell::io) {
     allowVia = false;
   }
   // lower layer is current layer
@@ -650,10 +656,8 @@ void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
     //}
     return;
   }
-  bool isStdCellPin = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE ||
-                                    instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIEHIGH ||
-                                    instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIELOW ||
-                                    instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_ANTENNACELL));
+  const auto cell = pinAccessCell(instTerm);
+  const bool isStdCellPin = cell == PinAccessCell::standard;
   // if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
      
   // } else {
@@ -1111,14 +1115,9 @@ void FlexPA::prepPoint_pin_checkPoints(vector<unique_ptr<frAccessPoint> > &aps,
 }
 
 void FlexPA::prepPoint_pin_updateStat(const vector<unique_ptr<frAccessPoint> > &tmpAps, frPin* pin, frInstTerm* instTerm) {
-  bool isStdCellPin   = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIEHIGH ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIELOW ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_ANTENNACELL));
-  bool isMacroCellPin = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD_POWER ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING));
+  const auto cell = pinAccessCell(instTerm);
+  const bool isStdCellPin = cell == PinAccessCell::standard;
+  const bool isMacroCellPin = cell == PinAccessCell::macro;
   //bool hasAccess = false;
   for (auto &ap: tmpAps) {
     //if (ap->hasAccess()) {
@@ -1152,15 +1151,10 @@ bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
                                   set<pair<frPoint, frLayerNum> > &apset,
                                   vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
                                   frPin* pin, frInstTerm* instTerm, int lowerType, int upperType) {
-  bool isStdCellPin   = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIEHIGH ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIELOW || 
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_ANTENNACELL));
-  bool isMacroCellPin = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD_POWER ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING));
-  bool isIOPin = (instTerm == nullptr);
+  const auto cell = pinAccessCell(instTerm);
+  const bool isStdCellPin = cell == PinAccessCell::standard;
+  const bool isMacroCellPin = cell == PinAccessCell::macro;
+  const bool isIOPin = cell == PinAccessCell::io;
   vector<unique_ptr<frAccessPoint> > tmpAps;
   // int prevSize = apset.size();
   // set<pair<frPoint, frLayerNum> > prevApset = apset, diffApset;
@@ -1248,14 +1242,9 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
   // before checkPoints, ap->hasAccess(dir) indicates whether to check drc 
   vector<unique_ptr<frAccessPoint> > aps;
   set<pair<frPoint, frLayerNum> > apset;
-  bool isStdCellPin   = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIEHIGH ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIELOW ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_ANTENNACELL));
-  bool isMacroCellPin = (instTerm && (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD_POWER ||
-                                      instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING));
+  const auto cell = pinAccessCell(instTerm);
+  const bool isStdCellPin = cell == PinAccessCell::standard;
+  const bool isMacroCellPin = cell == PinAccessCell::macro;
   
   vector<gtl::polygon_90_set_data<frCoord> > pinShapes;
   prepPoint_pin_mergePinShapes(pinShapes, pin, instTerm);
@@ -1323,15 +1312,8 @@ void FlexPA::prepPoint() {
   #pragma omp parallel for schedule(dynamic)
   for (int i = 0; i < (int)uniqueInstances.size(); i++) {
     auto &inst = uniqueInstances[i];
-    // only do for core and block cells
-    if (inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_TIEHIGH && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_TIELOW && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_ANTENNACELL && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::BLOCK &&
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::PAD &&
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::PAD_POWER &&
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::RING) {
+    const auto cell = pinAccessCell(*inst);
+    if (cell != PinAccessCell::standard && cell != PinAccessCell::macro) {
       continue;
     }
     // temporary for testing ap
@@ -1422,11 +1404,7 @@ void FlexPA::prepPattern() {
   #pragma omp parallel for schedule(dynamic)
   for (int currUniqueInstIdx = 0; currUniqueInstIdx < (int)uniqueInstances.size(); currUniqueInstIdx++) {
     auto &inst = uniqueInstances[currUniqueInstIdx];
-    // only do for core and block cells
-    if (inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_TIEHIGH && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_TIELOW &&
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_ANTENNACELL) {
+    if (pinAccessCell(*inst) != PinAccessCell::standard) {
       // currUniqueInstIdx++;
       continue;
     }
@@ -1899,10 +1877,7 @@ void FlexPA::addAccessPatternObj(frInst* inst,
 
 void FlexPA::getInsts(std::vector<frInst*> &insts) {
   for (auto &inst: design->getTopBlock()->getInsts()) {
-    if (inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_TIEHIGH && 
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_TIELOW &&
-        inst->getRefBlock()->getMacroClass() != MacroClassEnum::CORE_ANTENNACELL) {
+    if (pinAccessCell(*inst) != PinAccessCell::standard) {
       continue;
     }
     bool isSkip = true;
