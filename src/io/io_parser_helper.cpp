@@ -811,7 +811,7 @@ void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
 }
 
 void io::Parser::postProcessGuide(const string& outputPath) {
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"post process guides ..." <<endl;
   }
   buildGCellPatterns();
@@ -827,7 +827,7 @@ void io::Parser::postProcessGuide(const string& outputPath) {
   for (auto &[net, rects]:tmpGuides) {
     genGuides(net, rects);
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt < 100000) {
         if (cnt % 10000 == 0) {
           cout <<"  complete " <<cnt <<" nets" <<endl;
@@ -858,11 +858,11 @@ void io::Parser::postProcessGuide(const string& outputPath) {
   design->getRegionQuery()->initGRPin(tmpGRPins);
 
   if (outputPath.empty()) {
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"Waring: no output guide specified, skipped writing guide" <<endl;
     }
   } else {
-    //if (VERBOSE > 0) {
+    //if (verbosity > 0) {
     //  cout <<endl <<"start writing output guide" <<endl;
     //}
     writeGuideFile(outputPath);
@@ -872,7 +872,7 @@ void io::Parser::postProcessGuide(const string& outputPath) {
 
 // instantiate RPin and region query for RPin
 void io::Parser::initRPin() {
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl << "post process initialize RPin region query ..." << endl;
   }
   initRPin_rpin();
@@ -1105,7 +1105,7 @@ void io::Parser::buildGCellPatterns() {
   //ygp.setCount((dieBox.top() - GCELLOFFSETY) / GCELLGRIDY + 1);
   ygp.setCount((dieBox.top() - startCoordY) / (frCoord)GCELLGRIDY);
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<"GCELLGRID X " <<ygp.getStartCoord() <<" DO " <<ygp.getCount() <<" STEP " <<ygp.getSpacing() <<" ;" <<endl;
     cout <<"GCELLGRID Y " <<xgp.getStartCoord() <<" DO " <<xgp.getCount() <<" STEP " <<xgp.getSpacing() <<" ;" <<endl;
   }
@@ -1161,7 +1161,7 @@ void io::Parser::buildGCellPatterns() {
 void io::Parser::buildCMap() {
   //bool enableOutput = true;
   bool enableOutput = false;
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"building cmap ... " <<endl;
   }
 
@@ -1228,7 +1228,7 @@ void io::Parser::buildCMap() {
   }
 
   
-  //if (VERBOSE > 0) {
+  //if (verbosity > 0) {
   //  cout <<endl <<"end building cmap" <<endl;
   //}
 

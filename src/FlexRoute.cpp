@@ -51,7 +51,7 @@ void configureRouter(const fr::RouterConfig& config) {
 } // namespace
 
 void FlexRoute::init(const RouterConfig& config, io::ReferenceDef& reference) {
-  io::Parser parser(getDesign());
+  io::Parser parser(getDesign(), config.settings.verbose);
   parser.readLefDef(config.lefFile, config.defFile);
   const bool hasInputGuide = !config.guideFile.empty();
   if (hasInputGuide) {
@@ -79,7 +79,7 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
     globalRouter.main(guidePath);
   }
 
-  io::Parser parser(getDesign());
+  io::Parser parser(getDesign(), config.settings.verbose);
   parser.readGuide(guidePath);
   if (parser.initDefaultVias(/*generateVias=*/true)) {
     parser.writeRefDef(reference);
@@ -90,7 +90,7 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
 void FlexRoute::ta(io::ReferenceDef& reference, const RouterConfig& config) {
   FlexTA ta(getDesign(), config.settings);
   ta.main();
-  io::Writer writer(getDesign());
+  io::Writer writer(getDesign(), config.settings.verbose);
   writer.writeFromTA(reference, config.taOutputFile);
 }
 
@@ -108,7 +108,7 @@ int FlexRoute::main(const RouterConfig& config) {
     FlexDR dr(getDesign(), reference, config);
     dr.main();
   }
-  io::Writer writer(getDesign());
+  io::Writer writer(getDesign(), config.settings.verbose);
   writer.writeFromDR(reference, config.outputFile);
   return 0;
 }

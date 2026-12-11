@@ -33,6 +33,7 @@
 #include <list>
 #include <boost/icl/interval_set.hpp>
 #include "frDesign.h"
+#include "RouterConfig.h"
 
 #include "defrReader.hpp"
 #include "defwWriter.hpp"
@@ -48,7 +49,8 @@ namespace fr {
     class Parser {
     public:
       // constructors
-      Parser(frDesign* designIn): design(designIn), tech(design->getTech()), tmpBlock(nullptr), readLayerCnt(0),
+      Parser(frDesign* designIn, int verbosityIn = RouterSettings::defaultVerbosity)
+          : design(designIn), tech(design->getTech()), verbosity(verbosityIn), tmpBlock(nullptr), readLayerCnt(0),
                                   tmpGuides(), tmpGRPins(), trackOffsetMap(), prefTrackPatterns(), numRefBlocks(0),
                                   numInsts(0), numTerms(0), numNets(0), numBlockages(0) {}
       // others
@@ -76,6 +78,7 @@ namespace fr {
 
       frDesign*       design;
       frTechObject*   tech;
+      const int       verbosity;
 
       std::unique_ptr<frBlock>        tmpBlock;
       // temporary variables
@@ -201,7 +204,8 @@ namespace fr {
     public:
       // constructors
       //Writer(): tech(std::make_shared<frTechObject>()), design(std::make_shared<frDesign>()) {};
-      Writer(frDesign* designIn): tech(designIn->getTech()), design(designIn) {}
+      Writer(frDesign* designIn, int verbosityIn = RouterSettings::defaultVerbosity)
+          : tech(designIn->getTech()), design(designIn), verbosity(verbosityIn) {}
       // getters
       frTechObject* getTech() const {
         return tech;
@@ -217,6 +221,7 @@ namespace fr {
     protected:
       frTechObject*                                  tech;
       frDesign*                                      design;
+      const int                                      verbosity;
       //std::list< // temp for merge and split
       
       void fillViaDefs();

@@ -1384,7 +1384,7 @@ void FlexDR::checkConnectivity(int iter) {
   }
   */
   if (isWrong) {
-    io::Writer writer(getDesign());
+    io::Writer writer(getDesign(), config.settings.verbose);
     writer.writeFromDR(referenceDef, config.outputFile + "_conn");
     exit(1);
   }

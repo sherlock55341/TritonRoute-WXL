@@ -34,7 +34,7 @@ using namespace fr;
 void io::Parser::instAnalysis() {
   bool enableOutput = false;
   //bool enableOutput = true;
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"libcell analysis ..." <<endl;
   }
   trackOffsetMap.clear();
@@ -83,7 +83,7 @@ void io::Parser::instAnalysis() {
   }
   //cout <<"  refBlock pin layer range done" <<endl;
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"instance analysis ..." <<endl;
   }
   //map<frBlock*, map<frOrient, map<vector<frCoord>, frInst*> > > trackOffsetMap;
@@ -112,7 +112,7 @@ void io::Parser::instAnalysis() {
     // trackOffsetMap[inst->getRefBlock()][orient][offset] = inst.get();
     trackOffsetMap[inst->getRefBlock()][orient][offset].insert(inst.get());
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt < 100000) {
         if (cnt % 10000 == 0) {
           cout <<"  complete " <<cnt <<" instances" <<endl;
@@ -148,7 +148,7 @@ void io::Parser::instAnalysis() {
       cout <<endl;
     }
   }
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<"#unique instances = " <<cnt <<endl;
   }
 }

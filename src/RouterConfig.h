@@ -38,7 +38,8 @@ namespace fr {
 // disable those restrictions until the input selects a range.
 struct RouterSettings {
   int threads = 1;
-  int verbose = 1;
+  static constexpr int defaultVerbosity = 1;
+  int verbose = defaultVerbosity;
   int endIteration = 80;
   int seed = -1;
   double orderK = 0;
