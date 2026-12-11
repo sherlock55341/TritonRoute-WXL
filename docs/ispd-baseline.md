@@ -55,3 +55,28 @@ python tools/ispd_cli_failures.py --binary build/p0/original/build/TritonRoute \
 The invalid-input check returns a failure for the original router. A missing value after `-threads` and a directory at the requested output path both terminate via SIGSEGV. The other five probes return status 2. All seven preserve the archived inputs. See `build/p0/cli-failures-original/summary.json` and the per-case logs for the exact commands.
 
 The maintainability reviewer exercised the DEF reader at `5b50d88`. The parser reports trailing tokens as informational code DEFPARS-8000. The validation reader converts that diagnostic into failure. Trailing comments remain valid. A truncated design and nonfinite OR_K both fail their checks. Results are in `build/p0/review-maintainability-5b50d88-shw9Xy`.
+
+## First production correction
+
+The `cdca66c` writer wraps generated-via cut patterns in single quotes. On `ispd19_sample4` Innovus reports three IMPSPR-43 errors when it loads that output. The failed evaluator run and its pinned inputs are in `build/p0/runs/ispd19_sample4-guided-1/score-02`. The score column for this original configuration has no valid numeric value.
+
+| Implementation | Contract and callers | Reproducer and rollback |
+| --- | --- | --- |
+| `079972c`, src/io/defw.cpp | The TA/DR DEF writer emits the cut-pattern token owned by the vendored DEF reader. It copies the token into the output during the via callback. | Read a DEF VIARULE with ROWCOL and PATTERN, route it, and load the result in Innovus. Revert this commit to reproduce the apostrophes. |
+
+| Candidate / reference | Case / mode / threads | Metric or difference | Evidence under build/p0 | Reviewer | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 079972c / cdca66c | ispd19_sample4 / guided / 1 | Three pairs of extra apostrophes removed. All other bytes identical on a matched-core original rerun. | review-079972c-KqAlI4 | routing correctness | passed |
+| 079972c / cdca66c | same | Parser owns token, synchronous writer consumes it. Candidate DEF re-read succeeds. | review-via-fix-079972c-YVo1jw | C++ maintainability | passed |
+| 079972c / diagnostic copy with only the 6-byte correction | same | Score 1767.11, 477891 DBU, 127 vias, zero DRC/open/unrouted. All annual metrics and penalties equal. | review-via-fix-perf-5nyOPc | performance and validation | passed |
+| 079972c / cdca66c | same | Original score failed, numeric score delta unavailable. Paired performance qualification pending. | runs/ispd19_sample4-guided-1/score-02 | performance and validation | unverified |
+
+The independent DEF and score reproductions cover the affected guided case. Broader routing and score observations for this candidate are under `build/p0/via-fix-runs`. For each comparable pair, run:
+
+```sh
+case_config=ispd18_sample-guided-1
+a=build/p0/runs/$case_config
+b=build/p0/via-fix-runs/$case_config
+python tools/ispd_compare.py quality --reference "$a/result.json" "$a/score-01/score.json" \
+  --candidate "$b/result.json" "$b/score-01/score.json" --output "$b/quality-rerun.json"
+```
