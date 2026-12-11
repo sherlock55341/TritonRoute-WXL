@@ -97,3 +97,5 @@ b=build/p0/via-fix-runs/$case_config
 python tools/ispd_compare.py quality --reference "$a/result.json" "$a/score-01/score.json" \
   --candidate "$b/result.json" "$b/score-01/score.json" --output "$b/quality-rerun.json"
 ```
+
+The `def_via_pattern_test` CTest fixture runs both production writers on a small DEF with the six-row `5_F_1_0` cut pattern from ISPD19 test3. It checks the token in the TA output and feeds that output into the DR writer for a second check. Restoring the original quotation marks in a separately linked copy failed the TA check, while the current Release build passed all six fixtures. Commands and output for this negative control are in `build/p5/row-pattern/pattern-negative-control/result.log`.

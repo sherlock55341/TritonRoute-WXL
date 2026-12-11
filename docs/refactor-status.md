@@ -45,3 +45,11 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
+
+## Performance measurement on the shared host
+
+The project owner permits measurement on relatively quiet physical cores while other users work. Each case uses the same cores and NUMA policy for both binaries. Record activity on both SMT siblings, warm both versions, run paired A/A and alternating candidate/reference batches, and retain every ratio. Interpret order-sensitive results alongside measured A/A noise. Other jobs can affect memory bandwidth and wall time even when the selected cores are idle.
+
+The current candidate and original are pinned by executable digest. The first nine-pair measurement covers guided ISPD18 test1 at one and eight threads. The remaining schedule advances through small unguided designs, both years’ test1 cases and increasing formal test numbers as functional outputs become available. Its schedule and raw data reside under the path in `build/p5/row-pattern/performance/matrix-directory.txt`. The final unguided scale stress selection still depends on P0 resource observations.
+
+In the DR connectivity check the temporary vectors formerly constructed storage for 131072 nets in every batch. They now use the actual batch length with the same cap and processing order. This accounts for fewer constructed per-net maps and lists in short batches. A full batch uses the original number of slots, so this change alone predicts no storage reduction for that batch. Whole-router timing and peak RSS also include other stages.
