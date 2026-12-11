@@ -73,6 +73,8 @@ The maintainability reviewer exercised the DEF reader at `5b50d88`. The parser r
 
 The `cdca66c` writer wraps generated-via cut patterns in single quotes. On `ispd19_sample4` Innovus reports three IMPSPR-43 errors when it loads that output. The failed evaluator run and its pinned inputs are in `build/p0/runs/ispd19_sample4-guided-1/score-02`. The score column for this original configuration has no valid numeric value.
 
+The same writer failure affects `ispd19_test3` guided at eight threads. Its input DEF supplies `5_F_1_0`, `1_0_5_F` and `3_F_5_0` as bare tokens. The original routed DEF encloses all three in apostrophes. Innovus reports IMPSPR-43 for each one in `/data/cyzhao/tritonroute-wxl/cdca66c/p0/ispd19_test3-guided-8/score-01/innovus.stdout.log`. Routing succeeded, but the original annual score and numerical quality delta for this configuration are unavailable.
+
 | Implementation | Contract and callers | Reproducer and rollback |
 | --- | --- | --- |
 | `079972c`, src/io/defw.cpp | The TA/DR DEF writer emits the cut-pattern token owned by the vendored DEF reader. It copies the token into the output during the via callback. | Read a DEF VIARULE with ROWCOL and PATTERN, route it, and load the result in Innovus. Revert this commit to reproduce the apostrophes. |
