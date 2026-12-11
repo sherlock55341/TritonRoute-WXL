@@ -29,28 +29,32 @@
 #ifndef TRITONROUTE_REFERENCE_DEF_H
 #define TRITONROUTE_REFERENCE_DEF_H
 
+#include <cstdio>
+#include <memory>
 #include <string>
 
 namespace fr::io {
 
-// TA and DR copy layout records from the input DEF. When pin access needs
-// generated vias, both writers read a temporary DEF containing those vias.
+// TA, DR and the connectivity dump serially reread the same DEF. If the
+// router adds vias, an unlinked temporary stream holds the augmented layout.
 class ReferenceDef {
  public:
   ReferenceDef(const std::string& input, const std::string& output)
-      : inputPath(input), preferredPath(output + ".ref") {}
-  ~ReferenceDef();
-  ReferenceDef(const ReferenceDef&) = delete;
-  ReferenceDef& operator=(const ReferenceDef&) = delete;
+      : inputPath(input), scratchName(output + ".ref") {}
 
   const std::string& original() const { return inputPath; }
-  const std::string& path() const { return temporaryPath.empty() ? inputPath : temporaryPath; }
-  const std::string& createTemporary();
+  const std::string& name() const { return generated ? scratchName : inputPath; }
+
+  // The returned streams are borrowed. read() positions regular files at
+  // the beginning and preserves the legacy sequential STDIN convention.
+  FILE* createTemporary();
+  FILE* read();
 
  private:
   std::string inputPath;
-  std::string preferredPath;
-  std::string temporaryPath;
+  std::string scratchName;
+  std::unique_ptr<FILE, decltype(&std::fclose)> stream{nullptr, &std::fclose};
+  bool generated = false;
 };
 
 } // namespace fr::io

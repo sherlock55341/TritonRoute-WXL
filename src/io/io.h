@@ -209,8 +209,8 @@ namespace fr {
         return design;
       }
       // others
-      void writeFromTA(const std::string& referencePath, const std::string& outputPath);
-      void writeFromDR(const std::string& referencePath, const std::string& outputPath);
+      void writeFromTA(ReferenceDef& reference, const std::string& outputPath);
+      void writeFromDR(ReferenceDef& reference, const std::string& outputPath);
       std::map< frString, std::list<std::shared_ptr<frConnFig> > > connFigs; // all connFigs ready to def
       std::vector<frViaDef*> viaDefs;
     protected:
@@ -224,7 +224,7 @@ namespace fr {
       void mergeSplitConnFigs(std::list<std::shared_ptr<frConnFig> > &connFigs);
       void splitVia_helper(frLayerNum layerNum, int isH, frCoord trackLoc, frCoord x, frCoord y, 
                            std::vector< std::vector< std::map<frCoord, std::vector<std::shared_ptr<frPathSeg> > > > > &mergedPathSegs);
-      void writeDef(const std::string& referencePath, const std::string& outputPath);
+      void writeDef(ReferenceDef& reference, const std::string& outputPath);
     };
   }
 }

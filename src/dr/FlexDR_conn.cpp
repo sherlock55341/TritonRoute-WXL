@@ -1385,7 +1385,7 @@ void FlexDR::checkConnectivity(int iter) {
   */
   if (isWrong) {
     io::Writer writer(getDesign());
-    writer.writeFromDR(referencePath, outputPath + "_conn");
+    writer.writeFromDR(referenceDef, outputPath + "_conn");
     exit(1);
   }
 }

@@ -687,12 +687,8 @@ void io::Parser::writeRefDef(ReferenceDef& reference) {
   if (!input) {
     throw runtime_error("Cannot read reference input DEF " + reference.original());
   }
-  const string& path = reference.createTemporary();
-  cout << "Writing reference output def (" << path << ")...\n";
-  ofstream output(path);
-  if (!output) {
-    throw runtime_error("Cannot write reference DEF " + path);
-  }
+  FILE* output = reference.createTemporary();
+  cout << "Writing reference output def (" << reference.name() << ")...\n";
 
   string line;
   string section;
@@ -712,34 +708,34 @@ void io::Parser::writeRefDef(ReferenceDef& reference) {
   while (getline(input, line)) {
     istringstream fields(line);
     if (fields >> section >> count && section == (hasVias ? "VIAS" : "COMPONENTS")) {
-      output << "\nVIAS " << (hasVias ? count : 0) + generated.size() << " ;\n";
+      std::fprintf(output, "\nVIAS %zu ;\n", (hasVias ? count : 0) + generated.size());
       for (auto* definition : generated) {
         frVia via(definition);
         frBox lower, cut, upper;
         via.getLayer1BBox(lower);
         via.getCutBBox(cut);
         via.getLayer2BBox(upper);
-        output << "- " << definition->getName() << '\n';
+        std::fprintf(output, "- %s\n", definition->getName().c_str());
         auto writeRect = [&](frLayerNum layer, const frBox& box) {
-          output << "  + RECT " << tech->getLayer(layer)->getName()
-                 << " ( " << box.left() << " " << box.bottom() << " )"
-                 << " ( " << box.right() << " " << box.top() << " )\n";
+          std::fprintf(output, "  + RECT %s ( %d %d ) ( %d %d )\n",
+                       tech->getLayer(layer)->getName().c_str(),
+                       box.left(), box.bottom(), box.right(), box.top());
         };
         writeRect(definition->getLayer1Num(), lower);
         writeRect(definition->getCutLayerNum(), cut);
         writeRect(definition->getLayer2Num(), upper);
-        output << "  ;\n";
+        std::fputs("  ;\n", output);
       }
       if (hasVias) {
         continue;
       }
-      output << "END VIAS\n\n";
+      std::fputs("END VIAS\n\n", output);
     }
-    output << line << '\n';
+    std::fwrite(line.data(), 1, line.size(), output);
+    std::fputc('\n', output);
   }
-  output.close();
-  if (input.bad() || !output) {
-    throw runtime_error("Failed to write complete reference DEF " + path);
+  if (input.bad() || std::fflush(output) != 0 || std::ferror(output)) {
+    throw runtime_error("Failed to write complete reference DEF " + reference.name());
   }
 }
 

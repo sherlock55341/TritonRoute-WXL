@@ -103,11 +103,11 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
   parser.postProcessGuide(guidePath);
 }
 
-void FlexRoute::ta(const string& referencePath, const string& outputPath) {
+void FlexRoute::ta(io::ReferenceDef& reference, const string& outputPath) {
   FlexTA ta(getDesign());
   ta.main();
   io::Writer writer(getDesign());
-  writer.writeFromTA(referencePath, outputPath);
+  writer.writeFromTA(reference, outputPath);
 }
 
 int FlexRoute::main(const RouterConfig& config) {
@@ -118,12 +118,12 @@ int FlexRoute::main(const RouterConfig& config) {
     generateGuide(config, reference);
   }
   prep();
-  ta(reference.path(), config.taOutputFile);
+  ta(reference, config.taOutputFile);
   {
-    FlexDR dr(getDesign(), reference.path(), config.outputFile);
+    FlexDR dr(getDesign(), reference, config.outputFile);
     dr.main();
   }
   io::Writer writer(getDesign());
-  writer.writeFromDR(reference.path(), config.outputFile);
+  writer.writeFromDR(reference, config.outputFile);
   return 0;
 }

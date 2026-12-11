@@ -5809,7 +5809,7 @@ void io::Writer::fillConnFigs(bool isTA) {
   }
 }
 
-void io::Writer::writeFromTA(const string& referencePath, const string& outputPath) {
+void io::Writer::writeFromTA(ReferenceDef& reference, const string& outputPath) {
   if (outputPath.empty()) {
     if (VERBOSE > 0) {
       cout << "Waring: no output def specified, skipped writing track assignment def" << endl;
@@ -5818,11 +5818,11 @@ void io::Writer::writeFromTA(const string& referencePath, const string& outputPa
   }
   fillConnFigs(true);
   fillViaDefs();
-  writeDef(referencePath, outputPath);
+  writeDef(reference, outputPath);
 }
 
-void io::Writer::writeFromDR(const string& referencePath, const string& outputPath) {
+void io::Writer::writeFromDR(ReferenceDef& reference, const string& outputPath) {
   fillConnFigs(false);
   fillViaDefs();
-  writeDef(referencePath, outputPath);
+  writeDef(reference, outputPath);
 }

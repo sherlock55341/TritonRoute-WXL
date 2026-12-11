@@ -37,21 +37,10 @@
 
 namespace fr::io {
 
-ReferenceDef::~ReferenceDef() {
-  if (!temporaryPath.empty()) {
-    std::remove(temporaryPath.c_str());
-  }
-}
-
-const std::string& ReferenceDef::createTemporary() {
-  if (!temporaryPath.empty()) {
-    return temporaryPath;
-  }
-
-  // Reserve the traditional name if it is free. An existing file may belong
-  // to the user or to another router using the same output directory.
-  std::string path = preferredPath;
-  int fd = open(path.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600);
+FILE* ReferenceDef::createTemporary() {
+  // Prefer the historical filename, but never truncate an existing file.
+  std::string path = scratchName;
+  int fd = open(path.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
   if (fd < 0 && errno == EEXIST) {
     path += ".XXXXXX";
     fd = mkstemp(path.data());
@@ -59,11 +48,39 @@ const std::string& ReferenceDef::createTemporary() {
   if (fd < 0) {
     throw std::system_error(errno, std::generic_category(), "Cannot create reference DEF " + path);
   }
-  temporaryPath.swap(path);
-  if (close(fd) < 0) {
-    throw std::system_error(errno, std::generic_category(), "Cannot close reference DEF " + temporaryPath);
+  // Legacy routing stages may call exit(). Unlink before returning the
+  // stream so the OS reclaims the scratch file on every process exit.
+  if (unlink(path.c_str()) != 0) {
+    const int error = errno;
+    close(fd);
+    throw std::system_error(error, std::generic_category(), "Cannot unlink reference DEF " + path);
   }
-  return temporaryPath;
+  FILE* file = fdopen(fd, "w+");
+  if (!file) {
+    const int error = errno;
+    close(fd);
+    throw std::system_error(error, std::generic_category(), "Cannot open reference DEF " + path);
+  }
+  stream.reset(file);
+  scratchName.swap(path);
+  generated = true;
+  return file;
+}
+
+FILE* ReferenceDef::read() {
+  if (stream) {
+    if (std::fseek(stream.get(), 0, SEEK_SET) != 0) {
+      throw std::system_error(errno, std::generic_category(), "Cannot rewind DEF " + name());
+    }
+  } else if (inputPath == "STDIN") {
+    return stdin;
+  } else {
+    stream.reset(std::fopen(inputPath.c_str(), "r"));
+    if (!stream) {
+      throw std::system_error(errno, std::generic_category(), "Cannot read DEF " + inputPath);
+    }
+  }
+  return stream.get();
 }
 
 } // namespace fr::io

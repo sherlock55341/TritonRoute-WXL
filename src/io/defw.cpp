@@ -42,6 +42,7 @@
 #include "defwWriterCalls.hpp"
 #include "defiAlias.hpp"
 #include "io/io.h"
+#include "io/ReferenceDef.h"
 #include "global.h"
 #include "frBaseTypes.h"
 #include "db/obj/frShape.h"
@@ -417,7 +418,7 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
                   offsetBox.left(), offsetBox.bottom(), offsetBox.right(), offsetBox.top());
         } else {
           std::cout <<"Error: unknown drt type" <<std::endl;
-          exit(2);
+          return 1;
         }
         cnt++;
       }
@@ -3182,18 +3183,9 @@ class WriterSession {
 
 } // namespace
 
-void io::Writer::writeDef(const std::string& referencePath, const std::string& outputPath) {
+void io::Writer::writeDef(ReferenceDef& reference, const std::string& outputPath) {
   using File = std::unique_ptr<FILE, decltype(&std::fclose)>;
-  File input(nullptr, &std::fclose);
-  FILE* source = stdin;
-  if (referencePath != "STDIN") {
-    input.reset(std::fopen(referencePath.c_str(), "r"));
-    if (!input) {
-      throw std::system_error(errno, std::generic_category(), "Cannot read DEF " + referencePath);
-    }
-    source = input.get();
-  }
-
+  FILE* source = reference.read();
   File output(std::fopen(outputPath.c_str(), "w"), &std::fclose);
   if (!output) {
     throw std::system_error(errno, std::generic_category(), "Cannot write DEF " + outputPath);
@@ -3201,8 +3193,8 @@ void io::Writer::writeDef(const std::string& referencePath, const std::string& o
   {
     WriterSession session(this, output.get());
     registerWriterCallbacks(this);
-    if (defrRead(source, referencePath.c_str(), this, 1) != 0 || std::ferror(source)) {
-      throw std::runtime_error("Failed to read complete DEF " + referencePath);
+    if (defrRead(source, reference.name().c_str(), this, 1) != 0 || std::ferror(source)) {
+      throw std::runtime_error("Failed to read complete DEF " + reference.name());
     }
     defrPrintUnusedCallbacks(output.get());
   }

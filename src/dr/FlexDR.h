@@ -39,12 +39,13 @@
 #include <deque>
 
 namespace fr {
+  namespace io { class ReferenceDef; }
 
   class FlexDR {
   public:
     // constructors
-    FlexDR(frDesign* designIn, const std::string& reference, const std::string& output)
-        : design(designIn), referencePath(reference), outputPath(output) {}
+    FlexDR(frDesign* designIn, io::ReferenceDef& reference, const std::string& output)
+        : design(designIn), referenceDef(reference), outputPath(output) {}
     // getters
     frTechObject* getTech() const {
       return design->getTech();
@@ -71,7 +72,7 @@ namespace fr {
     }
   protected:
     frDesign*          design;
-    const std::string& referencePath;
+    io::ReferenceDef& referenceDef;
     const std::string& outputPath;
     std::vector<std::vector<std::map<frNet*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> > > gcell2BoundaryPin;
 
