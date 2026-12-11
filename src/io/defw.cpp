@@ -3184,9 +3184,8 @@ class WriterSession {
 } // namespace
 
 void io::Writer::writeDef(ReferenceDef& reference, const std::string& outputPath) {
-  using File = std::unique_ptr<FILE, decltype(&std::fclose)>;
   FILE* source = reference.read();
-  File output(std::fopen(outputPath.c_str(), "w"), &std::fclose);
+  FileHandle output(std::fopen(outputPath.c_str(), "w"));
   if (!output) {
     throw std::system_error(errno, std::generic_category(), "Cannot write DEF " + outputPath);
   }

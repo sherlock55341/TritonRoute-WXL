@@ -35,6 +35,11 @@
 
 namespace fr::io {
 
+struct CloseFile {
+  void operator()(FILE* file) const noexcept { std::fclose(file); }
+};
+using FileHandle = std::unique_ptr<FILE, CloseFile>;
+
 // TA, DR and the connectivity dump serially reread the same DEF. If the
 // router adds vias, an unlinked temporary stream holds the augmented layout.
 class ReferenceDef {
@@ -53,7 +58,7 @@ class ReferenceDef {
  private:
   std::string inputPath;
   std::string scratchName;
-  std::unique_ptr<FILE, decltype(&std::fclose)> stream{nullptr, &std::fclose};
+  FileHandle stream;
   bool generated = false;
 };
 
