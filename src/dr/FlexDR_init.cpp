@@ -3995,11 +3995,11 @@ void FlexDRWorker::route_queue_addMarkerCost() {
   }
 }
 
-void FlexDRWorker::route_queue_init_queue(deque<pair<frBlockObject*, pair<bool, int> > > &rerouteQueue) {
+void FlexDRWorker::route_queue_init_queue(deque<RerouteEntry> &rerouteQueue) {
   set<frBlockObject*> uniqueVictims;
   set<frBlockObject*> uniqueAggressors;
-  vector<pair<frBlockObject*, pair<bool, int> > > checks;
-  vector<pair<frBlockObject*, pair<bool, int> > > routes;
+  vector<RerouteEntry> checks;
+  vector<RerouteEntry> routes;
   
   if (getRipupMode() == 0) {
     for (auto &marker: markers) {
@@ -4031,7 +4031,7 @@ void FlexDRWorker::route_queue_init_queue(deque<pair<frBlockObject*, pair<bool, 
     // }
 
     for (auto &net: ripupNets) {
-      routes.push_back(make_pair(net, make_pair(true, 0)));
+      routes.push_back({net, QueueAction::route, 0});
       // reserve via because all nets are ripupped
       initMazeCost_via_helper(net, true);
       // no need to clear the net because route objs are not pushed to the net (See FlexDRWorker::initNet)
@@ -4042,9 +4042,9 @@ void FlexDRWorker::route_queue_init_queue(deque<pair<frBlockObject*, pair<bool, 
   route_queue_update_queue(checks, routes, rerouteQueue);
 }
 
-void FlexDRWorker::route_queue_update_queue(const vector<pair<frBlockObject*, pair<bool, int> > > &checks,
-                                            const vector<pair<frBlockObject*, pair<bool, int> > > &routes,
-                                            deque<pair<frBlockObject*, pair<bool, int> > > &rerouteQueue) {
+void FlexDRWorker::route_queue_update_queue(const vector<RerouteEntry> &checks,
+                                            const vector<RerouteEntry> &routes,
+                                            deque<RerouteEntry> &rerouteQueue) {
   for (auto &route: routes) {
     rerouteQueue.push_back(route);
   }
@@ -4062,8 +4062,8 @@ void FlexDRWorker::route_queue_update_queue(const vector<pair<frBlockObject*, pa
 void FlexDRWorker::route_queue_update_from_marker(frMarker *marker, 
                                                   set<frBlockObject*> &uniqueVictims, 
                                                   set<frBlockObject*> &uniqueAggressors,
-                                                  vector<pair<frBlockObject*, pair<bool, int> > > &checks,
-                                                  vector<pair<frBlockObject*, pair<bool, int> > > &routes) {
+                                                  vector<RerouteEntry> &checks,
+                                                  vector<RerouteEntry> &routes) {
   // bool enableOutput = false;
 
   vector<frBlockObject*> uniqueVictimOwners;    // to maintain order
@@ -4228,7 +4228,7 @@ void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
             if (dNet->getNumReroutes() >= getMazeEndIter()) {
               continue;
             }
-            routes.push_back(make_pair(dNet, make_pair(true, dNet->getNumReroutes())));
+            routes.push_back({dNet, QueueAction::route, dNet->getNumReroutes()});
           }
         }
       }
@@ -4236,7 +4236,7 @@ void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
   }
 
   for (auto &victimOwner: uniqueVictimOwners) {
-    checks.push_back(make_pair(victimOwner, make_pair(false, -1)));
+    checks.push_back({victimOwner, QueueAction::check, -1});
   }
 
 }
@@ -4545,11 +4545,11 @@ void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
 // }
 
 void FlexDRWorker::route_queue_update_queue(const vector<unique_ptr<frMarker> > &markers,
-                                            deque<pair<frBlockObject*, pair<bool, int> > > &rerouteQueue) {
+                                            deque<RerouteEntry> &rerouteQueue) {
   set<frBlockObject*> uniqueVictims;
   set<frBlockObject*> uniqueAggressors;
-  vector<pair<frBlockObject*, pair<bool, int> > > checks;
-  vector<pair<frBlockObject*, pair<bool, int> > > routes;
+  vector<RerouteEntry> checks;
+  vector<RerouteEntry> routes;
   
   for (auto &uMarker: markers) {
     auto marker = uMarker.get();

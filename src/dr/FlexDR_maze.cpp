@@ -2563,7 +2563,7 @@ void FlexDRWorker::route_queue() {
   // bool enableOutput = true;
   bool enableOutput = false;
   // deque<pair<drNet*, int> > rerouteNets; // drNet*, #reroute pair
-  deque<pair<frBlockObject*, pair<bool, int> > > rerouteQueue; // <drNet*, <isRoute, #reroute cnt> >
+  deque<RerouteEntry> rerouteQueue;
 
   if (skipRouting) {
     return;
@@ -2657,19 +2657,17 @@ void FlexDRWorker::route_queue() {
   setBestMarkers();
 }
 
-void FlexDRWorker::route_queue_main(deque<pair<frBlockObject*, pair<bool, int> > > &rerouteQueue) {
+void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
   auto &workerRegionQuery = getWorkerRegionQuery();
   // bool isRouteSkipped = true;
   while (!rerouteQueue.empty()) {
     // cout << "rerouteQueue size = " << rerouteQueue.size() << endl;
-    auto [obj, statusPair] = rerouteQueue.front();
-    bool doRoute = statusPair.first;
-    int numReroute = statusPair.second;
+    const auto [obj, action, numReroute] = rerouteQueue.front();
     rerouteQueue.pop_front();
     bool didRoute = false;
     bool didCheck = false;
 
-    if (obj->typeId() == drcNet && doRoute) {
+    if (obj->typeId() == drcNet && action == QueueAction::route) {
       auto net = static_cast<drNet*>(obj);
       if (numReroute != net->getNumReroutes()) {
         // isRouteSkipped = true;

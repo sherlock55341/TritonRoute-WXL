@@ -685,24 +685,30 @@ namespace fr {
     void route_2_x2_ripupNets(const frMarker &marker, drNet* net);
     bool route_2_x2_addHistoryCost(const frMarker &marker);
 
-    // route_queue
+    enum class QueueAction { route, check };
+    struct RerouteEntry {
+      frBlockObject* object; // Borrowed from the worker or design.
+      QueueAction action;
+      int rerouteCount; // Snapshot used to discard stale route requests.
+    };
+
     void route_queue();
-    void route_queue_main(std::deque<std::pair<frBlockObject*, std::pair<bool, int> > > &rerouteQueue);
+    void route_queue_main(std::deque<RerouteEntry> &rerouteQueue);
     void route_queue_resetRipup();
     void route_queue_markerCostDecay();
     void route_queue_addMarkerCost(const std::vector<std::unique_ptr<frMarker> > &markers);
     void route_queue_addMarkerCost();
-    void route_queue_init_queue(std::deque<std::pair<frBlockObject*, std::pair<bool, int> > > &rerouteQueue);
+    void route_queue_init_queue(std::deque<RerouteEntry> &rerouteQueue);
     void route_queue_update_from_marker(frMarker *marker,
                                         std::set<frBlockObject*> &uniqueVictims,
                                         std::set<frBlockObject*> &uniqueAggressors,
-                                        std::vector<std::pair<frBlockObject*, std::pair<bool, int> > > &checks,
-                                        std::vector<std::pair<frBlockObject*, std::pair<bool, int> > > &routes);
-    void route_queue_update_queue(const std::vector<std::pair<frBlockObject*, std::pair<bool, int> > > &checks,
-                                  const std::vector<std::pair<frBlockObject*, std::pair<bool, int> > > &routes,
-                                  std::deque<std::pair<frBlockObject*, std::pair<bool, int> > > &rerouteQueue);
+                                        std::vector<RerouteEntry> &checks,
+                                        std::vector<RerouteEntry> &routes);
+    void route_queue_update_queue(const std::vector<RerouteEntry> &checks,
+                                  const std::vector<RerouteEntry> &routes,
+                                  std::deque<RerouteEntry> &rerouteQueue);
     void route_queue_update_queue(const std::vector<std::unique_ptr<frMarker> > &markers,
-                                  std::deque<std::pair<frBlockObject*, std::pair<bool, int> > > &rerouteQueue);
+                                  std::deque<RerouteEntry> &rerouteQueue);
 
     // route
     void route();
