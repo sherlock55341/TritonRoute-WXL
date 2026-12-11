@@ -26,3 +26,18 @@ Each row names the commit to revert. The empty-range and empty-local-cell fixes 
 | 916f560 | ASan/UBSan Release build with leak checking. Both years’ first samples completed in both guide modes at one thread. All four CTest fixtures passed in this build. | build/sanitizers/916f560/ctest.log, build/sanitizers/runs/916f560 | author | passed for these cases |
 | 916f560 / cdca66c | All eight full unguided runs (both years’ first sample and test1, 1 and 8 threads) produced identical final guides and zero delta in official metrics, connectivity, DRC categories and penalties. Four test1 jobs were independently rerouted and rescored. | build/p3/review-gr-production-ObXXJ9/full-comparison.json | routing correctness | passed |
 | P3 / cdca66c and preceding revisions | Representative routing, generated guide comparisons, annual scoring, performance and stress. | build/p3, /data/cyzhao/tritonroute-wxl | pending | unverified |
+
+## FLUTE lookup-table lifetime
+
+Unguided routing calls `FlexGR::initFLUTE`, which reads the lookup tables from the current working directory. The loader at `cdca66c` and `43f9aeb` leaves both input streams open after every successful read. When the next design loads its tables, pointers for independent groups become unreachable. Five successive loads of the supplied tables left ten extra file descriptors. LeakSanitizer reported 57,886,920 bytes in 63,424 allocations. The reproducer and original report are in `build/p5/flute-reload-vytO9O/{reload.cpp,before.log}`.
+
+The separate branch `fix/flute-reload` contains the ownership fix at `e1b6a7a` and its CTest regression at `aa2aeae`. Each distinct solution array has one owner. Alias groups borrow the same array. The loader builds the replacement from the current files before moving it into use and closes both streams when it returns. This preserves sequential reloads from different working directories and keeps the active tables usable if allocation fails. Removing the two commits reverts this change independently.
+
+| Candidate | Check and result | Evidence | Reviewer |
+| --- | --- | --- | --- |
+| e1b6a7a / cdca66c | All 409,104 coordinate permutations for degrees 4 through 9, plus 3,600 mixed cases, matched the original wirelength and every branch coordinate and neighbor. | build/p5/review-flute-e1b6a7a-rmDVCZ/verdict.txt | routing correctness |
+| e1b6a7a | Swapping distinct tables A→B→A restored the reference fingerprints. Injected allocation failures preserved the loaded tables. Successful and failed reloads had zero net descriptor growth. | build/p5/review-flute-0K06r9/README.md | C++ maintainability |
+| e1b6a7a / 43f9aeb | Four full unguided routes alternating ISPD18 and ISPD19 sample in one process. Each router was constructed, run and destroyed. ASan/UBSan and a leak check after every destruction passed, four descriptors remained after every run, and all eight guide and DEF files matched reference bytes. | build/p5/flute-reload-vytO9O/integration/{retry-command.json,retry.log,verdict} | author |
+| aa2aeae | Release CTest passed all seven fixtures, including three successive table reads in the new fixture. | build/p5/flute-reload-vytO9O/ctest-seven.log | author |
+
+The reload branch is under performance and end-to-end qualification. The release matrix for `43f9aeb` remains associated with that earlier binary.
