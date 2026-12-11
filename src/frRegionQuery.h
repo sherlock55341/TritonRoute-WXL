@@ -56,7 +56,9 @@ namespace fr {
     void addGuide(frGuide* in);
     //void addGRPin(frBlockObject* in);
     // The net owns routed segments. The detail-routing index borrows their
-    // addresses and must release them before the net destroys the segments.
+    // addresses. Unindex a segment before changing its layer or bounds.
+    // If Boost throws while mutating a tree, its entries may be incomplete.
+    // The net retains ownership. Rebuild with initDRObj before querying again.
     void addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segment);
     void removeRoutedSegment(frPathSeg& segment);
     void addDRObj(frShape* in);

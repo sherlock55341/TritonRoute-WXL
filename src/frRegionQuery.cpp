@@ -27,6 +27,7 @@
  */
 
 #include <iostream>
+#include <stdexcept>
 #include "global.h"
 #include "frDesign.h"
 #include "frRegionQuery.h"
@@ -57,30 +58,35 @@ inline void frRegionQuery::add(frShape* shape, vector<vector<rq_rptr_value_t<frB
   }
 }
 
+namespace {
+
+rq_rptr_value_t<frBlockObject> indexedShape(frShape& shape) {
+  frBox bounds;
+  shape.getBBox(bounds);
+  return {box_t(point_t(bounds.left(), bounds.bottom()), point_t(bounds.right(), bounds.top())), &shape};
+}
+
+} // namespace
+
 void frRegionQuery::addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segment) {
-  auto* indexed = segment.get();
+  auto& tree = drObjs.at(segment->getLayerNum());
+  const auto entry = indexedShape(*segment);
   std::unique_ptr<frShape> shape(std::move(segment));
   net.addShape(shape);
-  try {
-    addDRObj(indexed);
-  } catch (...) {
-    net.removeShape(indexed);
-    throw;
-  }
+  tree.insert(entry);
 }
 
 void frRegionQuery::removeRoutedSegment(frPathSeg& segment) {
-  removeDRObj(&segment);
+  auto& tree = drObjs.at(segment.getLayerNum());
+  if (tree.remove(indexedShape(segment)) != 1) {
+    throw std::runtime_error("Cannot remove routed segment: its current bounds are missing from the index");
+  }
   segment.getNet()->removeShape(&segment);
 }
 
 void frRegionQuery::addDRObj(frShape* shape) {
-  frBox frb;
-  box_t boostb;
   if (shape->typeId() == frcPathSeg || shape->typeId() == frcRect || shape->typeId() == frcPatchWire) {
-    shape->getBBox(frb);
-    boostb = box_t(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
-    drObjs.at(shape->getLayerNum()).insert(make_pair(boostb, shape));
+    drObjs.at(shape->getLayerNum()).insert(indexedShape(*shape));
   } else {
     cout <<"Error: unsupported region query add" <<endl;
   }
@@ -95,24 +101,16 @@ void frRegionQuery::addMarker(frMarker* in) {
 }
 
 inline void frRegionQuery::addDRObj(frShape* shape, vector<vector<rq_rptr_value_t<frBlockObject> > > &allShapes) {
-  frBox frb;
-  box_t boostb;
   if (shape->typeId() == frcPathSeg || shape->typeId() == frcRect || shape->typeId() == frcPatchWire) {
-    shape->getBBox(frb);
-    boostb = box_t(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
-    allShapes.at(shape->getLayerNum()).push_back(make_pair(boostb, shape));
+    allShapes.at(shape->getLayerNum()).push_back(indexedShape(*shape));
   } else {
     cout <<"Error: unsupported region query add" <<endl;
   }
 }
 
 void frRegionQuery::removeDRObj(frShape* shape) {
-  frBox frb;
-  box_t boostb;
   if (shape->typeId() == frcPathSeg || shape->typeId() == frcRect || shape->typeId() == frcPatchWire) {
-    shape->getBBox(frb);
-    boostb = box_t(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
-    drObjs.at(shape->getLayerNum()).remove(make_pair(boostb, shape));
+    drObjs.at(shape->getLayerNum()).remove(indexedShape(*shape));
   } else {
     cout <<"Error: unsupported region query add" <<endl;
   }
