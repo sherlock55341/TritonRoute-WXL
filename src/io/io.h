@@ -52,9 +52,9 @@ namespace fr {
       // others
       void readLefDef(const std::string& lefPath, const std::string& defPath);
       void readGuide(const std::string& guidePath);
-      void postProcess();
+      void postProcess(bool generateVias);
       void postProcessGuide(const std::string& outputPath);
-      void initDefaultVias();
+      void initDefaultVias(bool generateVias);
       void writeRefDef();
       void initRPin();
       // rtree init

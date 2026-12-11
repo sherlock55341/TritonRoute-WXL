@@ -171,7 +171,7 @@ using namespace boost::polygon::operators;
 //   }
 // }
 
-void io::Parser::initDefaultVias() {
+void io::Parser::initDefaultVias(bool generateVias) {
   for (auto &uViaDef: tech->getVias()) {
     auto viaDef = uViaDef.get();
     tech->getLayer(viaDef->getCutLayerNum())->addViaDef(viaDef);
@@ -202,7 +202,7 @@ void io::Parser::initDefaultVias() {
       }
     }
     // generate via if default via enclosure is not along pref dir
-    if (ENABLE_VIA_GEN && layerNum >= BOTTOM_ROUTING_LAYER) {
+    if (generateVias && layerNum >= BOTTOM_ROUTING_LAYER) {
       auto techDefautlViaDef = tech->getLayer(layerNum)->getDefaultViaDef();
       frVia via(techDefautlViaDef);
       frBox layer1Box;
@@ -780,19 +780,19 @@ void io::Parser::writeRefDef() {
   }
 }
 
-void io::Parser::postProcess() {
+void io::Parser::postProcess(bool generateVias) {
   if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
     VIAINPIN_BOTTOMLAYERNUM = 2;
     VIAINPIN_TOPLAYERNUM = 2;
     USENONPREFTRACKS = false;
     BOTTOM_ROUTING_LAYER = 4;
     TOP_ROUTING_LAYER = 18;
-    ENABLE_VIA_GEN = false;
+    generateVias = false;
     // VIAONLY_STDCELLPIN_BOTTOMLAYERNUM = 2;
     // VIAONLY_STDCELLPIN_TOPLAYERNUM = 2;
   }
 
-  initDefaultVias();
+  initDefaultVias(generateVias);
   if (DBPROCESSNODE == "N16_11m_2xa1xd3xe2y2r_utrdl") {
     initDefaultVias_N16(DBPROCESSNODE);
   } else if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {

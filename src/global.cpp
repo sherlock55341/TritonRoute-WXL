@@ -63,7 +63,6 @@ bool   USENONPREFTRACKS = true;
 bool   USEMINSPACING_OBS = true;
 bool   RESERVE_VIA_ACCESS = true;
 bool   ENABLE_BOUNDARY_MAR_FIX = true;
-bool   ENABLE_VIA_GEN = true;
 
 frLayerNum VIAINPIN_BOTTOMLAYERNUM             = defaults.viaInPinBottomLayer;
 frLayerNum VIAINPIN_TOPLAYERNUM                = defaults.viaInPinTopLayer;

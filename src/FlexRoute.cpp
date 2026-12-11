@@ -73,15 +73,14 @@ void configureRouter(const fr::RouterConfig& config) {
 void FlexRoute::init(const RouterConfig& config) {
   io::Parser parser(getDesign());
   parser.readLefDef(config.lefFile, config.defFile);
-  if (!config.guideFile.empty()) {
+  const bool hasInputGuide = !config.guideFile.empty();
+  if (hasInputGuide) {
     parser.readGuide(config.guideFile);
-  } else {
-    ENABLE_VIA_GEN = false;
   }
-  parser.postProcess();
+  parser.postProcess(hasInputGuide);
   FlexPA pa(getDesign());
   pa.main();
-  if (!config.guideFile.empty()) {
+  if (hasInputGuide) {
     parser.postProcessGuide(config.guideOutputFile);
   }
   // GR-related
@@ -101,9 +100,8 @@ void FlexRoute::generateGuide(const RouterConfig& config) {
   }
 
   io::Parser parser(getDesign());
-  ENABLE_VIA_GEN = true;
   parser.readGuide(guidePath);
-  parser.initDefaultVias();
+  parser.initDefaultVias(/*generateVias=*/true);
   parser.writeRefDef();
   parser.postProcessGuide(guidePath);
 }

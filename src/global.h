@@ -60,7 +60,6 @@ extern bool USENONPREFTRACKS;
 extern bool USEMINSPACING_OBS;
 extern bool RESERVE_VIA_ACCESS;
 extern bool ENABLE_BOUNDARY_MAR_FIX;
-extern bool ENABLE_VIA_GEN;
 //extern int TEST;
 extern fr::frLayerNum VIAINPIN_BOTTOMLAYERNUM;
 extern fr::frLayerNum VIAINPIN_TOPLAYERNUM;
