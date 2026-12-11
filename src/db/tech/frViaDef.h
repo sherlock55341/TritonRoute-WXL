@@ -194,7 +194,7 @@ namespace fr{
     std::vector< std::unique_ptr<frShape> >  cutFigs;
     frLef58CutClass*                         cutClass;
     int                                      cutClassIdx;
-    bool                                     addedByRouter;
+    bool                                     addedByRouter = false;
   };
 }
 #endif
