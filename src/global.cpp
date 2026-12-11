@@ -28,9 +28,14 @@
 
 #include <iostream>
 #include "global.h"
+#include "RouterConfig.h"
 
 using namespace std;
 using namespace fr;
+
+namespace {
+constexpr RouterSettings defaults;
+}
 
 string DEF_FILE;
 string GUIDE_FILE;
@@ -43,17 +48,17 @@ string OUT_MAZE_FILE;
 string DRC_RPT_FILE;
 string CMAP_FILE;
 // to be removed
-int OR_SEED = -1;
-double OR_K = 0;
+int OR_SEED = defaults.seed;
+double OR_K = defaults.orderK;
 
 //string DBPROCESSNODE = "N16_11m_2xa1xd3xe2y2r_utrdl";
 string DBPROCESSNODE = "";
-int    MAX_THREADS   = 1;
+int    MAX_THREADS   = defaults.threads;
 int    BATCHSIZE     = 1024;
 int    BATCHSIZETA   = 8;
 int    MTSAFEDIST    = 2000;
 int    DRCSAFEDIST   = 500;
-int    VERBOSE       = 1;
+int    VERBOSE       = defaults.verbose;
 int    BOTTOM_ROUTING_LAYER = 2;
 int    TOP_ROUTING_LAYER = std::numeric_limits<frLayerNum>::max();
 bool   ALLOW_PIN_AS_FEEDTHROUGH = false;
@@ -63,8 +68,8 @@ bool   RESERVE_VIA_ACCESS = true;
 bool   ENABLE_BOUNDARY_MAR_FIX = true;
 bool   ENABLE_VIA_GEN = true;
 
-frLayerNum VIAINPIN_BOTTOMLAYERNUM             = std::numeric_limits<frLayerNum>::max();
-frLayerNum VIAINPIN_TOPLAYERNUM                = std::numeric_limits<frLayerNum>::max();
+frLayerNum VIAINPIN_BOTTOMLAYERNUM             = defaults.viaInPinBottomLayer;
+frLayerNum VIAINPIN_TOPLAYERNUM                = defaults.viaInPinTopLayer;
 // frLayerNum VIAINPIN_BOTTOMLAYERNUM             = 2;
 // frLayerNum VIAINPIN_TOPLAYERNUM                = 2;
 frLayerNum VIAONLY_MACROCELLPIN_BOTTOMLAYERNUM = std::numeric_limits<frLayerNum>::max();
@@ -78,16 +83,16 @@ int        MINNUMACCESSPOINT_STDCELLPIN        = 3;
 // int        MINNUMACCESSPOINT_STDCELLPIN        = 5;
 int        ACCESS_PATTERN_END_ITERATION_NUM    = 5;
 
-frLayerNum ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM    = std::numeric_limits<frLayerNum>::max();
-frLayerNum ONGRIDONLY_WIRE_PREF_TOPLAYERNUM       = std::numeric_limits<frLayerNum>::min();
-frLayerNum ONGRIDONLY_WIRE_NONPREF_BOTTOMLAYERNUM = std::numeric_limits<frLayerNum>::max();
-frLayerNum ONGRIDONLY_WIRE_NONPREF_TOPLAYERNUM    = std::numeric_limits<frLayerNum>::min();
-frLayerNum ONGRIDONLY_VIA_BOTTOMLAYERNUM          = std::numeric_limits<frLayerNum>::max();
-frLayerNum ONGRIDONLY_VIA_TOPLAYERNUM             = std::numeric_limits<frLayerNum>::min();
+frLayerNum ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM    = defaults.prefWireBottomLayer;
+frLayerNum ONGRIDONLY_WIRE_PREF_TOPLAYERNUM       = defaults.prefWireTopLayer;
+frLayerNum ONGRIDONLY_WIRE_NONPREF_BOTTOMLAYERNUM = defaults.nonPrefWireBottomLayer;
+frLayerNum ONGRIDONLY_WIRE_NONPREF_TOPLAYERNUM    = defaults.nonPrefWireTopLayer;
+frLayerNum ONGRIDONLY_VIA_BOTTOMLAYERNUM          = defaults.viaBottomLayer;
+frLayerNum ONGRIDONLY_VIA_TOPLAYERNUM             = defaults.viaTopLayer;
 
 frLayerNum VIA_ACCESS_LAYERNUM = 2;
 
-int END_ITERATION = 80;
+int END_ITERATION = defaults.endIteration;
 
 frUInt4 TAVIACOST       = 1;
 frUInt4 TAPINCOST       = 4;

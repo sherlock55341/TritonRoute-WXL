@@ -219,6 +219,7 @@ target_link_libraries( flexroutelib
 ############################################################
 add_executable( TritonRoute
   ${FLEXROUTE_HOME}/src/main.cpp
+  ${FLEXROUTE_HOME}/src/RouterConfig.cpp
 )
 
 target_link_libraries( TritonRoute
