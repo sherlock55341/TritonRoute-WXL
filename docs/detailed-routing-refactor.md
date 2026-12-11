@@ -97,3 +97,21 @@ At `9880e34`, initial routing and repair use `moveFigureToSubnet` to transfer ow
 The pre-fix registration function appended a borrowed subnet address to `owner2nets` before transferring the unique pointer into `nets`. An allocation failure in the latter append left the address indexed after its owner was destroyed. At `b129e14`, a failed registration erases a newly created lookup entry or restores the existing entry's size. The caller retains the pending subnet for a retry. The successful path preserves insertion and allocation order. Run `ctest --test-dir build -R subnet_registration_test --output-on-failure` to exercise new and existing owners at successive allocation failures. The same test linked against the earlier library failed as expected.
 
 The independent allocation replay covered 327 failure points across the two worker entry paths. Twelve left a stale lookup address before the fix and none did afterwards. A direct registration replay also compared fresh, empty and populated owner entries, multiple owners and reserved capacity. It verified that a retry with the same unique pointer registers exactly one object. The rollback covers the current registration. Figures moved and subnets committed earlier in the surrounding initialization stay committed. Evidence is in `build/p5/review-subnet-rollback-gEqRwo`. A separate fixture exercised two interleaved components, true and boundary pins, a via, patch wires and an empty net under both initial and repair routing. It also ran with UBSan on the changed translation unit. See `build/p5/review-subnet-9880e34-kv7x8Z/verdict.md`.
+
+Release `b129e14` and the regression build at `9d22e7a` use the same production code. All twelve tests passed in Release and in a clean C++ ASan/UBSan build. Guided ISPD18 sample2 and unguided ISPD19 sample completed at one thread with sanitizers enabled, including leak checking. Both DEFs and the generated guide matched Release. Parameter-file runs on these two inputs also reproduced the Release CLI outputs and annual fields.
+
+All nine single-thread CLI configurations below matched every annual field of `4c55e9a` and the structural predecessor `9880e34`. All nine DEFs and both generated guides matched those references byte for byte. Eight cases also matched every field of `cdca66c`; their sixteen strict via declaration differences resolved to identical geometry. On guided ISPD19 sample4, Innovus rejects the original DEF. The repaired writer reference `079972c` provides the additional annual comparison for that case.
+
+| Case | Mode | Annual score | Compared fields | Largest field delta |
+| --- | --- | ---: | ---: | ---: |
+| ispd18_sample | guided | 281.85 | 31 | 0 |
+| ispd18_sample | unguided | 408.62 | 31 | 0 |
+| ispd18_sample2 | guided | 401.01 | 31 | 0 |
+| ispd18_sample3 | guided | 43141.33 | 31 | 0 |
+| ispd19_sample | guided | 1369.85 | 39 | 0 |
+| ispd19_sample | unguided | 1496.62 | 39 | 0 |
+| ispd19_sample2 | guided | 15519.01 | 40 | 0 |
+| ispd19_sample3 | guided | 1828211.33 | 40 | 0 |
+| ispd19_sample4 | guided | 1767.11 | 39 | 0 |
+
+The evidence root is `/data/cyzhao/tritonroute-wxl/main-subnet-registration-b129e14`. Each `<case>-<mode>-1/qualification.json` links the raw run, scorer reports and per-reference comparisons. See `run.log` and `params.log` for commands, `entry-equivalence.json` for the CLI comparison, `effective-vias.json` for the via audit, and `asan-ubsan/run.sh` for the sanitizer reproduction.
