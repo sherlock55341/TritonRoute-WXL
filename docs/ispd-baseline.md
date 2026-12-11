@@ -41,6 +41,19 @@ The reference executable on amax has SHA-256 `6608f835739d09226e329d83e8738f6ad1
 
 P0 uses T=8 physical cores on a NUMA node. The sample and test1 functional runs use core 0 or cores 0–7. Other formal designs use core 8 or cores 8–15, local memory allocation and a 160 GiB address-space guard. The latter runs store their inputs, DEF and raw reports on the larger filesystem at `/data/cyzhao/tritonroute-wxl/cdca66c/p0`. Concurrent functional runs provide provisional resource measurements. The performance gate uses exclusive, warmed, alternating runs and calibrated per-case resource limits.
 
+## Initial resource budget for the two real-design representatives
+
+The following cdca66c Release measurements cover the default seed, compiled costs and iteration cap. Each row is one functional run on amax. Router time excludes input extraction, DEF validation and scoring. The raw command, affinity, binary hash and measurements are in `build/p0/runs/CASE-MODE-THREADS/result.json`.
+
+| Design | Mode | 1 thread seconds | 1 thread peak KiB | 8 threads seconds | 8 threads peak KiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ispd18_test1 | guided | 91.80 | 594616 | 21.65 | 762968 |
+| ispd18_test1 | unguided | 82.76 | 627024 | 20.14 | 778276 |
+| ispd19_test1 | guided | 344.00 | 613416 | 80.93 | 873764 |
+| ispd19_test1 | unguided | 229.14 | 647056 | 49.02 | 860388 |
+
+One sequential pass over these eight configurations occupied 15.3 router-minutes and an estimated 0.59 allocated core-hours (requested threads × wall time). These costs support running both test1 designs in routine functional checks. The 8-thread guided runs for ispd18_test3 and ispd19_test2 took 864.03 and 1118.19 seconds, respectively, so they run in the longer baseline batch. Full-matrix limits and the unguided stress selection await the remaining large designs.
+
 ## Baseline table and negative cases
 
 Generate the table from the current raw run artifacts. Each row gives the case, mode, thread count, evidence path and available observations. The exporter verifies scored input hashes and recomputes the metrics and penalties from the annual reports. The default matrix has 54 guided configurations and eight unguided configurations across the two thread counts. The GR stress representative is pending resource calibration.
