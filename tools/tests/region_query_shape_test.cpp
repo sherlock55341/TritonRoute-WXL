@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -19,7 +20,7 @@ struct ExpectedSegment {
   frLayerNum layer;
 };
 
-ExpectedSegment add(frNet& net, int x, int y, frLayerNum layer) {
+ExpectedSegment add(frNet& net, int x, int y, frLayerNum layer, frRegionQuery* index = nullptr) {
   auto path = std::make_unique<frPathSeg>();
   auto* shape = path.get();
   frSegStyle style;
@@ -27,9 +28,13 @@ ExpectedSegment add(frNet& net, int x, int y, frLayerNum layer) {
   shape->setStyle(style);
   shape->setLayerNum(layer);
   shape->setPoints({x, y}, {x + 20, y});
-  std::unique_ptr<frShape> owner(std::move(path));
-  net.addShape(owner);
-  if (owner || shape->getNet() != &net) {
+  if (index) {
+    index->addRoutedSegment(net, std::move(path));
+  } else {
+    std::unique_ptr<frShape> owner(std::move(path));
+    net.addShape(owner);
+  }
+  if (path || shape->getNet() != &net) {
     std::cerr << "Failed to transfer segment ownership to net\n";
     std::exit(1);
   }
@@ -77,9 +82,8 @@ int main() {
   index.initDRObj(4);
   check(index, segments);
   for (int i = 0; i < 64; ++i) {
-    segments.push_back(add(net, 0, 0, 1));
+    segments.push_back(add(net, 0, 0, 1, &index));
     auto& last = segments.back();
-    index.addDRObj(last.shape);
     check(index, segments);
     index.removeDRObj(last.shape);
     last.layer = 3;
@@ -89,10 +93,19 @@ int main() {
     last.shape->setPoints({last.x, last.y}, {last.x + 20, last.y});
     index.addDRObj(last.shape);
     check(index, segments);
-    index.removeDRObj(last.shape);
-    net.removeShape(last.shape);
+    index.removeRoutedSegment(*last.shape);
     segments.pop_back();
     check(index, segments);
+  }
+  try {
+    add(net, 0, 0, 4, &index);
+    std::cerr << "Out-of-range layer accepted\n";
+    return 1;
+  } catch (const std::out_of_range&) {
+    if (net.getShapes().size() != segments.size()) {
+      std::cerr << "Failed insertion left an unindexed segment on the net\n";
+      return 1;
+    }
   }
   index.initDRObj(4);
   check(index, segments);
