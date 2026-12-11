@@ -435,7 +435,7 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
     return;
   }
 
-  if (DBPROCESSNODE != "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+  if (!tech->isGF14()) {
     return;
   }
 
@@ -553,7 +553,7 @@ void FlexRP::prep_via2viaForbiddenLen_minStep(const frLayerNum &lNum,
     return;
   }
 
-  if (DBPROCESSNODE != "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+  if (!tech->isGF14()) {
     return;
   }
 

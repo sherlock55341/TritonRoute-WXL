@@ -40,8 +40,6 @@ constexpr RouterSettings defaults;
 string DRC_RPT_FILE;
 string CMAP_FILE;
 
-//string DBPROCESSNODE = "N16_11m_2xa1xd3xe2y2r_utrdl";
-string DBPROCESSNODE = "";
 int    BATCHSIZE     = 1024;
 int    BATCHSIZETA   = 8;
 int    MTSAFEDIST    = 2000;

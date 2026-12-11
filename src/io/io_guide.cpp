@@ -400,7 +400,7 @@ void io::Parser::genGuides_gCell2PinMap(frNet* net, map<pair<frPoint, frLayerNum
     auto origTerm = instTerm->getTerm();
     auto uTerm = make_unique<frTerm>(*origTerm, xform);
     auto term = uTerm.get();
-    if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+    if (tech->isGF14()) {
       if (!genGuides_gCell2APInstTermMap(gCell2PinMap, pin2GCellMap, instTerm)) {
         genGuides_gCell2TermMap(gCell2PinMap, pin2GCellMap, term, instTerm);
       }
@@ -416,7 +416,7 @@ void io::Parser::genGuides_gCell2PinMap(frNet* net, map<pair<frPoint, frLayerNum
     if (enableOutput) {
       cout <<"    term PIN/" <<term->getName() <<endl;
     }
-    if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+    if (tech->isGF14()) {
       if (!genGuides_gCell2APTermMap(gCell2PinMap, pin2GCellMap, term)) {
         genGuides_gCell2TermMap(gCell2PinMap, pin2GCellMap, term, term);
       }
@@ -629,7 +629,7 @@ void io::Parser::genGuides_addCoverGuide(frNet *net, vector<frRect> &rects) {
         frPoint idx;
         frBox llBox, urBox;
         design->getTopBlock()->getGCellIdx(bp, idx);
-        // if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+        // if (tech->isGF14()) {
           design->getTopBlock()->getGCellBox(frPoint(idx.x() - 1, idx.y() - 1), llBox);
           design->getTopBlock()->getGCellBox(frPoint(idx.x() + 1, idx.y() + 1), urBox);
         // } else {
@@ -674,7 +674,7 @@ void io::Parser::genGuides(frNet *net, vector<frRect> &rects) {
   // cout <<"net " <<net->getName() <<endl <<flush;
   net->clearGuides();
   vector<map<frCoord, boost::icl::interval_set<frCoord> > > intvs(tech->getLayers().size());
-  if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+  if (tech->isGF14()) {
     genGuides_addCoverGuide(net, rects);
   }
   genGuides_merge(rects, intvs); // merge and add touching guide

@@ -659,7 +659,7 @@ frUInt4 FlexTAWorker::assignIroute_getPinCost(taPin* iroute, frCoord trackLoc) {
   frUInt4 sol = 0;
   if (iroute->hasWlenHelper2()) {
     sol = abs(trackLoc - iroute->getWlenHelper2());
-    if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+    if (getTech()->isGF14()) {
       bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
       auto layerNum = iroute->getGuide()->getBeginLayerNum();
       int zIdx = layerNum / 2 - 1;

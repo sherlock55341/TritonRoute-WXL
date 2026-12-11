@@ -32,6 +32,7 @@
 #include <map>
 #include <iostream>
 #include <vector>
+#include <string>
 #include <memory>
 #include "frBaseTypes.h"
 #include "db/tech/frLayer.h"
@@ -45,7 +46,15 @@ namespace fr {
   class frTechObject {
   public:
     // constructors
-    frTechObject() {}
+    frTechObject() = default;
+
+    void setProcessNode(const std::string& name) {
+      processNode = name;
+      gf14 = (name == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB");
+    }
+    const std::string& getProcessNode() const { return processNode; }
+    bool isGF14() const { return gf14; }
+
     // getters
     frUInt4 getDBUPerUU() const {
       return dbUnit;
@@ -208,6 +217,10 @@ namespace fr {
     // others
     void printAllVias();
     friend class io::Parser;
+  private:
+    std::string processNode;
+    bool gf14 = false;
+
   protected:
     frUInt4                                          dbUnit;
     frUInt4                                          manufacturingGrid;

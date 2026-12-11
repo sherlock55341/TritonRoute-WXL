@@ -4166,7 +4166,7 @@ void FlexGCWorker::patchMetalShape_helper() {
 int FlexGCWorker::main() {
   //printMarker = true;
   // minStep patching for GF14
-  if (surgicalFixEnabled && getDRWorker() && DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+  if (surgicalFixEnabled && getDRWorker() && getDesign()->getTech()->isGF14()) {
     patchMetalShape();
   }
   // incremental updates

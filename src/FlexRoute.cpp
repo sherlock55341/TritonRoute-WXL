@@ -47,7 +47,6 @@ namespace {
 void configureRouter(const fr::RouterConfig& config) {
   DRC_RPT_FILE = config.drcReportFile;
   CMAP_FILE = config.cmapFile;
-  DBPROCESSNODE = config.processNode;
   const auto& settings = config.settings;
   VERBOSE = settings.verbose;
   VIAINPIN_BOTTOMLAYERNUM = settings.viaInPinBottomLayer;
@@ -101,6 +100,7 @@ void FlexRoute::ta(io::ReferenceDef& reference, const RouterConfig& config) {
 }
 
 int FlexRoute::main(const RouterConfig& config) {
+  getDesign()->getTech()->setProcessNode(config.processNode);
   configureRouter(config);
   io::ReferenceDef reference(config.defFile, config.outputFile);
   init(config, reference);

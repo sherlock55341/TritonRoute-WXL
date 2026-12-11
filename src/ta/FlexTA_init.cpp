@@ -780,7 +780,7 @@ void FlexTAWorker::initFixedObjs() {
           netPtr = static_cast<frVia*>(obj)->getNet();
         }
         initFixedObjs_helper(box, bloatDist, layerNum, netPtr);
-        if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB" && getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
+        if (getTech()->isGF14() && getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
           // down-via
           if (layerNum - 2 >= getDesign()->getTech()->getBottomLayerNum() && 
               getTech()->getLayer(layerNum - 2)->getType() == frLayerTypeEnum::ROUTING) {
@@ -824,7 +824,7 @@ void FlexTAWorker::initFixedObjs() {
         //   initFixedObjs_helper(box, bloatDist, layerNum, nullptr);
         // }
 
-        if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+        if (getTech()->isGF14()) {
           // block track for up-via and down-via for fat MACRO OBS          
           bool isMacro = false;
           if (obj->typeId() == frcBlockage) {

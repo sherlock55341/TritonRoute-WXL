@@ -305,7 +305,7 @@ using namespace fr;
   frPoint nextPoint;
   getPoint(nextPoint, gridX, gridY);
   // avoid propagating to location that will cause fobidden via spacing to boundary pin
-  if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+  if (getTech()->isGF14()) {
     // if (drWorker && drWorker->getDRIter() >= 3) {
     if (drWorker && drWorker->getDRIter() >= 30 && drWorker->getRipupMode() == 0) {
       if (dstMazeIdx1 == dstMazeIdx2 && gridZ == dstMazeIdx1.z()) {

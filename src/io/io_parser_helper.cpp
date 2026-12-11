@@ -743,7 +743,7 @@ void io::Parser::writeRefDef(ReferenceDef& reference) {
 }
 
 void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
-  if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
+  if (tech->isGF14()) {
     VIAINPIN_BOTTOMLAYERNUM = 2;
     VIAINPIN_TOPLAYERNUM = 2;
     USENONPREFTRACKS = false;
@@ -755,12 +755,10 @@ void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
   }
 
   const bool addedVias = initDefaultVias(generateVias);
-  if (DBPROCESSNODE == "N16_11m_2xa1xd3xe2y2r_utrdl") {
-    initDefaultVias_N16(DBPROCESSNODE);
-  } else if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
-    initDefaultVias_GF14(DBPROCESSNODE);
-  } else {
-    ;
+  if (tech->getProcessNode() == "N16_11m_2xa1xd3xe2y2r_utrdl") {
+    initDefaultVias_N16(tech->getProcessNode());
+  } else if (tech->isGF14()) {
+    initDefaultVias_GF14(tech->getProcessNode());
   }
   initCutLayerWidth();
   initConstraintLayerIdx();
