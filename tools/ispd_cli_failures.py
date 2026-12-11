@@ -37,6 +37,7 @@ def main():
             (directory / 'broken.guide').write_text('nonexistent_net_123\n(\n0 0 100 100 Metal3\n)\n')
         if name == 'unwritable-output':
             (directory / 'output-directory').mkdir()
+        expected_files = {path.name for path in directory.iterdir()} | {'router.log'}
         command = [str(binary), *options]
         with (directory / 'router.log').open('wb') as log:
             try:
@@ -47,9 +48,18 @@ def main():
                 exit_code = None
         original = all(hash_file(path) == case['members'][key]['sha256']
                        for key, path in paths.items())
-        ok = original and exit_code is not None and exit_code > 0
+        unexpected = sorted(path.name for path in directory.iterdir()
+                            if path.name not in expected_files)
+        # The directory used as an invalid output target must remain empty.
+        target = directory / options[options.index('-output') + 1] if '-output' in options else None
+        output_created = False
+        if target and target.exists():
+            output_created = (not target.is_dir() or any(target.iterdir())
+                              or name != 'unwritable-output')
+        ok = original and exit_code is not None and exit_code > 0 and not unexpected and not output_created
         results[name] = dict(command=command, exit_code=exit_code, inputs_preserved=original,
-                             output_exists=(directory / 'routed.def').exists(),
+                             requested_output=str(target) if target else None, output_created=output_created,
+                             unexpected_files=unexpected,
                              verdict='passed' if ok else 'failed')
     (args.output / 'summary.json').write_text(json.dumps({
         'case': case['id'], 'binary_sha256': hash_file(binary), 'checks': results,
