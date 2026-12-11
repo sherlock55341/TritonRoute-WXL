@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from ispd_inputs import DEFAULT_MANIFEST, hash_file
+from ispd_inputs import DEFAULT_MANIFEST, REPO_ROOT, hash_file
 from ispd_score import FAILURE_FILE, load_failed_score, load_score
 
 
@@ -22,8 +22,13 @@ def observation(directory, case, mode, threads, binary_hash):
     if not key or 'binary_sha256' not in run:
         row['error'] = run.get('error', 'incomplete provenance')
         return row
-    if (key['case'], key['mode'], key['threads'], key['inputs'], key['seed'], key['or_k'],
-        run['binary_sha256']) != (case['id'], mode, threads, expected, -1, 0, binary_hash):
+    tables = {}
+    if mode == 'unguided':
+        tables = {name: hash_file(REPO_ROOT / 'src/gr/flute' / name)
+                  for name in ('POST9.dat', 'POWV9.dat')}
+    expected_key = dict(case=case['id'], year=case['year'], mode=mode, threads=threads,
+                        inputs=expected, tables=tables, seed=-1, or_k=0, parameters='compiled defaults')
+    if key != expected_key or run['binary_sha256'] != binary_hash:
         raise ValueError(f'{directory}: different baseline configuration')
 
     if run['status'] == 'failed':
@@ -31,6 +36,14 @@ def observation(directory, case, mode, threads, binary_hash):
         return row
     if run['status'] != 'routed' or run['output_sha256'] != hash_file(directory / 'routed.def'):
         raise ValueError(f'{directory}: invalid routed artifact')
+    for role, expected_hash in expected.items():
+        if hash_file(directory / f'input.{role}') != expected_hash:
+            raise ValueError(f'{directory}: changed input {role}')
+    for name, expected_hash in tables.items():
+        if hash_file(directory / name) != expected_hash:
+            raise ValueError(f'{directory}: changed FLUTE table {name}')
+    if mode == 'unguided' and hash_file(directory / 'route.guide') != run.get('generated_guide_sha256'):
+        raise ValueError(f'{directory}: invalid generated guide')
     row.update(routing='routed', wall_ns=run['elapsed_ns'], peak_rss_kib=run['peak_rss_kib'],
                output_sha256=run['output_sha256'])
     # Retain previous attempts and identify every terminal scoring record.

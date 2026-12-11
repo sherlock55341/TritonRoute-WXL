@@ -56,15 +56,17 @@ The following cdca66c Release measurements cover the default seed, compiled cost
 | ispd19_test1 | guided | 344.00 | 613416 | 80.93 | 873764 |
 | ispd19_test1 | unguided | 229.14 | 647056 | 49.02 | 860388 |
 
-One sequential pass over these eight configurations occupied 15.3 router-minutes and an estimated 0.59 allocated core-hours (requested threads × wall time). These costs support running both test1 designs in routine functional checks. The 8-thread guided runs for ispd18_test3 and ispd19_test2 took 864.03 and 1118.19 seconds, respectively, so they run in the longer baseline batch. Full-matrix limits and the unguided stress selection await the remaining large designs.
+One sequential pass over these eight configurations occupied 15.3 router-minutes and an estimated 0.59 allocated core-hours (requested threads × wall time). These costs support running both test1 designs in routine functional checks. The 8-thread guided runs for ispd18_test3 and ispd19_test2 took 864.03 and 1118.19 seconds, respectively, so they run in the longer baseline batch. The full-matrix time and RSS limits depend on the remaining large designs.
 
 ## Baseline table and negative cases
 
-Generate the table from the current raw run artifacts. Each row gives the case, mode, thread count, evidence path and available observations. The exporter verifies scored input hashes and recomputes the metrics and penalties from the annual reports. The default matrix has 54 guided configurations and eight unguided configurations across the two thread counts. The GR stress representative is pending resource calibration.
+Generate the table from the current raw run artifacts. Each row gives the case, mode, thread count, evidence path and available observations. The exporter verifies scored input hashes and recomputes the metrics and penalties from the annual reports. The default matrix has 54 guided configurations and eight unguided configurations across the two thread counts. The selected GR stress representative adds unguided `ispd18_test8` at one and eight threads, for 64 distinct configurations. For a completed unguided run the exporter verifies the staged LEF, DEF, official guide, shipped FLUTE tables and generated guide against their expected hashes. It also checks the year and parameter settings in the routing receipt.
 
 ```sh
+original_runs=/data/cyzhao/tritonroute-wxl/cdca66c
 python tools/ispd_baseline.py --binary build/p0/original/build/TritonRoute \
-  build/p0/runs /data/cyzhao/tritonroute-wxl/cdca66c/p0 > build/p0/status.csv
+  --unguided-case ispd18_test8 --include-reruns build/p0/runs \
+  "$original_runs/p0" "$original_runs/p0-repeat" "$original_runs/test2-replay-01" > build/p0/status.csv
 python tools/ispd_cli_failures.py --binary build/p0/original/build/TritonRoute \
   build/p0/reproduce-invalid-inputs
 ```
@@ -117,4 +119,8 @@ python3 tools/ispd_baseline.py --include-reruns \
 
 The `cdca66c` calibration runs the 20 real designs at eight threads, alternating years in increasing test-number order. The diagnostic executable links the original libraries and CLI. It stops after the normal generated guide has been reread and postprocessed, before track assignment. The first probe stopped immediately after GR and exposed the intermediate guide instead; the full router rewrites that file during postprocessing. The revised probe reproduced both test1 final guides byte for byte and the original final 2D and per-layer 3D congestion reports.
 
-The selection order was frozen before running the larger cases. Rank by the final sum of over-capacity grid cells across routing layers, then the larger of the horizontal and vertical final 2D congestion percentages, then the number of guide rectangles, then case name in ascending order. The commands, raw reports, plan, and eventual selection are under `/data/cyzhao/tritonroute-wxl/cdca66c/gr-pressure-evbwu2ug`. The selected design enters the complete original, predecessor and candidate unguided flow at 1 and 8 threads. Once selected, pass `--unguided-case <case>` to `tools/ispd_baseline.py` to include both configurations in the baseline CSV. A case already represented by the default matrix appears once per configuration.
+The selection order was frozen before running the larger cases. Rank by the final sum of over-capacity grid cells across routing layers, then the larger of the horizontal and vertical final 2D congestion percentages, then the number of guide rectangles, then case name in ascending order. The commands, raw reports, plan and final ranking are under `/data/cyzhao/tritonroute-wxl/cdca66c/gr-pressure-evbwu2ug`. The selected design enters the complete original, predecessor and candidate unguided flow at 1 and 8 threads. Pass `--unguided-case ispd18_test8` to `tools/ispd_baseline.py` to include both configurations in the baseline CSV. A case already represented by the default matrix appears once per configuration.
+
+The 20-design screen selected ISPD18 test8 with 503 over-capacity cells summed across layers. The runner-up, ISPD18 test7, had 262. In the original eight-thread unguided full flow, test8 completed in 1720.40 seconds with peak RSS 6,515,624 KiB. Its annual score against the official guide was 86083524.37, with zero opens, unrouted nets and DRC violations. The raw run and evaluator output are under `/data/cyzhao/tritonroute-wxl/cdca66c/p0/ispd18_test8-unguided-8`. The one-thread baseline remains pending.
+
+The baseline replay in `/data/cyzhao/tritonroute-wxl/cdca66c/pressure-baseline-audit/verified-inputs.csv` lists all 64 keys, separating repeated runs. At that snapshot 42 configurations had routed outputs and 38 had valid original annual scores. The four known original scoring failures are guided ISPD19 sample4 and test3, each at one and eight threads.
