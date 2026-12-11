@@ -2454,87 +2454,66 @@ void FlexGR::layerAssign_node_commit(frNode *currNode,
 //   }
 // }
 
-void FlexGR::writeToGuide() {
-  for (auto &uNet: design->getTopBlock()->getNets()) {
-    auto net = uNet.get();
-    bool hasGRShape = false;
-    // pathSeg guide
-    for (auto &uShape: net->getGRShapes()) {
-      hasGRShape = true;
-      if (uShape->typeId() == grcPathSeg) {
-        auto pathSeg = static_cast<grPathSeg*>(uShape.get());
-        frPoint bp, ep;
-        pathSeg->getPoints(bp, ep);
-        frLayerNum layerNum;
-        layerNum = pathSeg->getLayerNum();
-        auto routeGuide = make_unique<frGuide>();
-        routeGuide->setPoints(bp, ep);
-        routeGuide->setBeginLayerNum(layerNum);
-        routeGuide->setEndLayerNum(layerNum);
-        routeGuide->addToNet(net);
-        net->addGuide(routeGuide);
-      } else {
-        cout << "Error: unsupported gr type\n";
-      }
-    }
+namespace {
+void addGlobalGuide(frNet& net, const frPoint& begin, const frPoint& end,
+                    frLayerNum beginLayer, frLayerNum endLayer) {
+  auto guide = make_unique<frGuide>();
+  guide->setPoints(begin, end);
+  guide->setBeginLayerNum(beginLayer);
+  guide->setEndLayerNum(endLayer);
+  net.addGuide(guide);
+}
+} // namespace
 
-    // via guide
-    for (auto &uVia: net->getGRVias()) {
-      hasGRShape = true;
-      auto via = uVia.get();
+void FlexGR::writeToGuide() {
+  for (const auto& owner : design->getTopBlock()->getNets()) {
+    auto* net = owner.get();
+    for (const auto& shape : net->getGRShapes()) {
+      if (shape->typeId() != grcPathSeg) {
+        cout << "Error: unsupported gr type\n";
+        continue;
+      }
+      auto* path = static_cast<grPathSeg*>(shape.get());
+      frPoint begin, end;
+      path->getPoints(begin, end);
+      addGlobalGuide(*net, begin, end, path->getLayerNum(), path->getLayerNum());
+    }
+    for (const auto& via : net->getGRVias()) {
       frPoint loc;
       via->getOrigin(loc);
-      frLayerNum beginLayerNum, endLayerNum;
-      beginLayerNum = via->getViaDef()->getLayer1Num();
-      endLayerNum = via->getViaDef()->getLayer2Num();
-
-      auto viaGuide = make_unique<frGuide>();
-      viaGuide->setPoints(loc, loc);
-      viaGuide->setBeginLayerNum(beginLayerNum);
-      viaGuide->setEndLayerNum(endLayerNum);
-      viaGuide->addToNet(net);
-      net->addGuide(viaGuide);
+      const auto* def = via->getViaDef();
+      addGlobalGuide(*net, loc, loc, def->getLayer1Num(), def->getLayer2Num());
+    }
+    if (!net->getGRShapes().empty() || !net->getGRVias().empty()) {
+      continue;
     }
 
-    // pure local net
-    if (!hasGRShape) {
-      if (net2GCellNodes.find(net) == net2GCellNodes.end() || net2GCellNodes[net].empty()) {
-        continue;
-      }
+    const auto cells = net2GCellNodes.find(net);
+    if (cells == net2GCellNodes.end() || cells->second.empty()) {
+      continue;
+    }
+    if (cells->second.size() > 1) {
+      cout << "Error: net " << net->getName() << " spans more than one gcell but not globally routed\n";
+      exit(1);
+    }
 
-      if (net2GCellNodes[net].size() > 1) {
-        cout << "Error: net " << net->getName() << " spans more than one gcell but not globally routed\n";
-        exit(1);
-      }
-
-      auto gcellNode = net->getFirstNonRPinNode();
-      frPoint loc;
-      gcellNode->getLoc(loc);
-      frLayerNum minPinLayerNum = INT_MAX;
-      frLayerNum maxPinLayerNum = INT_MIN;
-
-      auto &rpinNodes = net2GCellNode2RPinNodes[net][gcellNode];
-      if (rpinNodes.empty()) {
-        continue;
-      }
-      for (auto rpinNode: rpinNodes) {
-        frLayerNum layerNum = rpinNode->getLayerNum();
-        if (layerNum < minPinLayerNum) {
-          minPinLayerNum = layerNum;
-        }
-        if (layerNum > maxPinLayerNum) {
-          maxPinLayerNum = layerNum;
-        }
-      }
-
-      for (auto layerNum = minPinLayerNum; (layerNum + 2) <= max(minPinLayerNum + 4, maxPinLayerNum) && (layerNum + 2) <= design->getTech()->getTopLayerNum(); layerNum += 2) {
-        auto viaGuide = make_unique<frGuide>();
-        viaGuide->setPoints(loc, loc);
-        viaGuide->setBeginLayerNum(layerNum);
-        viaGuide->setEndLayerNum(layerNum + 2);
-        viaGuide->addToNet(net);
-        net->addGuide(viaGuide);
-      }
+    auto* cell = net->getFirstNonRPinNode();
+    const auto& pins = net2GCellNode2RPinNodes[net][cell];
+    if (pins.empty()) {
+      continue;
+    }
+    frPoint loc;
+    cell->getLoc(loc);
+    auto lowest = pins.front()->getLayerNum();
+    auto highest = lowest;
+    for (auto* pin : pins) {
+      lowest = min(lowest, pin->getLayerNum());
+      highest = max(highest, pin->getLayerNum());
+    }
+    // Local nets span at least two routing-layer steps when the stack allows it.
+    const auto last = min(max(lowest + 4, highest), design->getTech()->getTopLayerNum());
+    for (auto layer = lowest; layer + 2 <= last; layer += 2) {
+      addGlobalGuide(*net, loc, loc, layer, layer + 2);
     }
   }
 }
