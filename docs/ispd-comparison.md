@@ -61,4 +61,4 @@ python3 tools/ispd_compare.py performance --noise "$report_dir/aa/batch.json" \
 
 每边各预热一次，测量按 AB、BA 交替。A/A 时两边使用同一个二进制。测量数据包含每个样本的结果、哈希、运行先后和负载快照。原始结果的时间边界是 router 子进程启动和退出，RSS 来自相同进程。输入准备、DEF 解析和独立评分在计时区间外。
 
-分别以原版和最近验收的版本作为 A 完成配对。发布批次每组指定 `--pairs 9`，判定带 `--minimum-pairs 9`。配对中位比在原始精度下必须不超过 1。AB 和 BA 的中位值若给出不同结论，且合并差异处于 A/A 波动所见范围内，输出待验证。复测前固定批次，使用 `--start-order BA` 选择相反起始顺序。同一机器的复测可添加 `--batch`。另一台机器的复测用 `--replicate NOISE_BATCH CANDIDATE_BATCH`，携带该机器上匹配的 A/A 测量。报告保留所有原始样本并合并配对判定。
+分别以原版和最近验收的版本作为 A 完成配对。发布时 A/A 和 A/B 各批次分别指定 `--pairs 9`，判定带 `--minimum-pairs 9`。首测和复测中任一批次样本不足时，报告在 `insufficient_batches` 中列出该批次和实际对数。其余指标通过时，总判定为待验证；已确认的退化仍判为失败。配对中位比在原始精度下必须不超过 1。AB 和 BA 的中位值若给出不同结论，且合并差异处于 A/A 波动所见范围内，输出待验证。复测前固定批次，使用 `--start-order BA` 选择相反起始顺序。同一机器的复测可添加 `--batch`。另一台机器的复测用 `--replicate NOISE_BATCH CANDIDATE_BATCH`，携带该机器上匹配的 A/A 测量。报告保留所有原始样本并合并配对判定。

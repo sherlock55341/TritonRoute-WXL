@@ -278,6 +278,9 @@ def performance_report(args):
     def portable_context(context):
         return {key: value for key, value in context.items() if key not in {"machine", "affinity"}}
 
+    # Each noise batch must qualify on its own before pooling replications.
+    batch_counts = [(args.noise, len(noise_pairs))]
+    batch_counts.extend((path, len(pairs)) for path, (_, _, pairs) in zip(args.batch, main_batches))
     batches = list(main_batches)
     for aa_path, ab_path in args.replicate or ():
         repeat_signature, _, repeat_noise = read_batch(aa_path, "AA")
@@ -286,6 +289,7 @@ def performance_report(args):
             raise ValueError("replication lacks matched A/A noise")
         if portable_context(repeat_signature) != portable_context(signature):
             raise ValueError("replication changed build, inputs, tools or routing settings")
+        batch_counts.extend(((aa_path, len(repeat_noise)), (ab_path, len(repeat[2]))))
         noise_pairs.extend(repeat_noise)
         batches.append(repeat)
         environments.append({
@@ -303,13 +307,16 @@ def performance_report(args):
         raise ValueError("a measured run was reused across batches")
     fields = {field: assess_field(noise_pairs, pairs, field) for field in PERFORMANCE_FIELDS}
     statuses = {details["verdict"] for details in fields.values()}
-    if any(len(batch_pairs) < args.minimum_pairs for _, _, batch_pairs in batches):
+    insufficient = {str(path.resolve()): count for path, count in batch_counts
+                    if count < args.minimum_pairs}
+    if insufficient:
         statuses.add("unverified")
     verdict = overall_verdict(statuses)
     return {
         **portable_context(signature),
         "candidate_sha256": candidates.pop(),
         "minimum_pairs_per_batch": args.minimum_pairs,
+        **({"insufficient_batches": insufficient} if insufficient else {}),
         "verdict": verdict,
         "metrics": fields,
         "environments": environments,
