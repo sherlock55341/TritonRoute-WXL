@@ -171,6 +171,13 @@ void FlexGridGraph::initGrids(const map<frCoord, map<frLayerNum, frTrackPattern*
                               const map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
                               const map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                               bool followGuide) {
+  initializeCells(xMap, yMap, zMap, followGuide, AStarStorage::allocate);
+}
+
+void FlexGridGraph::initializeCells(const map<frCoord, map<frLayerNum, frTrackPattern* > > &xMap,
+                                    const map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
+                                    const map<frLayerNum, frPrefRoutingDirEnum> &zMap,
+                                    bool followGuide, AStarStorage storage) {
   //bool enableOutput = true;
   bool enableOutput = false;
   // initialize coord vectors
@@ -244,7 +251,9 @@ void FlexGridGraph::initGrids(const map<frCoord, map<frLayerNum, frTrackPattern*
   prevDirs.clear();
   srcs.clear();
   dsts.clear();
-  astarCosts.resize(xDim*yDim*zDim, UINT_MAX);
+  if (storage == AStarStorage::allocate) {
+    astarCosts.resize(bits.size(), UINT_MAX);
+  }
   prevDirs.resize(xDim*yDim*zDim*3, 0);
   srcs.resize(xDim*yDim*zDim, 0);
   dsts.resize(xDim*yDim*zDim, 0);
@@ -532,6 +541,13 @@ void FlexGridGraph::init(const frBox &routeBBox, const frBox &extBBox,
                          map<frCoord, map<frLayerNum, frTrackPattern* > > &xMap,
                          map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
                          bool initDR, bool followGuide) {
+  initialize(routeBBox, extBBox, xMap, yMap, initDR, followGuide, AStarStorage::allocate);
+}
+
+void FlexGridGraph::initialize(const frBox &routeBBox, const frBox &extBBox,
+                               map<frCoord, map<frLayerNum, frTrackPattern* > > &xMap,
+                               map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
+                               bool initDR, bool followGuide, AStarStorage storage) {
   bool enableOutput = false;
   // bool enableOutput = true;
 
@@ -543,7 +559,7 @@ void FlexGridGraph::init(const frBox &routeBBox, const frBox &extBBox,
   // get tracks intersecting with the Maze bbox
   map<frLayerNum, frPrefRoutingDirEnum> zMap;
   initTracks(xMap, yMap, zMap, extBBox);
-  initGrids(xMap, yMap, zMap, followGuide); // buildGridGraph
+  initializeCells(xMap, yMap, zMap, followGuide, storage);
   initEdges(xMap, yMap, zMap, routeBBox, initDR); // add edges and edgeCost
   if (enableOutput) {
     for(int i = 0; i < (int)xCoords.size(); i++) {

@@ -800,6 +800,12 @@ namespace fr {
     friend class FlexDR;
     friend class FlexGC;
 
+  private:
+    int runBatch(FlexGridGraph::AStarStorage storage);
+    void prepareWorker(FlexGridGraph::AStarStorage storage);
+    void buildGridGraph(FlexGridGraph::AStarStorage storage);
+    // Batch search uses predecessor directions and never reads the legacy A* cost table.
+    int routeBatch() { return runBatch(FlexGridGraph::AStarStorage::omit); }
   };
 
 }

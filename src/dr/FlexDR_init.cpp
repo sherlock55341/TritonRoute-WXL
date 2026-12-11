@@ -2479,12 +2479,16 @@ void FlexDRWorker::initTrackCoords(map<frCoord, map<frLayerNum, frTrackPattern*>
 }
 
 void FlexDRWorker::initGridGraph() {
+  buildGridGraph(FlexGridGraph::AStarStorage::allocate);
+}
+
+void FlexDRWorker::buildGridGraph(FlexGridGraph::AStarStorage storage) {
   // get all track coords based on existing objs and aps
   map<frCoord, map<frLayerNum, frTrackPattern*> > xMap;
   map<frCoord, map<frLayerNum, frTrackPattern*> > yMap;
   initTrackCoords(xMap, yMap);
   gridGraph.setCost(workerDRCCost, workerMarkerCost);
-  gridGraph.init(getRouteBox(), getExtBox(), xMap, yMap, isInitDR(), isFollowGuide());
+  gridGraph.initialize(getRouteBox(), getExtBox(), xMap, yMap, isInitDR(), isFollowGuide(), storage);
   //gridGraph.print();
 }
 
@@ -5217,6 +5221,10 @@ void FlexDRWorker::initMarkers() {
 }
 
 void FlexDRWorker::init() {
+  prepareWorker(FlexGridGraph::AStarStorage::allocate);
+}
+
+void FlexDRWorker::prepareWorker(FlexGridGraph::AStarStorage storage) {
   initMarkers();
   // In a later DRC pass, mode 2 still revisits workers with no markers.
   if (isEnableDRC() && getDRIter() && getInitNumMarkers() == 0 && getRipupMode() != 2) {
@@ -5228,7 +5236,7 @@ void FlexDRWorker::init() {
 
   initFixedObjs();
   initNets();
-  initGridGraph();
+  buildGridGraph(storage);
   initMazeIdx();
   initMazeCost();
 }

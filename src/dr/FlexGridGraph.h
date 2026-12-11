@@ -1041,6 +1041,17 @@ namespace fr {
     FlexMazeIdx getTailIdx(const FlexMazeIdx &currIdx, const FlexWavefrontGrid &currGrid);
     void expand(FlexWavefrontGrid &currGrid, const frDirEnum &dir, const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2,
                 const frPoint &centerPt);
+  private:
+    friend class FlexDRWorker;
+    enum class AStarStorage { allocate, omit };
+    void initialize(const frBox &routeBBox, const frBox &extBBox,
+                    std::map<frCoord, std::map<frLayerNum, frTrackPattern*> > &xMap,
+                    std::map<frCoord, std::map<frLayerNum, frTrackPattern*> > &yMap,
+                    bool initDR, bool followGuide, AStarStorage storage);
+    void initializeCells(const std::map<frCoord, std::map<frLayerNum, frTrackPattern*> > &xMap,
+                         const std::map<frCoord, std::map<frLayerNum, frTrackPattern*> > &yMap,
+                         const std::map<frLayerNum, frPrefRoutingDirEnum> &zMap,
+                         bool followGuide, AStarStorage storage);
   };
 }
 

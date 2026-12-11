@@ -96,6 +96,10 @@ int FlexDRWorker::main() {
 }
 
 int FlexDRWorker::main_mt() {
+  return runBatch(FlexGridGraph::AStarStorage::allocate);
+}
+
+int FlexDRWorker::runBatch(FlexGridGraph::AStarStorage storage) {
   using namespace std::chrono;
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
   if (getDR()->getConfig().settings.verbose > 1) {
@@ -110,7 +114,7 @@ int FlexDRWorker::main_mt() {
   }
   //return 0;
 
-  init();
+  prepareWorker(storage);
   //FlexMazeRoute mazeInst(getDesign(), routeBox, extBox);
   //mazeInst.setInitDR(isInitDR());
   //mazeInst.init();
@@ -1707,7 +1711,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
         // multi thread
         #pragma omp parallel for schedule(dynamic)
         for (int i = 0; i < (int)workersInBatch.size(); i++) {
-          workersInBatch[i]->main_mt();
+          workersInBatch[i]->routeBatch();
           #pragma omp critical 
           {
             cnt++;
@@ -1867,7 +1871,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     worker.setFixMode(fixMode);
     //worker.setNetOrderingMode(netOrderingMode);
     worker.setCost(workerDRCCost, workerMarkerCost, workerMarkerBloatWidth, workerMarkerBloatDepth);
-    worker.main_mt();
+    worker.routeBatch();
     numQuickMarkers += worker.getNumQuickMarkers();
     cout <<"done"  <<endl <<flush;
   /*} else if (config.settings.threads == 1) {
@@ -2022,7 +2026,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         // multi thread
         #pragma omp parallel for schedule(dynamic)
         for (int i = 0; i < (int)workersInBatch.size(); i++) {
-          workersInBatch[i]->main_mt();
+          workersInBatch[i]->routeBatch();
           #pragma omp critical 
           {
             cnt++;
