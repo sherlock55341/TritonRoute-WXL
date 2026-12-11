@@ -99,6 +99,7 @@ set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/rp/FlexRP_init.cpp
   ${FLEXROUTE_HOME}/src/rp/FlexRP.cpp
   ${FLEXROUTE_HOME}/src/rp/FlexRP_prep.cpp
+  ${FLEXROUTE_HOME}/src/RouterConfig.cpp
   ${FLEXROUTE_HOME}/src/FlexRoute.cpp
   )
 
@@ -117,6 +118,7 @@ set (FLEXROUTE_HEADER
   ${FLEXROUTE_HOME}/src/frBaseTypes.h
   ${FLEXROUTE_HOME}/src/ta/FlexTA.h
   ${FLEXROUTE_HOME}/src/FlexRoute.h
+  ${FLEXROUTE_HOME}/src/RouterConfig.h
   ${FLEXROUTE_HOME}/src/db/infra/frTime.h
   ${FLEXROUTE_HOME}/src/db/infra/frTransform.h
   ${FLEXROUTE_HOME}/src/db/infra/frPoint.h
@@ -219,7 +221,6 @@ target_link_libraries( flexroutelib
 ############################################################
 add_executable( TritonRoute
   ${FLEXROUTE_HOME}/src/main.cpp
-  ${FLEXROUTE_HOME}/src/RouterConfig.cpp
 )
 
 target_link_libraries( TritonRoute

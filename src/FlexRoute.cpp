@@ -40,6 +40,36 @@
 using namespace std;
 using namespace fr;
 
+namespace {
+
+// Copy startup settings once while routing stages still read the legacy globals.
+void configureRouter(const fr::RouterConfig& config) {
+  DEF_FILE = config.defFile;
+  REF_OUT_FILE = config.defFile;
+  OUT_FILE = config.outputFile;
+  OUTTA_FILE = config.taOutputFile;
+  OUT_MAZE_FILE = config.mazeOutputFile;
+  DRC_RPT_FILE = config.drcReportFile;
+  CMAP_FILE = config.cmapFile;
+  DBPROCESSNODE = config.processNode;
+  const auto& settings = config.settings;
+  MAX_THREADS = settings.threads;
+  VERBOSE = settings.verbose;
+  END_ITERATION = settings.endIteration;
+  OR_SEED = settings.seed;
+  OR_K = settings.orderK;
+  ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM = settings.prefWireBottomLayer;
+  ONGRIDONLY_WIRE_PREF_TOPLAYERNUM = settings.prefWireTopLayer;
+  ONGRIDONLY_WIRE_NONPREF_BOTTOMLAYERNUM = settings.nonPrefWireBottomLayer;
+  ONGRIDONLY_WIRE_NONPREF_TOPLAYERNUM = settings.nonPrefWireTopLayer;
+  ONGRIDONLY_VIA_BOTTOMLAYERNUM = settings.viaBottomLayer;
+  ONGRIDONLY_VIA_TOPLAYERNUM = settings.viaTopLayer;
+  VIAINPIN_BOTTOMLAYERNUM = settings.viaInPinBottomLayer;
+  VIAINPIN_TOPLAYERNUM = settings.viaInPinTopLayer;
+}
+
+} // namespace
+
 void FlexRoute::init(const RouterConfig& config) {
   io::Parser parser(getDesign());
   parser.readLefDef(config.lefFile, config.defFile);
@@ -99,6 +129,7 @@ void FlexRoute::endFR() {
 }
 
 int FlexRoute::main(const RouterConfig& config) {
+  configureRouter(config);
   init(config);
   if (config.guideFile.empty()) {
     generateGuide(config);
