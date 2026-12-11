@@ -30,6 +30,7 @@
 #include <memory>
 #include <stdexcept>
 #include <system_error>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -3181,26 +3182,89 @@ class WriterSession {
   WriterSession& operator=(const WriterSession&) = delete;
 };
 
+// An in-place write must finish reading the old DEF before publishing the
+// replacement. A sibling scratch file also keeps the input on a parser error.
+class DefDestination {
+ public:
+  DefDestination(const std::string& path, const std::string& original) : target(path) {
+    struct stat inputInfo{}, outputInfo{};
+    const bool aliasesInput = stat(path.c_str(), &outputInfo) == 0 &&
+        stat(original.c_str(), &inputInfo) == 0 && S_ISREG(inputInfo.st_mode) &&
+        inputInfo.st_dev == outputInfo.st_dev && inputInfo.st_ino == outputInfo.st_ino;
+    if (!aliasesInput) {
+      file.reset(std::fopen(path.c_str(), "w"));
+    } else {
+      // Follow a symlink just as fopen would. Distinct hard-link names stay
+      // distinct destinations when the completed file is renamed.
+      std::unique_ptr<char, decltype(&std::free)> resolved(realpath(path.c_str(), nullptr), &std::free);
+      if (!resolved || access(path.c_str(), W_OK) != 0) {
+        throw std::system_error(errno, std::generic_category(), "Cannot replace DEF " + path);
+      }
+      target = resolved.get();
+      std::string name = target + ".XXXXXX";
+      int fd = mkstemp(name.data());
+      if (fd < 0) {
+        throw std::system_error(errno, std::generic_category(), "Cannot stage DEF " + path);
+      }
+      file.reset(fdopen(fd, "w"));
+      if (!file) {
+        const int error = errno;
+        close(fd);
+        std::remove(name.c_str());
+        throw std::system_error(error, std::generic_category(), "Cannot open staged DEF " + path);
+      }
+      permissions = inputInfo.st_mode & 0777;
+      staged.swap(name);
+    }
+    if (!file) {
+      throw std::system_error(errno, std::generic_category(), "Cannot write DEF " + path);
+    }
+  }
+
+  ~DefDestination() {
+    if (!staged.empty()) {
+      std::remove(staged.c_str());
+    }
+  }
+  FILE* stream() const { return file.get(); }
+
+  void finish() {
+    if (!staged.empty() && fchmod(fileno(file.get()), permissions) != 0) {
+      throw std::system_error(errno, std::generic_category(), "Cannot set DEF permissions " + target);
+    }
+    const bool writeFailed = std::ferror(file.get());
+    if (std::fclose(file.release()) != 0 || writeFailed) {
+      throw std::runtime_error("Failed to write complete DEF " + target);
+    }
+    if (!staged.empty()) {
+      if (std::rename(staged.c_str(), target.c_str()) != 0) {
+        throw std::system_error(errno, std::generic_category(), "Cannot replace DEF " + target);
+      }
+      staged.clear();
+    }
+  }
+
+ private:
+  std::string target;
+  std::string staged;
+  mode_t permissions = 0;
+  io::FileHandle file;
+};
+
 } // namespace
 
 void io::Writer::writeDef(ReferenceDef& reference, const std::string& outputPath) {
   FILE* source = reference.read();
-  FileHandle output(std::fopen(outputPath.c_str(), "w"));
-  if (!output) {
-    throw std::system_error(errno, std::generic_category(), "Cannot write DEF " + outputPath);
-  }
+  DefDestination output(outputPath, reference.original());
   {
-    WriterSession session(this, output.get());
+    WriterSession session(this, output.stream());
     registerWriterCallbacks(this);
     if (defrRead(source, reference.name().c_str(), this, 1) != 0 || std::ferror(source)) {
       throw std::runtime_error("Failed to read complete DEF " + reference.name());
     }
-    defrPrintUnusedCallbacks(output.get());
+    defrPrintUnusedCallbacks(output.stream());
   }
-  const bool writeFailed = std::ferror(output.get());
-  if (std::fclose(output.release()) != 0 || writeFailed) {
-    throw std::runtime_error("Failed to write complete DEF " + outputPath);
-  }
+  output.finish();
 }
 
 #pragma GCC diagnostic pop
