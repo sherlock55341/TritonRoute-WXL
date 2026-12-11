@@ -250,6 +250,34 @@ void FlexDRWorker::initNetObjs(set<frNet*, frBlockObjectComp> &nets,
   }
 }
 
+namespace {
+
+// Keep a boundary stub with its assigned subnet as external geometry when
+// either endpoint lies outside the worker route box.
+void moveFigureToSubnet(unique_ptr<drConnFig>& figure, const frBox& routeBox,
+                        vector<unique_ptr<drConnFig>>& routeFigures,
+                        vector<unique_ptr<drConnFig>>& externalFigures) {
+  switch (figure->typeId()) {
+    case drcPathSeg: {
+      frPoint begin, end;
+      static_cast<const drPathSeg&>(*figure).getPoints(begin, end);
+      if (!routeBox.contains(begin) || !routeBox.contains(end)) {
+        externalFigures.push_back(std::move(figure));
+        return;
+      }
+      break;
+    }
+    case drcVia:
+    case drcPatchWire:
+      break;
+    default:
+      return;
+  }
+  routeFigures.push_back(std::move(figure));
+}
+
+} // namespace
+
 void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
                                    map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                                    map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
@@ -279,25 +307,9 @@ void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
     vRouteObjs.clear();
     vExtObjs.clear();
     vExtObjs = std::move(netExtObjs[net]);
-    for (int i = 0; i < (int)netRouteObjs[net].size(); i++) {
-      auto &obj = netRouteObjs[net][i];
-      if (obj->typeId() == drcPathSeg) {
-        auto ps = static_cast<drPathSeg*>(obj.get());
-        frPoint bp, ep;
-        ps->getPoints(bp, ep);
-        auto &box = getRouteBox();
-        if (box.contains(bp) && box.contains(ep)) {
-          vRouteObjs.push_back(std::move(netRouteObjs[net][i]));
-        } else {
-          vExtObjs.push_back(std::move(netRouteObjs[net][i]));
-        }
-      } else if (obj->typeId() == drcVia) {
-        vRouteObjs.push_back(std::move(netRouteObjs[net][i]));
-      } else if (obj->typeId() == drcPatchWire) {
-        vRouteObjs.push_back(std::move(netRouteObjs[net][i]));
-      }
+    for (auto& figure : netRouteObjs[net]) {
+      moveFigureToSubnet(figure, getRouteBox(), vRouteObjs, vExtObjs);
     }
-    //initNet(net, netRouteObjs[net], netExtObjs[net], netTerms[net]);
     vector<frBlockObject*> tmpTerms;
     tmpTerms.assign(netTerms[net].begin(), netTerms[net].end());
     //initNet(net, vRouteObjs, vExtObjs, netTerms[net]);
@@ -686,18 +698,16 @@ void FlexDRWorker::initNets_searchRepair(set<frNet*, frBlockObjectComp> &nets,
                                          map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
                                          map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
   for (auto net: nets) {
-    // build big graph;
-    // node number : routeObj, pins
+    auto& figures = netRouteObjs[net];
     map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> pin2epMap;
-    initNets_searchRepair_pin2epMap(net, netRouteObjs[net]/*, netExtObjs[net], netPins*/, pin2epMap/*, nodeMap*/);
+    initNets_searchRepair_pin2epMap(net, figures, pin2epMap);
 
     vector<frBlockObject*> netPins;
     map<pair<frPoint, frLayerNum>, set<int> > nodeMap;
-    initNets_searchRepair_nodeMap(net, netRouteObjs[net], netPins, pin2epMap, nodeMap);
+    initNets_searchRepair_nodeMap(net, figures, netPins, pin2epMap, nodeMap);
 
-    //cout <<"size1(pin/robj) = " <<netPins.size() <<"/" <<netRouteObjs.size() <<endl;
-    vector<int> compIdx((int)netPins.size() + (int)netRouteObjs[net].size(), 0);
-    //cout <<"size2(pin/robj/comp) = " <<netPins.size() <<"/" <<netRouteObjs[net].size() <<"/" <<compIdx.size() <<endl;
+    // The connectivity graph numbers figures first, then pins.
+    vector<int> compIdx(netPins.size() + figures.size(), 0);
     initNets_searchRepair_connComp(net, nodeMap, compIdx);
 
     vector<vector<unique_ptr<drConnFig> > > vRouteObjs;
@@ -713,28 +723,13 @@ void FlexDRWorker::initNets_searchRepair(set<frNet*, frBlockObjectComp> &nets,
     vRouteObjs.resize(numSubNets);
     vPins.resize(numSubNets);
 
-    for (int i = 0; i < (int)compIdx.size(); i++) {
-      int subNetIdx = compIdx[i];
-      if (i < (int)netRouteObjs[net].size()) {
-        auto &obj = netRouteObjs[net][i];
-        if (obj->typeId() == drcPathSeg) {
-          auto ps = static_cast<drPathSeg*>(obj.get());
-          frPoint bp, ep;
-          ps->getPoints(bp, ep);
-          auto &box = getRouteBox();
-          if (box.contains(bp) && box.contains(ep)) {
-            vRouteObjs[subNetIdx].push_back(std::move(netRouteObjs[net][i]));
-          } else {
-            vExtObjs[subNetIdx].push_back(std::move(netRouteObjs[net][i]));
-          }
-        } else if (obj->typeId() == drcVia) {
-          vRouteObjs[subNetIdx].push_back(std::move(netRouteObjs[net][i]));
-        } else if (obj->typeId() == drcPatchWire) {
-          vRouteObjs[subNetIdx].push_back(std::move(netRouteObjs[net][i]));
-        }
-      } else {
-        vPins[subNetIdx].push_back(netPins[i - (int)netRouteObjs[net].size()]);
-      }
+    for (size_t i = 0; i < figures.size(); ++i) {
+      const int subnet = compIdx[i];
+      moveFigureToSubnet(figures[i], getRouteBox(), vRouteObjs[subnet], vExtObjs[subnet]);
+    }
+    for (size_t i = 0; i < netPins.size(); ++i) {
+      const int subnet = compIdx[figures.size() + i];
+      vPins[subnet].push_back(netPins[i]);
     }
 
     for (int i = 0; i < numSubNets; i++) {
