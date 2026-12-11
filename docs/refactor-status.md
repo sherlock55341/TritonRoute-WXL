@@ -15,6 +15,8 @@ The Release executable has SHA-256 `c4151ead007741ce94d5e222ce9a368413861600cbab
 
 Both metrics passed in all four comparisons. The first ISPD18 comparison with the previous version was sensitive to run order. The table includes its second batch in reverse order. Commands, CPU selection, noise measurements, and run receipts are in `build/repair-schedule-check/`. Larger designs and the full release matrix remain unverified for this executable.
 
+The validation reviewer recomputed all four comparisons from the raw receipts, checked the nine output DEFs, and independently reproduced the unguided ISPD19 sample DEF and guide. One original-versus-original ISPD18 sample2 run omitted two redundant via declarations (`VIA12_1C` and `VIA45_1ST_S`) that match the input LEF. Its net records were identical. All candidate outputs matched their qualified references. See `build/repair-schedule-check/review-88kAhNwa/raw-recomputed.json`.
+
 ## Previous runnable handoff
 
 The delivered code is on `refactor` at `9ae5f14`. The CLI and parameter-file entries share configuration parsing, the geometry index has explicit ownership and update rules, and the TA panel driver and DR repair queue show their execution order. The release executable is `build/TritonRoute`. Rebuild with `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON` and `cmake --build build -j`.
