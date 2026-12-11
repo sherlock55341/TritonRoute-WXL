@@ -134,6 +134,8 @@ The narrower net-order fix is on `fix/marker-net-order` at `9d27da1`. It sorts o
 
 Across the completed three one-thread ISPD18 test1 blocks on `75c4f9c`, tcmalloc reproduced the default DEF in all three. The median tcmalloc/glibc wall ratio was 0.979446 and the median RSS ratio was 1.102355 (range 1.099362–1.102809). The three jemalloc runs reproduced the same changed DEF. This screens out tcmalloc for peak RSS and jemalloc for quality on this configuration. See `allocator-study/pinned/ispd18_test1-*` for each process receipt.
 
+At eight threads on the same ISPD18 design, tcmalloc reproduced the reference DEF in three blocks. Median RSS ratio was 0.868171 (range 0.859062–0.884904). Median wall ratio was 0.858154 (range 0.709821–1.046485). The third block took longer than glibc, and this screen did not include an allocator A/A batch. All three jemalloc outputs matched the changed single-thread jemalloc DEF. The independent reviewer checked all 18 real-design receipts across the two thread counts and the loader mappings. Raw paired results are in `allocator-study/screen-summary.json`; the review is in `/data/cyzhao/tritonroute-wxl/75c4f9c/allocator-review-pqYqQE/review.txt`.
+
 The wider type-and-ID queue prototype's five-net change on single-thread ISPD19 test1 increased annual score by 8.50, off-track wire by 200 DBU and out-of-guide wire by 3600 DBU. Total wire length fell 1200 DBU and the via count fell by one. The component regressions fail the production gate for this binary. The live evaluator report and exact deltas are in `allocator-study/queue-order/screen/ispd19_test1-guided-1-glibc/{official,annual-comparison.json}`.
 
 ### ISPD19 sample3 geometry violations
