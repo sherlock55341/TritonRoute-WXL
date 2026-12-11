@@ -2514,6 +2514,9 @@ void FlexGR::writeToGuide() {
       frLayerNum maxPinLayerNum = INT_MIN;
 
       auto &rpinNodes = net2GCellNode2RPinNodes[net][gcellNode];
+      if (rpinNodes.empty()) {
+        continue;
+      }
       for (auto rpinNode: rpinNodes) {
         frLayerNum layerNum = rpinNode->getLayerNum();
         if (layerNum < minPinLayerNum) {
