@@ -1551,7 +1551,6 @@ void FlexPA::genInstPattern(std::vector<frInst*> &insts) {
   }
 
   // TODO: change to a global constant
-  maxAccessPatternSize = 5;
   
   int numNode = (insts.size() + 2) * maxAccessPatternSize;
   // int numEdge = numNode *maxAccessPatternSize;

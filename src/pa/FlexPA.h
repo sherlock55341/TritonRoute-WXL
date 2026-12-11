@@ -94,7 +94,7 @@ namespace fr {
     // std::set<std::pair<int, int> > violAccessPoints;
     // int currUniqueInstIdx;
     // int maxAccessPointSize;
-    int maxAccessPatternSize;
+    static constexpr int maxAccessPatternSize = 5;
 
     // helper strutures
     std::vector<std::map<frCoord, int> > trackCoords; // 0 -- on grid; 1 -- half-grid; 2 -- center; 3 -- 1/4 grid
