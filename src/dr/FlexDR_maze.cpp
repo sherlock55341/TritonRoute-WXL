@@ -2541,6 +2541,12 @@ void FlexDRWorker::route_queue() {
   gcWorker.setDrcBox(getDrcBox());
   gcWorker.init();
   gcWorker.setEnableSurgicalFix(true);
+  // Queue operations borrow this checker only for the duration of this call.
+  struct RestoreGCWorker {
+    FlexDRWorker& worker;
+    FlexGCWorker* previous;
+    ~RestoreGCWorker() { worker.setGCWorker(previous); }
+  } restore{*this, getGCWorker()};
   setGCWorker(&gcWorker);
 
   route_queue_resetRipup();
