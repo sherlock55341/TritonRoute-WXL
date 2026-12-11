@@ -32,6 +32,7 @@
 #include <memory>
 //#include "db/tech/frTechObject.h"
 #include "frDesign.h"
+#include "RouterConfig.h"
 //#include "db/obj/frGuide.h"
 #include "db/obj/frVia.h"
 //#include "db/taObj/taTrack.h"
@@ -90,7 +91,8 @@ namespace fr {
   public:
     // constructors
     //FlexTA(): tech(std::make_shared<frTechObject>()), design(std::make_shared<frDesign>()) {};
-    FlexTA(frDesign* in, int threadCount): tech(in->getTech()), design(in), threads(threadCount) {}
+    FlexTA(frDesign* in, const RouterSettings& settings)
+        : tech(in->getTech()), design(in), threads(settings.threads), verbosity(settings.verbose) {}
     // getters
     frTechObject* getTech() const {
       return tech;
@@ -103,7 +105,8 @@ namespace fr {
   protected:
     frTechObject*   tech;
     frDesign*       design;
-    int             threads;
+    const int       threads;
+    const int       verbosity;
     // others
     void main_helper(frLayerNum lNum, int maxOffsetIter, int panelWidth);
     void initTA(int size);
@@ -171,7 +174,8 @@ namespace fr {
   class FlexTAWorker {
   public:
     // constructors
-    FlexTAWorker(frDesign* designIn): design(designIn), rq(this), numAssigned(0), totCost(0), maxRetry(1)/*, totDrcCost(0)*/ {};
+    FlexTAWorker(frDesign* designIn, int verbosityIn)
+        : design(designIn), verbosity(verbosityIn), rq(this), numAssigned(0), totCost(0), maxRetry(1) {}
     // setters
     void setRouteBox(const frBox &boxIn) {
       routeBox.set(boxIn);
@@ -264,6 +268,7 @@ namespace fr {
   protected:
     frTechObject*                      tech; // not set
     frDesign*                          design;
+    const int                          verbosity;
     frBox                              routeBox;
     frBox                              extBox;
     frPrefRoutingDirEnum               dir;

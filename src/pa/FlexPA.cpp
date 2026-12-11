@@ -63,7 +63,7 @@ void FlexPA::prep() {
 int FlexPA::main() {
   //bool enableOutput = true;
   frTime t;
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<endl <<"start pin access" <<endl;
   }
 
@@ -85,7 +85,7 @@ int FlexPA::main() {
     }
   }
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<"#scanned instances     = " <<inst2unique.size()     <<endl;
     cout <<"#unique  instances     = " <<uniqueInstances.size() <<endl;
     cout <<"#stdCellGenAp          = " <<stdCellPinGenApCnt           <<endl;
@@ -100,7 +100,7 @@ int FlexPA::main() {
     cout <<"#macroNoAp             = " <<macroCellPinNoApCnt          <<endl;
   }
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"complete pin access" <<endl;
     t.print();
     cout <<endl;

@@ -75,7 +75,7 @@ void FlexRoute::prep() {
 void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& reference) {
   const string guidePath = config.guideOutputFile.empty() ? "./route.guide" : config.guideOutputFile;
   {
-    FlexGR globalRouter(getDesign(), config.settings.threads);
+    FlexGR globalRouter(getDesign(), config.settings);
     globalRouter.main(guidePath);
   }
 
@@ -88,7 +88,7 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
 }
 
 void FlexRoute::ta(io::ReferenceDef& reference, const RouterConfig& config) {
-  FlexTA ta(getDesign(), config.settings.threads);
+  FlexTA ta(getDesign(), config.settings);
   ta.main();
   io::Writer writer(getDesign());
   writer.writeFromTA(reference, config.taOutputFile);

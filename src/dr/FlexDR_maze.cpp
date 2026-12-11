@@ -2023,7 +2023,7 @@ void FlexDRWorker::route_drc() {
   //duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
 
   //duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
-  //if (VERBOSE > 1) {
+  //if (getDR()->getConfig().settings.verbose > 1) {
   //  stringstream ss;
   //  ss   <<"DRC  (INIT/SETUP/MAIN) " <<time_span0.count() <<" " 
   //                                  <<time_span1.count() <<" "
@@ -2079,7 +2079,7 @@ void FlexDRWorker::route_drc() {
   duration<double> time_span1x = duration_cast<duration<double>>(t2x - t1x);
 
   duration<double> time_span2x = duration_cast<duration<double>>(t3x - t2x);
-  if (VERBOSE > 1) {
+  if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
     ss   <<"GC  (INIT/MAIN/END) "   <<time_span0x.count() <<" " 
                                     <<time_span1x.count() <<" "
@@ -2543,11 +2543,11 @@ void FlexDRWorker::route_2() {
       mazeNetEnd(net);
       // incr drc
       route_2_x1(net, rerouteNets);
-      if (VERBOSE > 1) {
+      if (getDR()->getConfig().settings.verbose > 1) {
         ;
       }
     }
-    if (VERBOSE > 1) {
+    if (getDR()->getConfig().settings.verbose > 1) {
       cout <<"#quick viol = " <<getNumQuickMarkers() <<endl;
     }
     route_drc();
@@ -2709,7 +2709,7 @@ void FlexDRWorker::route_queue_main(deque<pair<frBlockObject*, pair<bool, int> >
              << ") - (" << routeBox.right() / 2000.0 << ", " << routeBox.top() / 2000.0
              << "). Connectivity Changed.\n";
         if (getDR()->getConfig().mazeOutputFile.empty()) {
-          if (VERBOSE > 0) {
+          if (getDR()->getConfig().settings.verbose > 0) {
             cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
           }
         } else {
@@ -2842,7 +2842,7 @@ void FlexDRWorker::route_queue_main(deque<pair<frBlockObject*, pair<bool, int> >
 //       // TODO: output maze area
 //       cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << "). Connectivity Changed.\n";
 //       if (!getDR()->getConfig().mazeOutputFile.empty()) {
-//         if (VERBOSE > 0) {
+//         if (getDR()->getConfig().settings.verbose > 0) {
 //           cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
 //         }
 //       } else {
@@ -3051,7 +3051,7 @@ void FlexDRWorker::route() {
     duration<double> time_span1x = duration_cast<duration<double>>(t2x - t1x);
 
     duration<double> time_span2x = duration_cast<duration<double>>(t3x - t2x);
-    if (VERBOSE > 1) {
+    if (getDR()->getConfig().settings.verbose > 1) {
       stringstream ss;
       ss   <<"GC  (INIT/MAIN/END) "   <<time_span0x.count() <<" " 
                                       <<time_span1x.count() <<" "
@@ -3108,7 +3108,7 @@ void FlexDRWorker::route() {
             }
           }
           if (getDR()->getConfig().mazeOutputFile.empty()) {
-            if (VERBOSE > 0) {
+            if (getDR()->getConfig().settings.verbose > 0) {
               cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
             }
           } else {
@@ -3126,7 +3126,7 @@ void FlexDRWorker::route() {
       
       // quick drc
       int violNum = getNumQuickMarkers();
-      if (VERBOSE > 1) {
+      if (getDR()->getConfig().settings.verbose > 1) {
         cout <<"#quick viol = " <<getNumQuickMarkers() <<endl;
       }
 
@@ -3219,7 +3219,7 @@ void FlexDRWorker::route() {
         //  }
         //}
         setBestMarkers();
-        if (VERBOSE > 1 && i > 0) {
+        if (getDR()->getConfig().settings.verbose > 1 && i > 0) {
           cout <<"best iter = " <<i <<endl;
         }
       }

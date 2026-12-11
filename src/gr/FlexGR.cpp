@@ -99,7 +99,7 @@ void FlexGR::searchRepairMacro(int iter, int size, int mazeEndIter, unsigned wor
                                unsigned workerHistCost, double congThresh, bool is2DRouting, int mode) {
   frTime t;
   
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     cout <<endl <<"start " <<iter;
     string suffix;
     if (iter == 1 || (iter > 20 && iter % 10 == 1)) {
@@ -193,7 +193,7 @@ void FlexGR::searchRepair(int iter, int size, int offset, int mazeEndIter,
                           double congThresh, bool is2DRouting, int mode, bool TEST) {
   frTime t;
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"start " <<iter;
     string suffix;
     if (iter == 1 || (iter > 20 && iter % 10 == 1)) {
@@ -361,7 +361,7 @@ void FlexGR::reportCong2DGolden(FlexGRCMap *baseCMap2D) {
 }
 
 void FlexGR::reportCong2D(FlexGRCMap *cmap2D) {
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl << "start reporting 2D congestion ...\n\n";
   }
 
@@ -436,7 +436,7 @@ void FlexGR::reportCong2D(FlexGRCMap *cmap2D) {
 }
 
 void FlexGR::reportCong2D() {
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl << "start reporting 2D congestion ...\n\n";
   }
 
@@ -548,7 +548,7 @@ void FlexGR::reportCong3DGolden(FlexGRCMap *baseCMap) {
 void FlexGR::reportCong3D(FlexGRCMap *cmap) {
   bool enableOutput = false;
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl << "start reporting 3D congestion ...\n\n";
   }
 
@@ -627,7 +627,7 @@ void FlexGR::reportCong3D(FlexGRCMap *cmap) {
 void FlexGR::reportCong3D() {
   bool enableOutput = false;
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl << "start reporting 3D congestion ...\n\n";
   }
 
@@ -706,7 +706,7 @@ void FlexGR::reportCong3D() {
 // resource analysis
 void FlexGR::ra() {
   frTime t;
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl << "start routing resource analysis ...\n\n";
   }
 
@@ -790,7 +790,7 @@ void FlexGR::ra() {
   cout << setw(5) << fixed << setprecision(2) << totNumBlockedGCell * 100.0 / totNumGCell << "%\n";
 
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout << endl;
     t.print();
   }

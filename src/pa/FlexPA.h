@@ -43,7 +43,7 @@ namespace fr {
   public:
     // constructor
     FlexPA(frDesign* in, const RouterSettings& settings)
-        : design(in), threads(settings.threads),
+        : design(in), threads(settings.threads), verbosity(settings.verbose),
           viaInPinBottomLayer(in->getTech()->isGF14() ? 2 : settings.viaInPinBottomLayer),
           viaInPinTopLayer(in->getTech()->isGF14() ? 2 : settings.viaInPinTopLayer) {}
     // getters
@@ -55,6 +55,7 @@ namespace fr {
   protected:
     frDesign* design;
     const int threads;
+    const int verbosity;
     const frLayerNum viaInPinBottomLayer;
     const frLayerNum viaInPinTopLayer;
 

@@ -49,7 +49,7 @@ using namespace fr;
 int FlexDRWorker::main() {
   using namespace std::chrono;
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
-  if (VERBOSE > 1) {
+  if (getDR()->getConfig().settings.verbose > 1) {
     frBox scaledBox;
     stringstream ss;
     ss <<endl <<"start DR worker (BOX) "
@@ -84,7 +84,7 @@ int FlexDRWorker::main() {
   duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
   //time_span_end   += time_span2;
 
-  if (VERBOSE > 1) {
+  if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
     ss   <<"time (INIT/ROUTE/POST) " <<time_span0.count() <<" " 
                                      <<time_span1.count() <<" "
@@ -98,7 +98,7 @@ int FlexDRWorker::main() {
 int FlexDRWorker::main_mt() {
   using namespace std::chrono;
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
-  if (VERBOSE > 1) {
+  if (getDR()->getConfig().settings.verbose > 1) {
     frBox scaledBox;
     stringstream ss;
     ss <<endl <<"start DR worker (BOX) "
@@ -134,7 +134,7 @@ int FlexDRWorker::main_mt() {
   duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
   //time_span_end   += time_span2;
 
-  if (VERBOSE > 1) {
+  if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
     ss   <<"time (INIT/ROUTE/POST) " <<time_span0.count() <<" " 
                                      <<time_span1.count() <<" "
@@ -1406,12 +1406,12 @@ void FlexDR::init_via2turnMinLen() {
 
 void FlexDR::init() {
   frTime t;
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     cout <<endl <<"start routing data preparation" <<endl;
   }
   //initFromTA(); // this does not help much for conservative boundary patch metal in initDR
   initGCell2BoundaryPin();
-  //if (VERBOSE > 0) {
+  //if (config.settings.verbose > 0) {
   //  cout <<endl <<"init dr objs ..." <<endl;
   //}
   getRegionQuery()->initDRObj(getTech()->getLayers().size()); // first init in postProcess
@@ -1422,7 +1422,7 @@ void FlexDR::init() {
   init_via2viaMinLenNew();
   init_via2turnMinLen();
 
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     t.print();
   }
 }
@@ -1472,7 +1472,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
 
   frTime t;
 
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     cout <<endl <<"start initial detail routing ..." <<endl;
   }
   frBox dieBox;
@@ -1501,7 +1501,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
     //frCoord yh = 94.05 * 2000;
     frPoint idx;
     getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    if (VERBOSE > 1) {
+    if (config.settings.verbose > 1) {
       cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
     }
     //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
@@ -1543,7 +1543,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
     //frCoord yh = 94.05 * 2000;
     frPoint idx;
     getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    if (VERBOSE > 1) {
+    if (config.settings.verbose > 1) {
       cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
     }
     //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
@@ -1620,7 +1620,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
         numQuickMarkers += worker.getNumQuickMarkers();
         //cout <<"i/j = " <<i <<", " <<j <<endl;
         cnt++;
-        if (VERBOSE > 0) {
+        if (config.settings.verbose > 0) {
           if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1) {
             if (prev_perc == 0 && t.isExceed(0)) {
               isExceed = true;
@@ -1711,7 +1711,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
           #pragma omp critical 
           {
             cnt++;
-            if (VERBOSE > 0) {
+            if (config.settings.verbose > 0) {
               if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1 && prev_perc < 90) {
                 if (prev_perc == 0 && t.isExceed(0)) {
                   isExceed = true;
@@ -1739,7 +1739,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
     }
     checkConnectivity();
   }
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1 && prev_perc >= 90) {
       if (prev_perc == 0 && t.isExceed(0)) {
         isExceed = true;
@@ -1760,7 +1760,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
   //cout <<"  number of violations = " <<numMarkers <<endl;
   removeGCell2BoundaryPin();
   numViols.push_back(getDesign()->getTopBlock()->getNumMarkers());
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     if (enableDRC) {
       cout <<"  number of violations = "       <<getDesign()->getTopBlock()->getNumMarkers() <<endl;
     } else {
@@ -1798,7 +1798,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   frTime t;
   //bool TEST = false;
   //bool TEST = true;
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     cout <<endl <<"start " <<iter;
     string suffix;
     if (iter == 1 || (iter > 20 && iter % 10 == 1)) {
@@ -1834,7 +1834,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     //frCoord yl = 570 * 2000;
     //frPoint idx;
     //getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    //if (VERBOSE > 1) {
+    //if (config.settings.verbose > 1) {
     //  cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
     //}
     //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
@@ -1927,7 +1927,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         //}
         numQuickMarkers += worker.getNumQuickMarkers();
         cnt++;
-        if (VERBOSE > 0) {
+        if (config.settings.verbose > 0) {
           if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1) {
             if (prev_perc == 0 && t.isExceed(0)) {
               isExceed = true;
@@ -2026,7 +2026,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
           #pragma omp critical 
           {
             cnt++;
-            if (VERBOSE > 0) {
+            if (config.settings.verbose > 0) {
               if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1 && prev_perc < 90) {
                 if (prev_perc == 0 && t.isExceed(0)) {
                   isExceed = true;
@@ -2057,7 +2057,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   if (!iter) {
     removeGCell2BoundaryPin();
   }
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1 && prev_perc >= 90) {
       if (prev_perc == 0 && t.isExceed(0)) {
         isExceed = true;
@@ -2076,7 +2076,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   }
   checkConnectivity(iter);
   numViols.push_back(getDesign()->getTopBlock()->getNumMarkers());
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     if (enableDRC) {
       cout <<"  number of violations = " <<getDesign()->getTopBlock()->getNumMarkers() <<endl;
     } else {
@@ -2123,7 +2123,7 @@ void FlexDR::end() {
       }
     }
   }
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     boost::io::ios_all_saver guard(std::cout);
     cout <<endl <<"total wire length = " <<totWlen / getDesign()->getTopBlock()->getDBUPerUU() <<" um" <<endl;
     for (int i = getTech()->getBottomLayerNum(); i <= getTech()->getTopLayerNum(); i++) {
@@ -2194,7 +2194,7 @@ void FlexDR::reportDRC() {
   double dbu = design->getTech()->getDBUPerUU();
 
   if (config.drcReportFile.empty()) {
-    if (VERBOSE > 0) {
+    if (config.settings.verbose > 0) {
       cout <<"Waring: no DRC report specified, skipped writing DRC report" <<endl;
     }
     return;
@@ -2312,7 +2312,7 @@ int FlexDR::main() {
   init();
   //exit(1);
   frTime t;
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     cout <<endl <<endl <<"start detail routing ...";
   }
   // initDR: enableDRC
@@ -2504,11 +2504,11 @@ int FlexDR::main() {
   //                                   <<time_span_route.count() <<" "
   //                                   <<time_span_end.count() <<" "
   //                                   <<endl;
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     cout <<endl <<"complete detail routing";
     end();
   }
-  if (VERBOSE > 0) {
+  if (config.settings.verbose > 0) {
     t.print();
     cout <<endl;
   }

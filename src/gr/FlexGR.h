@@ -31,6 +31,7 @@
 
 #include <memory>
 #include "frDesign.h"
+#include "RouterConfig.h"
 #include "FlexGRCMap.h"
 #include "db/grObj/grNet.h"
 #include "gr/FlexGRGridGraph.h"
@@ -43,7 +44,8 @@ namespace fr {
   class FlexGR {
   public:
     // constructors
-    FlexGR(frDesign* designIn, int threadCount): design(designIn), threads(threadCount) {}
+    FlexGR(frDesign* designIn, const RouterSettings& settings)
+        : design(designIn), threads(settings.threads), verbosity(settings.verbose) {}
 
     // getters
     frTechObject* getTech() const {
@@ -68,7 +70,8 @@ namespace fr {
 
   protected:
     frDesign *design;
-    int threads;
+    const int threads;
+    const int verbosity;
     std::unique_ptr<FlexGRCMap> cmap;
     std::unique_ptr<FlexGRCMap> cmap2D;
     std::map<frNet*, std::map<std::pair<int, int>, std::vector<frNode*> >, frBlockObjectComp> net2GCellIdx2Nodes;

@@ -1413,7 +1413,7 @@ void FlexPA::prepPoint() {
       #pragma omp critical 
       {
         cnt++;
-        if (VERBOSE > 0) {
+        if (verbosity > 0) {
           if (cnt < 1000) {
             if (cnt % 100 == 0) {
               cout <<"  complete " <<cnt <<" pins" <<endl;
@@ -1453,7 +1453,7 @@ void FlexPA::prepPoint() {
   }
 
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<"  complete " <<cnt <<" pins" <<endl;
   }
 }
@@ -1490,7 +1490,7 @@ void FlexPA::prepPattern() {
     #pragma omp critical 
     {
       cnt++;
-      if (VERBOSE > 0) {
+      if (verbosity > 0) {
         if (cnt < 1000) {
           if (cnt % 100 == 0) {
             cout <<"  complete " <<cnt <<" unique inst patterns" <<endl;
@@ -1503,7 +1503,7 @@ void FlexPA::prepPattern() {
       }
     }
   }
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<"  complete " <<cnt <<" unique inst patterns" <<endl;
   }
 
@@ -1574,7 +1574,7 @@ void FlexPA::prepPattern() {
       }
       rowIdx++;
       cnt++;
-      if (VERBOSE > 0) {
+      if (verbosity > 0) {
         if (cnt < 10000) {
           if (cnt % 1000 == 0) {
             cout <<"  complete " <<cnt <<" groups" <<endl;
@@ -1587,7 +1587,7 @@ void FlexPA::prepPattern() {
       }
     }
   }
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<"  complete " <<cnt <<" groups" <<endl;
   }
 
@@ -2199,7 +2199,7 @@ bool FlexPA::genPatterns_gc(frBlockObject* targetObj, vector<pair<frConnFig*, fr
                             std::set<frBlockObject*> *owners) {
   gcCallCnt++;
   if (objs.empty()) {
-    if (VERBOSE > 1) {
+    if (verbosity > 1) {
       cout <<"Warning: genPattern_gc objs empty" <<endl;
     }
     return false;

@@ -42,7 +42,7 @@ using namespace boost::polygon::operators;
 int FlexTAWorker::main() {
   using namespace std::chrono;
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     stringstream ss;
     //cout <<endl <<"start TA worker (BOX/LAYER) " <<routeBox <<" " <<layerNum <<endl;
     ss <<endl <<"start TA worker (BOX) ("
@@ -75,7 +75,7 @@ int FlexTAWorker::main() {
   duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
   duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
 
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     stringstream ss;
     ss   <<"time (INIT/ASSIGN/POST) " <<time_span0.count() <<" " 
                                       <<time_span1.count() <<" "
@@ -89,7 +89,7 @@ int FlexTAWorker::main() {
 int FlexTAWorker::main_mt() {
   using namespace std::chrono;
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     stringstream ss;
     //cout <<endl <<"start TA worker (BOX/LAYER) " <<routeBox <<" " <<layerNum <<endl;
     ss <<endl <<"start TA worker (BOX) ("
@@ -122,7 +122,7 @@ int FlexTAWorker::main_mt() {
   duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
   duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
 
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     stringstream ss;
     ss   <<"time (INIT/ASSIGN/POST) " <<time_span0.count() <<" " 
                                       <<time_span1.count() <<" "
@@ -145,7 +145,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
   if (threads == 1) {
     if (isH) {
       for (int i = offset; i < (int)ygp.getCount(); i += size) {
-        FlexTAWorker worker(getDesign());
+        FlexTAWorker worker(getDesign(), verbosity);
         frBox beginBox, endBox;
         getDesign()->getTopBlock()->getGCellBox(frPoint(0, i), beginBox);
         getDesign()->getTopBlock()->getGCellBox(frPoint((int)xgp.getCount() - 1, 
@@ -161,13 +161,13 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
         //int numAssigned = worker.getNumAssigned();
         sol += worker.getNumAssigned();
         numPanels++;
-        //if (VERBOSE > 0) {
+        //if (verbosity > 0) {
         //  cout <<"Done with " <<numAssigned <<"horizontal wires";
         //}
       }
     } else {
       for (int i = offset; i < (int)xgp.getCount(); i += size) {
-        FlexTAWorker worker(getDesign());
+        FlexTAWorker worker(getDesign(), verbosity);
         frBox beginBox, endBox;
         getDesign()->getTopBlock()->getGCellBox(frPoint(i, 0),                       beginBox);
         getDesign()->getTopBlock()->getGCellBox(frPoint(min(i + size - 1, (int)xgp.getCount() - 1),
@@ -183,7 +183,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
         //int numAssigned = worker.getNumAssigned();
         sol += worker.getNumAssigned();
         numPanels++;
-        //if (VERBOSE > 0) {
+        //if (verbosity > 0) {
         //  cout <<"Done with " <<numAssigned <<"vertical wires";
         //}
       }
@@ -192,7 +192,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
     vector<vector<unique_ptr<FlexTAWorker> > > workers;
     if (isH) {
       for (int i = offset; i < (int)ygp.getCount(); i += size) {
-        auto uworker = make_unique<FlexTAWorker>(getDesign());
+        auto uworker = make_unique<FlexTAWorker>(getDesign(), verbosity);
         auto &worker = *(uworker.get());
         frBox beginBox, endBox;
         getDesign()->getTopBlock()->getGCellBox(frPoint(0, i), beginBox);
@@ -215,7 +215,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
       }
     } else {
       for (int i = offset; i < (int)xgp.getCount(); i += size) {
-        auto uworker = make_unique<FlexTAWorker>(getDesign());
+        auto uworker = make_unique<FlexTAWorker>(getDesign(), verbosity);
         auto &worker = *(uworker.get());
         frBox beginBox, endBox;
         getDesign()->getTopBlock()->getGCellBox(frPoint(i, 0),                       beginBox);
@@ -264,7 +264,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
 void FlexTA::initTA(int size) {
   frTime t;
 
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     cout <<endl <<"start initial track assignment ..." <<endl;
   }
 
@@ -282,21 +282,21 @@ void FlexTA::initTA(int size) {
   // H first
   if (isBottomLayerH) {
     numAssigned = initTA_helper(0, size, 0, true, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"Done with " <<numAssigned <<" horizontal wires in " <<numPanels <<" frboxes and ";
     }
     numAssigned = initTA_helper(0, size, 0, false, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<numAssigned <<" vertical wires in " <<numPanels <<" frboxes." <<endl;
     }
   // V first
   } else {
     numAssigned = initTA_helper(0, size, 0, false, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"Done with " <<numAssigned <<" vertical wires in " <<numPanels <<" frboxes and ";
     }
     numAssigned = initTA_helper(0, size, 0, true, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<numAssigned <<" horizontal wires in " <<numPanels <<" frboxes." <<endl;
     }
   }
@@ -305,7 +305,7 @@ void FlexTA::initTA(int size) {
 void FlexTA::searchRepair(int iter, int size, int offset) {
   frTime t;
 
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     if (iter == -1) {
       cout <<endl <<"start polishing ..." <<endl;
     } else {
@@ -337,21 +337,21 @@ void FlexTA::searchRepair(int iter, int size, int offset) {
   // H first
   if (isBottomLayerH) {
     numAssigned = initTA_helper(iter, size, offset, true, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"Done with " <<numAssigned <<" horizontal wires in " <<numPanels <<" frboxes and ";
     }
     numAssigned = initTA_helper(iter, size, offset, false, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<numAssigned <<" vertical wires in " <<numPanels <<" frboxes." <<endl;
     }
   // V first
   } else {
     numAssigned = initTA_helper(iter, size, offset, false, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"Done with " <<numAssigned <<" vertical wires in " <<numPanels <<" frboxes and ";
     }
     numAssigned = initTA_helper(iter, size, offset, true, numPanels);
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<numAssigned <<" horizontal wires in " <<numPanels <<" frboxes." <<endl;
     }
   }
@@ -359,7 +359,7 @@ void FlexTA::searchRepair(int iter, int size, int offset) {
 
 int FlexTA::main() {
   frTime t;
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<endl <<"start track assignment" <<endl;
   }
   initTA(50);
@@ -368,11 +368,11 @@ int FlexTA::main() {
   //searchRepair(2, 50, 0);
   //searchRepair(-1, 50, 0);
 
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"complete track assignment";
     //end();
   }
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl;
     t.print();
     cout <<endl;
@@ -982,7 +982,7 @@ void FlexTAWorker::reportCosts() {
   for (auto &track: tracks) {
     overlapCost += track->reportOverlapCost(begin, end);
   }
-  if (VERBOSE > 1) {
+  if (verbosity > 1) {
     stringstream ss;
     ss <<"wlen/ovlp = " <<wlen <<"/" <<overlapCost <<endl; 
     cout <<ss.str();
