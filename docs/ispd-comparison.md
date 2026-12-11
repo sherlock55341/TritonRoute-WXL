@@ -33,9 +33,12 @@ python3 tools/ispd_compare.py geometry \
 
 原版在部分输出中重新声明了输入 LEF 已有的具名过孔。对每个配置已生成的 `original-geometry/geometry.json`，以下命令可复核这类差异。它核验两份二进制、输入及输出哈希，然后用整数 DBU 比较同名 LEF 与 DEF 声明的层、mask、矩形和多边形。原始严格比较的 verdict 单独保留。退出码 0 表示所复核配置的有效几何均一致，1 表示已确认存在几何差异，2 表示证据不足或声明超出支持范围。
 
+复核时会使用同一份 normalizer 从三份原始 DEF 重新生成严格比较，并逐字段核对原报告。即使两份输出 DEF 的哈希正确，只要报告漏掉一条走线变化或清单明细不符，该配置也会标为待验证。
+
 ```bash
 python3 tools/ispd_effective_vias.py "$case_root" "$report_dir/effective-vias.json" \
-  --reference-binary "$original_router" --candidate-binary "$candidate_router"
+  --reference-binary "$original_router" --candidate-binary "$candidate_router" \
+  --normalizer build/p0/ispd_compare_geometry
 ```
 
 ## 墙钟时间与峰值 RSS

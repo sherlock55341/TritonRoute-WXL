@@ -7,7 +7,11 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
+from ispd_compare import geometry_report
 from ispd_inputs import hash_file
 
 
@@ -141,15 +145,18 @@ def via_sections(def_text):
 def parse_def_shapes(body):
     words = tokens(body)
     require(words and words[-1] == ";" and words.count(";") == 1, "DEF via missing final semicolon")
-    # Every + introduces a new clause except a signed coordinate such as +4.
-    clauses = re.split(r"(?<!\S)\+(?=\s)", body.rsplit(";", 1)[0])
+    # A DEF shape can carry a nested "+ MASK n" clause.
+    clauses = re.split(r"(?<!\S)\+(?=\s)(?!\s+MASK\b)", body.rsplit(";", 1)[0])
     require(not clauses[0].strip(), "expected a DEF via clause")
     result = []
     for clause in clauses[1:]:
         words = tokens(clause)
         require(len(words) >= 3, "truncated DEF via clause")
         kind, layer = words[:2]
-        mask, points = mask_and_coordinates(words[2:])
+        arguments = words[2:]
+        if arguments[:2] == ["+", "MASK"]:
+            arguments = arguments[1:]
+        mask, points = mask_and_coordinates(arguments)
         require(len(points) % 4 == 0, "unsupported DEF point syntax")
         coords = []
         for i in range(0, len(points), 4):
@@ -288,6 +295,19 @@ def audit_case(report, names, binaries, row):
             record["reason"] = str(error)
 
 
+def verify_strict_report(report, normalizer, scratch):
+    require(report["normalizer_sha256"] == hash_file(normalizer), "different DEF normalizer")
+    files = report["files"]
+    with TemporaryDirectory(dir=scratch) as work:
+        replay = geometry_report(SimpleNamespace(
+            reference=Path(files["reference"]["path"]), candidate=Path(files["candidate"]["path"]),
+            original=Path(files["original"]["path"]), normalizer=normalizer,
+            directory=Path(work) / "geometry",
+        ))
+    for field in replay:
+        require(report[field] == replay[field], f"strict report differs from replay: {field}")
+
+
 def run(args):
     reports = sorted(args.root.glob("*/original-geometry/geometry.json"))
     require(reports, "no original geometry reports found")
@@ -299,6 +319,7 @@ def run(args):
         try:
             report = read_json(path)
             row["strict_verdict"] = report["verdict"]
+            verify_strict_report(report, args.normalizer, args.output.parent)
             names = changed_names(report)
             row["strict_via_delta_count"] = len(names)
             audit_case(report, names, args.binaries, row)
@@ -307,7 +328,7 @@ def run(args):
                 row["effective_geometry"] = "different"
             elif "unverified" not in results:
                 row["effective_geometry"] = "equal"
-        except (Unsupported, OSError, UnicodeError, KeyError, TypeError, json.JSONDecodeError,
+        except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError,
                 InvalidOperation) as error:
             row["reason"] = str(error)
     result = {
@@ -333,6 +354,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--reference-binary", type=Path, required=True)
     parser.add_argument("--candidate-binary", type=Path, required=True)
+    parser.add_argument("--normalizer", type=Path, required=True,
+                        help="DEF normalizer used to generate the strict reports")
     args = parser.parse_args()
     try:
         args.binaries = {
