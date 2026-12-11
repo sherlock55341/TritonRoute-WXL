@@ -10,6 +10,8 @@
 | `b9daadf` | DR edge path cost | A turn increments the cost by one. Via-to-via spacing checks use both axes for bent paths. The via-to-via and planar-turn penalties select opposite marker/DRC weights starting at iteration three. A transition into a via never charged the turn-length penalty in the predecessor because its guard compared a freshly initialized maximum-length sentinel. The blocked-edge term uses wire width. Other active edge penalties scale with edge length. |
 | `e637c8e` | Worker rip-up and marker queue | Entries name the borrowed object, route/check action and expected reroute count. A stale route is skipped. Routes still precede victim checks within each update. |
 | `95fee64` | Geometry checker indexing and metal corner spacing | Both rectangle representations test the lower endpoint of the next edge against the rectangle corner selected by NE/SE/SW/NW. Unknown directions return false. |
+| `4d49271` | GR and DR workers marking a shared design net for connectivity checking | Workers can mark the same design net concurrently. A relaxed atomic store records the mark. The serial connectivity pass reads and clears it after the workers join. Worker-local net flags and batch order remain unchanged. |
+| `75c4f9c` | Moving a design net before registering it with the block | Move construction and assignment snapshot the flag and preserve its source value. Once a client borrows the net address, ownership can move through the existing unique pointer. |
 
 Each implementation row can be reverted separately. The fixture follow-up `e6ba1cf` identifies queue entries by coordinates so it can compare the observed pop order to an independent priority tuple.
 

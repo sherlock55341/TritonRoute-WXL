@@ -6,6 +6,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -73,7 +74,21 @@ int main() {
   using namespace fr;
   frDesign design;
   auto block = std::make_unique<frBlock>();
-  auto owner = std::make_unique<frNet>("signal");
+  frNet detached("signal");
+  detached.setModified(true);
+  frNet moved(std::move(detached));
+  if (!moved.isModified() || moved.getName() != "signal") {
+    std::cerr << "Move construction lost the detached net's name or modification flag\n";
+    return 1;
+  }
+  moved.setModified(false);
+  auto owner = std::make_unique<frNet>("temporary");
+  owner->setModified(true);
+  *owner = std::move(moved);
+  if (owner->isModified() || owner->getName() != "signal") {
+    std::cerr << "Move assignment lost the detached net's name or modification flag\n";
+    return 1;
+  }
   auto& net = *owner;
   block->addNet(owner);
   design.setTopBlock(block);

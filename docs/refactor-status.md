@@ -15,6 +15,15 @@ The integration at `2b4ed13` includes the FLUTE lifetime repair and the fixed-bl
 
 ## Qualification
 
+Full-router ThreadSanitizer with OpenMP Archer detected four concurrent writes to the same design-net flag on guided eight-thread `ispd18_test1` at `4c55e9a`. The routed DEF still matched Release byte for byte. Both years’ first samples had passed in both guide modes at one and eight threads. This real design therefore remains part of the concurrency regression checks.
+
+| Revision and check | Evidence | Reviewer | Verdict |
+| --- | --- | --- | --- |
+| `4d49271`, eight first-sample configurations under full-router ThreadSanitizer | `build/p5/review-tsan-matrix-4d49271-1WW4rB/snapshot-01.json`. Archer active, zero reports, eight DEFs and four generated guides matched Release. | routing correctness | passed |
+| `4d49271`, concurrent marking and serial connectivity collection on 131,079 nets | `build/p5/review-net-modified-4d49271-KdYC6E/verdict.txt`. Old flag reproduced the race. Fixed flag passed TSan and two collection batches. Omitting a required mark failed the probe. | routing correctness | passed |
+| `75c4f9c` against `cdca66c` and `b581c2b`, detached-net moves | `build/p5/review-frnet-move-NlnQzK`. All 48 construction, assignment and self-move cases matched both references under ASan/UBSan and leak checking. | C++ maintainability | passed |
+| `75c4f9c`, complete annual scores, real-design TSan and paired timing | `/data/cyzhao/tritonroute-wxl/75c4f9c` | routing correctness, performance and validation | unverified |
+
 The original reference is `cdca66c`. The phase records link individual results to their exact revisions. Full phase acceptance and release-wide performance remain open. A successful result on an earlier candidate applies to that binary.
 
 | Candidate / reference | Check and observation | Evidence | Reviewer | Verdict |
