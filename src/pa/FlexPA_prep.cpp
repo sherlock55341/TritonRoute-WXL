@@ -1258,72 +1258,18 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
                                       instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING));
   
   vector<gtl::polygon_90_set_data<frCoord> > pinShapes;
-  if (isMacroCellPin) {
-    prepPoint_pin_mergePinShapes(pinShapes, pin, instTerm);
-    // prepPoint_pin_mergePinShapes(pinShapes, pin, instTerm, true);
-  } else {
-    prepPoint_pin_mergePinShapes(pinShapes, pin, instTerm);
-  }
+  prepPoint_pin_mergePinShapes(pinShapes, pin, instTerm);
 
-  // 0 iter, gen on-grid, on-grid points
-  //cout <<"iter0" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 0, 0)) {
-    return;
-  }
-  // 1st iter, gen 1/2-grid, on-grid points
-  //cout <<"iter1" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 1, 0)) {
-    return;
-  }
-  // 2nd iter, gen center, on-grid points
-  //cout <<"iter2" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 2, 0)) {
-    return;
-  }
-  // 3rd iter, gen enc-opt, on-grid points
-  //cout <<"iter3" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 3, 0)) {
-    return;
-  }
-  // 4th iter, gen on-grid, 1/2-grid points
-  //cout <<"iter4" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 0, 1)) {
-    return;
-  }
-  // 5th iter, gen 1/2-grid, 1/2-grid points
-  //cout <<"iter5" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 1, 1)) {
-    return;
-  }
-  // 6th iter, gen center, 1/2-grid points
-  //cout <<"iter6" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 2, 1)) {
-    return;
-  }
-  // 7th iter, gen enc-opt, 1/2-grid points
-  //cout <<"iter7" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 3, 1)) {
-    return;
-  }
-  // 8th iter, gen on-grid, center points
-  //cout <<"iter8" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 0, 2)) {
-    return;
-  }
-  // 9th iter, gen 1/2-grid, center points
-  //cout <<"iter9" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 1, 2)) {
-    return;
-  }
-  // 10th iter, gen center, center points
-  //cout <<"iter10" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 2, 2)) {
-    return;
-  }
-  // 11th iter, gen enc-opt, center points
-  //cout <<"iter11" <<endl;
-  if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm, 3, 2)) {
-    return;
+  // Exhaust lower-layer choices before relaxing the upper-layer grid.
+  for (auto upper : {frAccessPointEnum::frcOnGridAP, frAccessPointEnum::frcHalfGridAP,
+                     frAccessPointEnum::frcCenterAP}) {
+    for (auto lower : {frAccessPointEnum::frcOnGridAP, frAccessPointEnum::frcHalfGridAP,
+                       frAccessPointEnum::frcCenterAP, frAccessPointEnum::frcEncOptAP}) {
+      if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm,
+                               static_cast<int>(lower), static_cast<int>(upper))) {
+        return;
+      }
+    }
   }
 
   // instTerm aps are written back here if not early stopped
