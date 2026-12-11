@@ -366,282 +366,59 @@ void FlexGridGraph::getPrevGrid(frMIdx& x, frMIdx& y, frMIdx& z, frDirEnum direc
   stepGrid(x, y, z, direction, -1);
 }
 
-/*inline*/ frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid &currGrid, const frDirEnum &dir) {
-  // bool enableOutput = true;
-  bool enableOutput = false;
-  frMIdx gridX = currGrid.x();
-  frMIdx gridY = currGrid.y();
-  frMIdx gridZ = currGrid.z();
-  frCost nextPathCost = currGrid.getPathCost();
-  // bending cost
-  //auto currDir = getLastDir(currGrid.getBackTraceBuffer());
-  auto currDir = currGrid.getLastDir();
-  // std::cout << "(currDir = " << (int)currDir << ") ";
-  // if (currDir != dir && (int)currDir >= 1 && (int)currDir <= 4 &&
-  //                       (int)dir     >= 1 && (int)dir     <= 4) {
-  //   ++nextPathCost;
-  // }
-  auto lNum = getLayerNum(currGrid.z());
-  auto pathWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  if (currDir != dir && currDir != frDirEnum::UNKNOWN) {
-    // original
-    ++nextPathCost;
-
-    // test to give more penalty to turns
-    // if (ggMarkerCost == 0) {
-    //   nextPathCost += getEdgeLength(gridX, gridY, gridZ, dir);
-    // } else {
-    //   nextPathCost++;
-    // }
+frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid& grid, const frDirEnum& dir) {
+  const auto x = grid.x();
+  const auto y = grid.y();
+  const auto z = grid.z();
+  const auto previous = grid.getLastDir();
+  const auto pathWidth = getDesign()->getTech()->getLayer(getLayerNum(z))->getWidth();
+  const auto length = getEdgeLength(x, y, z, dir);
+  auto cost = grid.getPathCost();
+  if (previous != dir && previous != frDirEnum::UNKNOWN) {
+    ++cost;
   }
 
-  //frCoord currArea = (currGrid.getLayerPathLength() + pathWidth) * pathWidth; 
-  /* min-area enablement
-  frCoord currArea = currGrid.getLayerPathArea();
-  if (dir == frDirEnum::U) {
-    currArea += getHalfViaEncArea(currGrid.z(), true);
-  } else if (dir == frDirEnum::D) {
-    currArea += getHalfViaEncArea(currGrid.z() - 1, false);
-  }
-  auto minAreaConstraint = getDesign()->getTech()->getLayer(lNum)->getAreaConstraint();
-  if (minAreaConstraint && (dir == frDirEnum::U || dir == frDirEnum::D) && currArea < minAreaConstraint->getMinArea()) {
-    nextPathCost += ggDRCCost * minAreaConstraint->getMinArea() / pathWidth;
-    //nextPathCost += ggDRCCost * pathWidth;
-    // if (TEST) {
-    //   std::cout << "@@@MAR (" <<currGrid.x() <<", " <<currGrid.y() <<", " <<currGrid.z() <<") dir = " << (int)dir << "\n";
-    // }
-  }
-  */
-  // via2viaminlen enablement
-  //if (dir == frDirEnum::U && currGrid.getLength() != 0 && currGrid.getLength() < getVia2ViaMinLen(gridZ, currGrid.isPrevViaUp(), true)) {
-  //if (dir == frDirEnum::U && 
-  //    (allowVia2ViaZeroLen(gridZ, currGrid.isPrevViaUp(), true) ? !(currGrid.getLength() == 0) : true) && 
-  //    currGrid.getLength() < getVia2ViaMinLen(gridZ, currGrid.isPrevViaUp(), true)) {
-  //  nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //  // if (TEST) {
-  //  //   std::cout << "@@@MAR (" <<currGrid.x() <<", " <<currGrid.y() <<", " <<currGrid.z() <<") dir = " << (int)dir << "\n";
-  //  // }
-  //} else if (dir == frDirEnum::D && 
-  //           (allowVia2ViaZeroLen(gridZ, currGrid.isPrevViaUp(), false) ? !(currGrid.getLength() == 0) : true) && 
-  //           currGrid.getLength() < getVia2ViaMinLen(gridZ, currGrid.isPrevViaUp(), false)) {
-  //  nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //  // if (TEST) {
-  //  //   std::cout << "@@@MAR (" <<currGrid.x() <<", " <<currGrid.y() <<", " <<currGrid.z() <<") dir = " << (int)dir << "\n";
-  //  // }
-  //}
-
-  // via2viaminlenNew enablement
-  // if (dir == frDirEnum::U || dir == frDirEnum::D) {
-  //   frCoord currVLengthX = 0;
-  //   frCoord currVLengthY = 0;
-  //   currGrid.getVLength(currVLengthX, currVLengthY);
-  //   bool isCurrViaUp = (dir == frDirEnum::U);
-  //   // if allow zero length and both x and y = 0 
-  //   if (allowVia2ViaZeroLen(gridZ, currGrid.isPrevViaUp(), isCurrViaUp) && currVLengthX == 0 && currVLengthY == 0) {
-  //     ;
-  //   } else {
-  //     // check only y
-  //     if (currVLengthX == 0 && currVLengthY > 0 && currVLengthY < getVia2ViaMinLenNew(gridZ, currGrid.isPrevViaUp(), isCurrViaUp, true)) {
-  //       nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //     // check only x
-  //     } else if (currVLengthX > 0 && currVLengthY == 0 && currVLengthX < getVia2ViaMinLenNew(gridZ, currGrid.isPrevViaUp(), isCurrViaUp, false)) {
-  //       nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //     // check both x and y
-  //     } else if (currVLengthX > 0 && currVLengthY > 0 && 
-  //                ((currVLengthY < getVia2ViaMinLenNew(gridZ, currGrid.isPrevViaUp(), isCurrViaUp, true)) &&
-  //                  currVLengthX < getVia2ViaMinLenNew(gridZ, currGrid.isPrevViaUp(), isCurrViaUp, false))) {
-  //       nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //     }
-  //   }
-  // }
-
-  // via2viaForbiddenLen enablement
-  if (dir == frDirEnum::U || dir == frDirEnum::D) {
-    frCoord currVLengthX = 0;
-    frCoord currVLengthY = 0;
-    currGrid.getVLength(currVLengthX, currVLengthY);
-    bool isCurrViaUp = (dir == frDirEnum::U);
-    bool isForbiddenVia2Via = false;
-    // check only y
-    if (currVLengthX == 0 && currVLengthY > 0 && getTech()->isVia2ViaForbiddenLen(gridZ, !(currGrid.isPrevViaUp()), !isCurrViaUp, false, currVLengthY, false)) {
-      isForbiddenVia2Via = true;
-    // check only x
-    } else if (currVLengthX > 0 && currVLengthY == 0 && getTech()->isVia2ViaForbiddenLen(gridZ, !(currGrid.isPrevViaUp()), !isCurrViaUp, true, currVLengthX, false)) {
-      isForbiddenVia2Via = true;
-    // check both x and y
-    } else if (currVLengthX > 0 && currVLengthY > 0 && 
-               (getTech()->isVia2ViaForbiddenLen(gridZ, !(currGrid.isPrevViaUp()), !isCurrViaUp, false, currVLengthY) &&
-                getTech()->isVia2ViaForbiddenLen(gridZ, !(currGrid.isPrevViaUp()), !isCurrViaUp, true, currVLengthX))) {
-      isForbiddenVia2Via = true;
+  const bool via = dir == frDirEnum::U || dir == frDirEnum::D;
+  const bool previousViaDown = !grid.isPrevViaUp();
+  if (via) {
+    frCoord xLength, yLength;
+    grid.getVLength(xLength, yLength);
+    const bool down = dir == frDirEnum::D;
+    auto forbidden = [&](bool alongX, frCoord span) {
+      return getTech()->isVia2ViaForbiddenLen(z, previousViaDown, down, alongX, span);
+    };
+    bool violation = false;
+    if (xLength == 0 && yLength > 0) {
+      violation = forbidden(false, yLength);
+    } else if (xLength > 0 && yLength == 0) {
+      violation = forbidden(true, xLength);
+    } else if (xLength > 0 && yLength > 0) {
+      violation = forbidden(false, yLength) && forbidden(true, xLength);
     }
-
-    if (isForbiddenVia2Via) {
-      if (drWorker && drWorker->getDRIter() >= 3) {
-        nextPathCost += ggMarkerCost * getEdgeLength(gridX, gridY, gridZ, dir);
-      } else {
-        nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
+    if (violation) {
+      cost += (drWorker && drWorker->getDRIter() >= 3 ? ggMarkerCost : ggDRCCost) * length;
+    }
+  } else if (previous != dir) {
+    // The turn-length penalty applies to an incoming planar segment and a planar step.
+    const bool alongX = previous == frDirEnum::W || previous == frDirEnum::E;
+    const bool alongY = previous == frDirEnum::S || previous == frDirEnum::N;
+    if (alongX || alongY) {
+      frCoord xLength, yLength;
+      grid.getVLength(xLength, yLength);
+      if (getTech()->isViaForbiddenTurnLen(z, previousViaDown, alongX, alongX ? xLength : yLength)) {
+        cost += (drWorker && drWorker->getDRIter() >= 3 ? ggDRCCost : ggMarkerCost) * length;
       }
     }
   }
 
-
-  // via2turnminlen enablement
-  // frCoord tLength    = std::numeric_limits<frCoord>::max();
-  // frCoord tLengthDummy = 0;
-  // frCoord tLengthReq = 0;
-  // //bool    isTLengthY = false;
-  // bool    isTLengthViaUp = false;
-  // if (currDir != frDirEnum::UNKNOWN && currDir != dir) {
-  //   // next dir is a via
-  //   if (dir == frDirEnum::U || dir == frDirEnum::D) {
-  //     isTLengthViaUp = (dir == frDirEnum::U);
-  //     // if there was a turn before
-  //     if (tLength != std::numeric_limits<frCoord>::max()) {
-  //       if (currDir == frDirEnum::W || currDir == frDirEnum::E) {
-  //         tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, false);
-  //         tLength = currGrid.getTLength();
-  //         //isTLengthY = false;
-  //       } else if (currDir == frDirEnum::S || currDir == frDirEnum::N) {
-  //         tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, true);
-  //         tLength = currGrid.getTLength();
-  //         //isTLengthY = true;
-  //       } else {
-  //         ;
-  //       }
-  //     }
-  //   // curr is a planar turn
-  //   } else {
-  //     isTLengthViaUp = currGrid.isPrevViaUp();
-  //     if (currDir == frDirEnum::W || currDir == frDirEnum::E) {
-  //       tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, false);
-  //       //isTLengthY = false;
-  //       currGrid.getVLength(tLength, tLengthDummy);
-  //     } else if (currDir == frDirEnum::S || currDir == frDirEnum::N) {
-  //       tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, true);
-  //       //isTLengthY = true;
-  //       currGrid.getVLength(tLengthDummy, tLength);
-  //     } else {
-  //       ;
-  //     }
-  //   }
-  //   if (tLength < tLengthReq) {
-  //     nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //   }
-  // }
-
-  // via2turn forbidden len enablement
-  frCoord tLength    = std::numeric_limits<frCoord>::max();
-  frCoord tLengthDummy = 0;
-  // frCoord tLengthReq = 0;
-  //bool    isTLengthY = false;
-  bool    isTLengthViaUp = false;
-  bool    isForbiddenTLen = false;
-  if (currDir != frDirEnum::UNKNOWN && currDir != dir) {
-    // next dir is a via
-    if (dir == frDirEnum::U || dir == frDirEnum::D) {
-      isTLengthViaUp = (dir == frDirEnum::U);
-      // if there was a turn before
-      if (tLength != std::numeric_limits<frCoord>::max()) {
-        if (currDir == frDirEnum::W || currDir == frDirEnum::E) {
-          // tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, false);
-          tLength = currGrid.getTLength();
-          if (getTech()->isViaForbiddenTurnLen(gridZ, !isTLengthViaUp, true, tLength)) {
-            isForbiddenTLen = true;
-          }
-          //isTLengthY = false;
-        } else if (currDir == frDirEnum::S || currDir == frDirEnum::N) {
-          // tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, true);
-          tLength = currGrid.getTLength();
-          if (getTech()->isViaForbiddenTurnLen(gridZ, !isTLengthViaUp, false, tLength)) {
-            isForbiddenTLen = true;
-          }
-          //isTLengthY = true;
-        } else {
-          ;
-        }
-      }
-    // curr is a planar turn
-    } else {
-      isTLengthViaUp = currGrid.isPrevViaUp();
-      if (currDir == frDirEnum::W || currDir == frDirEnum::E) {
-        // tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, false);
-        //isTLengthY = false;
-        currGrid.getVLength(tLength, tLengthDummy);
-        if (getTech()->isViaForbiddenTurnLen(gridZ, !isTLengthViaUp, true, tLength)) {
-          isForbiddenTLen = true;
-        }
-      } else if (currDir == frDirEnum::S || currDir == frDirEnum::N) {
-        // tLengthReq = getVia2TurnMinLen(gridZ, isTLengthViaUp, true);
-        //isTLengthY = true;
-        currGrid.getVLength(tLengthDummy, tLength);
-        if (getTech()->isViaForbiddenTurnLen(gridZ, !isTLengthViaUp, false, tLength)) {
-          isForbiddenTLen = true;
-        }
-      } else {
-        ;
-      }
-    }
-    if (isForbiddenTLen) {
-      if (drWorker && drWorker->getDRIter() >= 3) {
-        nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-      } else {
-        nextPathCost += ggMarkerCost * getEdgeLength(gridX, gridY, gridZ, dir);
-      }
-    }
-  }
-
-  // min length planar U turn enablement
-  // if (currDir != frDirEnum::UNKNOWN && currDir != dir &&
-  //     currDir != frDirEnum::U && currDir != frDirEnum::D &&
-  //     dir != frDirEnum::U && dir != frDirEnum::D) {
-  //   auto preTurnDir = currGrid.getPreTurnDir();
-  //   if (preTurnDir != frDirEnum::UNKNOWN && 
-  //       ((int)preTurnDir + (int)dir) == OPPOSITEDIR &&
-  //       currGrid.getTLength() < (int)pathWidth) {
-  //     nextPathCost += ggDRCCost * getEdgeLength(gridX, gridY, gridZ, dir);
-  //   }
-  // }
-
-
-
-
-  //if (currDir != dir && currDir != frDirEnum::UNKNOWN && currGrid.getLength() != 0 && currGrid.getLength() < (frCoord)pathWidth * 2) {
-  //  nextPathCost += ggDRCCost * pathWidth * 2;
-  //}
-  //frMIdx nextGridX = gridX;
-  //frMIdx nextGridY = gridY;
-  //frMIdx nextGridZ = gridZ;
-  //getNextGrid(nextGridX, nextGridY, nextGridZ, dir);
-  //nextPathCost += gridGraph.getEdgeCost(gridX, gridY, gridZ, dir) * gridGraph.getEdgeLength(gridX, gridY, gridZ, dir);
-  bool gridCost   = hasGridCost(gridX, gridY, gridZ, dir);
-  bool drcCost    = hasDRCCost(gridX, gridY, gridZ, dir);
-  bool markerCost = hasMarkerCost(gridX, gridY, gridZ, dir);
-  bool shapeCost  = hasShapeCost(gridX, gridY, gridZ, dir);
-  bool blockCost  = isBlocked(gridX, gridY, gridZ, dir);
-  bool guideCost  = hasGuide(gridX, gridY, gridZ, dir);
-
-  // temporarily disable guideCost
-  nextPathCost += getEdgeLength(gridX, gridY, gridZ, dir)
-                  + (gridCost   ? GRIDCOST         * getEdgeLength(gridX, gridY, gridZ, dir) : 0)
-                  + (drcCost    ? ggDRCCost        * getEdgeLength(gridX, gridY, gridZ, dir) : 0)
-                  + (markerCost ? ggMarkerCost     * getEdgeLength(gridX, gridY, gridZ, dir) : 0)
-                  // + (markerCost ? ggMarkerCost     * pathWidth                               : 0)
-                  + (shapeCost  ? SHAPECOST        * getEdgeLength(gridX, gridY, gridZ, dir) : 0)
-                  + (blockCost  ? BLOCKCOST        * pathWidth * 20                          : 0)
-                  + (!guideCost ? GUIDECOST        * getEdgeLength(gridX, gridY, gridZ, dir) : 0);
-  if (enableOutput) {
-    cout <<"edge grid/shape/drc/marker/blk/length = " 
-         <<hasGridCost(gridX, gridY, gridZ, dir)   <<"/"
-         <<hasShapeCost(gridX, gridY, gridZ, dir)  <<"/"
-         <<hasDRCCost(gridX, gridY, gridZ, dir)    <<"/"
-         <<hasMarkerCost(gridX, gridY, gridZ, dir) <<"/"
-         <<isBlocked(gridX, gridY, gridZ, dir) <<"/"
-         //<<hasGuide(gridX, gridY, gridZ, dir) <<"/"
-         <<getEdgeLength(gridX, gridY, gridZ, dir) <<endl;
-  }
-  return nextPathCost;
-
+  cost += length
+          + (hasGridCost(x, y, z, dir)   ? GRIDCOST * length           : 0)
+          + (hasDRCCost(x, y, z, dir)    ? ggDRCCost * length          : 0)
+          + (hasMarkerCost(x, y, z, dir) ? ggMarkerCost * length       : 0)
+          + (hasShapeCost(x, y, z, dir)  ? SHAPECOST * length          : 0)
+          + (isBlocked(x, y, z, dir)     ? BLOCKCOST * pathWidth * 20  : 0)
+          + (hasGuide(x, y, z, dir)      ? 0 : GUIDECOST * length);
+  return cost;
 }
 
 /*inline*/ FlexMazeIdx FlexGridGraph::getTailIdx(const FlexMazeIdx &currIdx, const FlexWavefrontGrid &currGrid) {
