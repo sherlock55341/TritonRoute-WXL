@@ -1,6 +1,7 @@
 """Run one ISPD router configuration in a new evidence directory (Linux)."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -108,6 +109,8 @@ def main():
     args = parser.parse_args()
     if args.threads < 1 or args.timeout < 0:
         parser.error('threads must be positive and timeout nonnegative')
+    if not math.isfinite(args.or_k):
+        parser.error('OR_K must be finite')
     if args.entry == 'cli' and (args.seed != -1 or args.or_k != 0):
         parser.error('seed and OR_K overrides require --entry params')
     args.run_dir = args.run_dir.resolve()
