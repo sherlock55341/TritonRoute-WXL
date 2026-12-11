@@ -15,6 +15,7 @@
 | `e16c234` | `FlexGridGraph::search`, called by the detailed router while connecting a pin | Preserve source insertion order, the via/turn sentinels, early return on a covered destination, predecessor filtering and expansion order. An unreachable pin leaves caller-owned path data intact. |
 | `0d5ffcb` | `traceBackPath` after a successful maze search | Every traced non-source cell joins the connected component. The compressed route keeps direction changes and the last point. The buffered and grid predecessor loops retain their original order of validation and mutation. |
 | `07d92f1` | Detailed-routing marker queue construction | A routable aggressor suppresses fallback even if an earlier marker already queued it. Route and check deduplication remain independent. Worker subnets retain their traversal order. |
+| `505755e` | Clip writeback in `FlexDRWorker::end` | Mark all worker subnets of each modified design net, remove affected old figures, index the best routes, then merge the boundary segments. Marker replacement follows the route writeback. |
 
 Each implementation row can be reverted separately. The fixture follow-up `e6ba1cf` identifies queue entries by coordinates so it can compare the observed pop order to an independent priority tuple.
 
@@ -37,3 +38,7 @@ The default Release build after `e16c234` and `0d5ffcb` reproduced the frozen `7
 Actual guided ISPD18 sample (1T), unguided ISPD19 sample (1T) and guided ISPD18 test1 (8T) runs of that executable reproduced the reference DEFs. The unguided run also reproduced the generated guide. The exact commands, comparison keys, hashes and score sources are in `/data/cyzhao/tritonroute-wxl/maze-search-readability/routed-evidence.json`. These structural changes inherit the binary's existing validation scope. Larger cases are still being qualified.
 
 At `07d92f1`, the marker queue object and the complete Release executable matched the preceding build byte for byte. All eight CTests passed. Guided ISPD18 sample (1 thread), unguided ISPD19 sample (1 thread) and guided ISPD19 test1 (8 threads) reproduced the scored DEFs and the generated guide where applicable. Exact run commands and hashes are in `/data/cyzhao/tritonroute-wxl/marker-queue-readability/routed-evidence.json`. Independent routing and C++ reviews exercised repeated markers, stale or missing aggressors, fallback, queue order and the boundary between batches. See `build/p5/review-marker-queue-readability-GuoB9S` and `build/p5/review-marker-queue-VV0CaS`.
+
+At `505755e`, the rebuilt Release executable matched the frozen `75c4f9c` binary byte for byte and all eight CTests passed. Independent C++ review compared all 3,855 active tokens of the writeback translation unit. See `build/p5/review-writeback-s7DnI6`.
+
+The routing review rechecked the retained ISPD19 test1 eight-thread worker traces. Each of the three trace builds made 719 writebacks, including 634 with boundary points. The writeback digest matched across all three. The exact counts, trace paths and comparison to the current Release binary are in `build/p5/review-dr-end-writeback-S3valD`.
