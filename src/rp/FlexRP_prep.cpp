@@ -48,8 +48,16 @@ void mergeForbiddenRanges(vector<pair<frCoord, frCoord>>& ranges, LowerEndpoint 
 
   ranges.clear();
   for (const auto& interval : merged) {
+    // A singleton has no forbidden length once the upper endpoint is removed.
+    // Check before adjusting either endpoint, including at the DBU limits.
+    if (interval.lower() == interval.upper()) {
+      continue;
+    }
     const auto first = interval.lower() + (lower == LowerEndpoint::excluded ? 1 : 0);
-    ranges.emplace_back(first, interval.upper() - 1);
+    const auto last = interval.upper() - 1;
+    if (first <= last) {
+      ranges.emplace_back(first, last);
+    }
   }
 }
 } // namespace
