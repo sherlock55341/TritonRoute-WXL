@@ -1134,7 +1134,7 @@ int io::Parser::getDefUnits(defrCallbackType_e type, double number, defiUserData
   return 0;
 }
 
-void io::Parser::readDef() {
+void io::Parser::readDef(const string& path) {
   FILE* f;
   int res;
   
@@ -1162,12 +1162,12 @@ void io::Parser::readDef() {
   // debug
   // exit(1);
 
-  if ((f = fopen(DEF_FILE.c_str(),"r")) == 0) {
+  if ((f = fopen(path.c_str(),"r")) == 0) {
     cout <<"Couldn't open def file" <<endl;
     exit(2);
   }
 
-  res = defrRead(f, DEF_FILE.c_str(), (defiUserData)this, 1);
+  res = defrRead(f, path.c_str(), (defiUserData)this, 1);
   if (res != 0) {
     cout <<"DEF parser returns an error!" <<endl;
     exit(2);
@@ -5272,7 +5272,7 @@ int io::Parser::getLefViaRules(lefrCallbackType_e type, lefiViaRule* viaRule, le
   return 0;
 }
 
-void io::Parser::readLef() {
+void io::Parser::readLef(const string& path) {
   FILE* f;
   int res;
 
@@ -5292,12 +5292,12 @@ void io::Parser::readLef() {
   lefrSetViaCbk(getLefVias);
   lefrSetViaRuleCbk(getLefViaRules);
 
-  if ((f = fopen(LEF_FILE.c_str(),"r")) == 0) {
+  if ((f = fopen(path.c_str(),"r")) == 0) {
     cout <<"Couldn't open lef file" <<endl;
     exit(2);
   }
 
-  res = lefrRead(f, LEF_FILE.c_str(), (lefiUserData)this);
+  res = lefrRead(f, path.c_str(), (lefiUserData)this);
   if (res != 0) {
     cout <<"LEF parser returns an error!" <<endl;
     exit(2);
@@ -5307,7 +5307,7 @@ void io::Parser::readLef() {
   lefrClear();
 }
 
-void io::Parser::readLefDef() {
+void io::Parser::readLefDef(const string& lefPath, const string& defPath) {
   bool enableOutput = false;
   // bool enableOutput = true;
 
@@ -5315,7 +5315,7 @@ void io::Parser::readLefDef() {
     cout <<endl <<"reading lef ..." <<endl;
   }
 
-  readLef();
+  readLef(lefPath);
 
   if (VERBOSE > 0) {
     cout <<endl;
@@ -5341,7 +5341,7 @@ void io::Parser::readLefDef() {
     cout <<endl <<"reading def ..." <<endl;
   }
 
-  readDef();
+  readDef(defPath);
 
 
 
@@ -5375,7 +5375,7 @@ void io::Parser::readLefDef() {
 
 }
 
-void io::Parser::readGuide() {
+void io::Parser::readGuide(const string& guidePath) {
 
   if (VERBOSE > 0) {
     cout <<endl <<"reading guide ..." <<endl;
@@ -5386,7 +5386,7 @@ void io::Parser::readGuide() {
   string netName = "";
   frNet* net = nullptr;
 
-  ifstream fin(GUIDE_FILE.c_str());
+  ifstream fin(guidePath);
   string line;
   frBox  box;
   frLayerNum layerNum;

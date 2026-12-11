@@ -50,10 +50,10 @@ namespace fr {
                                   tmpGuides(), tmpGRPins(), trackOffsetMap(), prefTrackPatterns(), numRefBlocks(0),
                                   numInsts(0), numTerms(0), numNets(0), numBlockages(0) {}
       // others
-      void readLefDef();
-      void readGuide();
+      void readLefDef(const std::string& lefPath, const std::string& defPath);
+      void readGuide(const std::string& guidePath);
       void postProcess();
-      void postProcessGuide();
+      void postProcessGuide(const std::string& outputPath);
       void initDefaultVias();
       void writeRefDef();
       void initRPin();
@@ -68,8 +68,8 @@ namespace fr {
       }
 
     protected:
-      void readLef();
-      void readDef();
+      void readLef(const std::string& path);
+      void readDef(const std::string& path);
 
       frDesign*       design;
       frTechObject*   tech;
@@ -189,7 +189,7 @@ namespace fr {
       void initRPin_rq();
 
       // write guide
-      void writeGuideFile();
+      void writeGuideFile(const std::string& outputPath);
 
       // misc
       void addFakeNets();

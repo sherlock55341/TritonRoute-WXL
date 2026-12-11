@@ -40,7 +40,7 @@
 using namespace std;
 using namespace fr;
 
-void FlexGR::main() {
+void FlexGR::main(const string& guidePath) {
   init();
   // resource analysis
   ra();
@@ -90,7 +90,7 @@ void FlexGR::main() {
 
   writeToGuide();
 
-  writeGuideFile();
+  writeGuideFile(guidePath);
 
   // end();
 }
@@ -2536,11 +2536,8 @@ void FlexGR::writeToGuide() {
   }
 }
 
-void FlexGR::writeGuideFile() {
-  if (OUTGUIDE_FILE == string("")) {
-    OUTGUIDE_FILE = string("./route.guide");
-  }
-  ofstream outputGuide(OUTGUIDE_FILE.c_str());
+void FlexGR::writeGuideFile(const string& guidePath) {
+  ofstream outputGuide(guidePath);
   if (outputGuide.is_open()) {
     for (auto &net: design->getTopBlock()->getNets()) {
       auto netName = net->getName();

@@ -854,7 +854,7 @@ void io::Parser::postProcess() {
   */
 }
 
-void io::Parser::postProcessGuide() {
+void io::Parser::postProcessGuide(const string& outputPath) {
   if (VERBOSE > 0) {
     cout <<endl <<"post process guides ..." <<endl;
   }
@@ -901,7 +901,7 @@ void io::Parser::postProcessGuide() {
   cout <<endl <<"init gr pin query ..." <<endl;
   design->getRegionQuery()->initGRPin(tmpGRPins);
 
-  if (OUTGUIDE_FILE == string("")) {
+  if (outputPath.empty()) {
     if (VERBOSE > 0) {
       cout <<"Waring: no output guide specified, skipped writing guide" <<endl;
     }
@@ -909,7 +909,7 @@ void io::Parser::postProcessGuide() {
     //if (VERBOSE > 0) {
     //  cout <<endl <<"start writing output guide" <<endl;
     //}
-    writeGuideFile();
+    writeGuideFile(outputPath);
   }
 }
 
@@ -1282,14 +1282,14 @@ void io::Parser::buildCMap() {
 
 }
 
-void io::Parser::writeGuideFile() {
+void io::Parser::writeGuideFile(const string& outputPath) {
   //auto &gp = design->getTopBlock()->getGCellPatterns();
   //auto &xgp = gp[0];
   //auto &ygp = gp[1];
   // use frCoord to prevent negative problems
   //frCoord GCELLGRIDX   = xgp.getSpacing();
   //frCoord GCELLGRIDY   = ygp.getSpacing();
-  ofstream outputGuide(OUTGUIDE_FILE.c_str());
+  ofstream outputGuide(outputPath);
   if (outputGuide.is_open()) {
     for (auto &net: design->topBlock->getNets()) {
       auto netName = net->getName();

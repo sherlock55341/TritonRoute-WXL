@@ -29,31 +29,30 @@
 #include <iostream>
 #include "global.h"
 #include "FlexRoute.h"
+#include "RouterConfig.h"
 #include "io/io.h"
 #include "pa/FlexPA.h"
 #include "ta/FlexTA.h"
 #include "dr/FlexDR.h"
-//#include "io/frPinPrep.h"
-#include "gc/FlexGC.h"
 #include "gr/FlexGR.h"
 #include "rp/FlexRP.h"
 
 using namespace std;
 using namespace fr;
 
-void FlexRoute::init() {
+void FlexRoute::init(const RouterConfig& config) {
   io::Parser parser(getDesign());
-  parser.readLefDef();
-  if (GUIDE_FILE != string("")) {
-    parser.readGuide();
+  parser.readLefDef(config.lefFile, config.defFile);
+  if (!config.guideFile.empty()) {
+    parser.readGuide(config.guideFile);
   } else {
     ENABLE_VIA_GEN = false;
   }
   parser.postProcess();
   FlexPA pa(getDesign());
   pa.main();
-  if (GUIDE_FILE != string("")) {
-    parser.postProcessGuide();
+  if (!config.guideFile.empty()) {
+    parser.postProcessGuide(config.guideOutputFile);
   }
   // GR-related
   parser.initRPin();
@@ -64,9 +63,17 @@ void FlexRoute::prep() {
   rp.main();
 }
 
-void FlexRoute::gr() {
+void FlexRoute::generateGuide(const RouterConfig& config) {
+  const string guidePath = config.guideOutputFile.empty() ? "./route.guide" : config.guideOutputFile;
   FlexGR gr(getDesign());
-  gr.main();
+  gr.main(guidePath);
+
+  io::Parser parser(getDesign());
+  ENABLE_VIA_GEN = true;
+  parser.readGuide(guidePath);
+  parser.initDefaultVias();
+  parser.writeRefDef();
+  parser.postProcessGuide(guidePath);
 }
 
 void FlexRoute::ta() {
@@ -89,49 +96,14 @@ void FlexRoute::endFR() {
   }
 }
 
-int FlexRoute::main() {
-  init();
-  if (GUIDE_FILE == string("")) {
-    gr();
-    io::Parser parser(getDesign());
-    GUIDE_FILE = OUTGUIDE_FILE;
-    ENABLE_VIA_GEN = true;
-    parser.readGuide();
-    parser.initDefaultVias();
-    parser.writeRefDef();
-    parser.postProcessGuide();
+int FlexRoute::main(const RouterConfig& config) {
+  init(config);
+  if (config.guideFile.empty()) {
+    generateGuide(config);
   }
   prep();
   ta();
   dr();
   endFR();
-
-
-  /*
-  // rtree test
-  vector<rtree_frConnFig_value_t> result1;
-  design->getTopBlock()->queryRtree4Routes(frBox(585000, 1098000, 590000, 1101000), 6, result1);
-  cout <<endl <<"query1:" <<endl;
-  for (auto &it: result1) {
-    if (it.second->typeId() == frcPathSeg) {
-      frPoint pt1, pt2;
-      dynamic_pointer_cast<frPathSeg>(it.second)->getPoints(pt1, pt2);
-      cout <<"found pathseg " <<pt1.x() <<" " <<pt1.y() <<" " << pt2.x() <<" " <<pt2.y() 
-           <<" " <<dynamic_pointer_cast<frPathSeg>(it.second)->getNet()->getName() <<endl;
-    } else if (it.second->typeId() == frcGuide) {
-      frPoint pt1, pt2;
-      dynamic_pointer_cast<frGuide>(it.second)->getPoints(pt1, pt2);
-      cout <<"found guide   " <<pt1.x() <<" " <<pt1.y() <<" " << pt2.x() <<" " <<pt2.y()
-           <<" " <<dynamic_pointer_cast<frGuide>(it.second)->getNet()->getName();
-      if (dynamic_pointer_cast<frGuide>(it.second)->getBeginLayerNum() !=
-          dynamic_pointer_cast<frGuide>(it.second)->getEndLayerNum()) {
-        cout <<" via guide";
-      }
-      cout <<endl;
-    }
-  }
-  exit(0);
-  */
   return 0;
 }
-

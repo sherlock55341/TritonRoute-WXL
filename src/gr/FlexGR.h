@@ -64,7 +64,7 @@ namespace fr {
     }
 
     // others
-    void main();
+    void main(const std::string& guidePath);
 
   protected:
     frDesign *design;
@@ -177,7 +177,7 @@ namespace fr {
                                            std::vector<frNode*> &steinerNodes);
     // utility
     void writeToGuide();
-    void writeGuideFile();
+    void writeGuideFile(const std::string& guidePath);
     void getBatchInfo(int &batchStepX, int &batchStepY);
   };
 

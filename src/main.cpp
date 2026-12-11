@@ -38,13 +38,10 @@ namespace {
 
 // Copy startup settings once while routing stages still read the legacy globals.
 void configureRouter(const fr::RouterConfig& config) {
-  LEF_FILE = config.lefFile;
   DEF_FILE = config.defFile;
   REF_OUT_FILE = config.defFile;
-  GUIDE_FILE = config.guideFile;
   OUT_FILE = config.outputFile;
   OUTTA_FILE = config.taOutputFile;
-  OUTGUIDE_FILE = config.guideOutputFile;
   OUT_MAZE_FILE = config.mazeOutputFile;
   DRC_RPT_FILE = config.drcReportFile;
   CMAP_FILE = config.cmapFile;
@@ -70,15 +67,17 @@ void configureRouter(const fr::RouterConfig& config) {
 int main(int argc, char** argv) {
   using Clock = std::chrono::high_resolution_clock;
   const auto start = Clock::now();
+  fr::RouterConfig config;
   try {
-    configureRouter(fr::readRouterConfig(argc, argv));
+    config = fr::readRouterConfig(argc, argv);
   } catch (const std::invalid_argument& error) {
     std::cout << error.what() << std::endl;
     return 2;
   }
 
+  configureRouter(config);
   fr::FlexRoute router;
-  const int status = router.main();
+  const int status = router.main(config);
   if (VERBOSE > 0) {
     const std::chrono::duration<double> elapsed = Clock::now() - start;
     std::cout << "\nRuntime taken (hrt): " << elapsed.count() << std::endl;

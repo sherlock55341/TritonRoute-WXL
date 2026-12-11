@@ -34,20 +34,21 @@
 #include "frDesign.h"
 
 namespace fr {
+  struct RouterConfig;
+
   class FlexRoute {
   public:
     FlexRoute(): design(std::make_unique<frDesign>()) {}
     frDesign* getDesign() const {
       return design.get();
     }
-    int main();
+    int main(const RouterConfig& config);
   protected:
     std::unique_ptr<frDesign> design;
   
-    void init();
-    //void pinPrep();
+    void init(const RouterConfig& config);
     void prep();
-    void gr();
+    void generateGuide(const RouterConfig& config);
     void ta();
     void dr();
     void endFR();
