@@ -462,72 +462,59 @@ frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid& grid, const frDir
   }
 }
 
+// Traceback adds each traversed cell to the connected component. The route path
+// records direction changes and the final endpoint.
 void FlexGridGraph::traceBackPath(const FlexWavefrontGrid &currGrid, vector<FlexMazeIdx> &path, vector<FlexMazeIdx> &root,
                                   FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  if (enableOutput) {
+  bool logTrace = false;
+  if (logTrace) {
     cout << "    start traceBackPath...\n";
   }
   frDirEnum prevDir = frDirEnum::UNKNOWN, currDir = frDirEnum::UNKNOWN;
   int currX = currGrid.x(), currY = currGrid.y(), currZ = currGrid.z();
-  // pop content in buffer
+  // Start at the destination. The wavefront stores the most recent directions.
   auto backTraceBuffer = currGrid.getBackTraceBuffer();
   for (int i = 0; i < WAVEFRONTBUFFERSIZE; ++i) {
-    // current grid is src
     if (isSrc(currX, currY, currZ)) {
       break;
     }
-    // get last direction
     currDir = getLastDir(backTraceBuffer);
     backTraceBuffer >>= DIRBITSIZE;
     if (currDir == frDirEnum::UNKNOWN) {
       cout << "Warning: unexpected direction in tracBackPath\n";
       break;
     }
-    // add to root // when path makes a planar turn, dropping via on the turn is dangerous. Avoid it.
-    // if (prevDir != frDirEnum::UNKNOWN && 
-    //     currDir != prevDir && 
-    //     (currDir != frDirEnum::U && currDir != frDirEnum::D && prevDir != frDirEnum::U && prevDir != frDirEnum::U)) {
-      root.push_back(FlexMazeIdx(currX, currY, currZ));
-    // }
-    // push point to path
+    root.push_back(FlexMazeIdx(currX, currY, currZ));
     if (currDir != prevDir) {
       path.push_back(FlexMazeIdx(currX, currY, currZ));
-      if (enableOutput) {
+      if (logTrace) {
         cout <<" -- (" <<currX <<", " <<currY <<", " <<currZ <<")";
       }
     }
     getPrevGrid(currX, currY, currZ, currDir);
     prevDir = currDir;
   }
-  // trace back according to grid prev dir
+  // Continue from the current cell using its grid predecessors.
   while (isSrc(currX, currY, currZ) == false) {
-    // get last direction
     currDir = getPrevAstarNodeDir(currX, currY, currZ);
-    // add to root
-    // if (prevDir != frDirEnum::UNKNOWN && 
-    //     currDir != prevDir && 
-    //     (currDir != frDirEnum::U && currDir != frDirEnum::D && prevDir != frDirEnum::U && prevDir != frDirEnum::U)) {
-      root.push_back(FlexMazeIdx(currX, currY, currZ));
-    // }
+    root.push_back(FlexMazeIdx(currX, currY, currZ));
     if (currDir == frDirEnum::UNKNOWN) {
       cout << "Warning: unexpected direction in tracBackPath\n";
       break;
     }
     if (currDir != prevDir) {
       path.push_back(FlexMazeIdx(currX, currY, currZ));
-      if (enableOutput) {
+      if (logTrace) {
         cout <<" -- (" <<currX <<", " <<currY <<", " <<currZ <<")";
       }
     }
     getPrevGrid(currX, currY, currZ, currDir);
     prevDir = currDir;
   }
-  // add final path to src, only add when path exists; no path exists (src = dst)
+  // Append the last point to the accumulated path, then update its bounds.
   if (!path.empty()) {
     path.push_back(FlexMazeIdx(currX, currY, currZ));
-    if (enableOutput) {
+    if (logTrace) {
       cout <<" -- (" <<currX <<", " <<currY <<", " <<currZ <<")";
     }
   }
@@ -539,10 +526,9 @@ void FlexGridGraph::traceBackPath(const FlexWavefrontGrid &currGrid, vector<Flex
                    max(ccMazeIdx2.y(), mi.y()),
                    max(ccMazeIdx2.z(), mi.z()));
   }
-  if (enableOutput) {
+  if (logTrace) {
     cout <<endl;
   }
-
 }
 
 bool FlexGridGraph::search(vector<FlexMazeIdx> &connComps, drPin* nextPin, vector<FlexMazeIdx> &path,
