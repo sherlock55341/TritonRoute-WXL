@@ -766,7 +766,7 @@ namespace fr {
     // maze related
     frCost getEstCost(const FlexMazeIdx &src, const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2, const frDirEnum &dir);
     frCost getNextPathCost(const FlexGRWavefrontGrid &currGrid, const frDirEnum &dir);
-    frDirEnum getLastDir(const std::bitset<WAVEFRONTBITSIZE> &buffer);
+    frDirEnum getLastDir(const std::bitset<GRWAVEFRONTBITSIZE> &buffer);
     void traceBackPath(const FlexGRWavefrontGrid &currGrid, std::vector<FlexMazeIdx> &path, 
                        std::vector<FlexMazeIdx> &root, FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2);
     void expandWavefront(FlexGRWavefrontGrid &currGrid, const FlexMazeIdx &dstMazeIdx1, 

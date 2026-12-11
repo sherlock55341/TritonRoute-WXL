@@ -48,7 +48,7 @@ namespace fr {
                       dist(distIn), backTraceBuffer() {}
     FlexGRWavefrontGrid(int xIn, int yIn, int zIn, 
                       frCoord distIn, frCost pathCostIn, frCost costIn,
-                      std::bitset<WAVEFRONTBITSIZE> backTraceBufferIn): 
+                      std::bitset<GRWAVEFRONTBITSIZE> backTraceBufferIn):
                       xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), 
                       dist(distIn), backTraceBuffer(backTraceBufferIn) {}
     bool operator<(const FlexGRWavefrontGrid &b) const {
@@ -83,7 +83,7 @@ namespace fr {
     frCost getCost() const {
       return cost;
     }
-    std::bitset<WAVEFRONTBITSIZE> getBackTraceBuffer() const {
+    std::bitset<GRWAVEFRONTBITSIZE> getBackTraceBuffer() const {
       return backTraceBuffer;
     }
 
@@ -94,14 +94,14 @@ namespace fr {
     }
     
     bool isBufferFull() const {
-      std::bitset<WAVEFRONTBITSIZE> mask = WAVEFRONTBUFFERHIGHMASK;
+      std::bitset<GRWAVEFRONTBITSIZE> mask = GRWAVEFRONTBUFFERHIGHMASK;
       return (mask & backTraceBuffer).any();
     }
 
     frDirEnum shiftAddBuffer(const frDirEnum &dir) {
-      auto retBS = static_cast<frDirEnum>((backTraceBuffer >> (WAVEFRONTBITSIZE - DIRBITSIZE)).to_ulong());
+      auto retBS = static_cast<frDirEnum>((backTraceBuffer >> (GRWAVEFRONTBITSIZE - DIRBITSIZE)).to_ulong());
       backTraceBuffer <<= DIRBITSIZE;
-      std::bitset<WAVEFRONTBITSIZE> newBS = (unsigned)dir;
+      std::bitset<GRWAVEFRONTBITSIZE> newBS = (unsigned)dir;
       backTraceBuffer |= newBS;
       return retBS;
     }
