@@ -79,7 +79,7 @@ def main():
     parser.add_argument('--include-reruns', action='store_true',
                         help='emit a separate row for each matching run directory in argument order')
     args = parser.parse_args()
-    if len({root.resolve() for root in args.runs}) != len(args.runs):
+    if args.include_reruns and len({root.resolve() for root in args.runs}) != len(args.runs):
         parser.error('each run root must be supplied once')
     cases = json.loads(DEFAULT_MANIFEST.read_text())['cases'].values()
     records = list(rows(args.runs, cases, hash_file(args.binary), include_reruns=args.include_reruns))
