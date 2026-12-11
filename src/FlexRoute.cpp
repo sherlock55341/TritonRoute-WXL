@@ -50,12 +50,6 @@ void configureRouter(const fr::RouterConfig& config) {
   DBPROCESSNODE = config.processNode;
   const auto& settings = config.settings;
   VERBOSE = settings.verbose;
-  ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM = settings.prefWireBottomLayer;
-  ONGRIDONLY_WIRE_PREF_TOPLAYERNUM = settings.prefWireTopLayer;
-  ONGRIDONLY_WIRE_NONPREF_BOTTOMLAYERNUM = settings.nonPrefWireBottomLayer;
-  ONGRIDONLY_WIRE_NONPREF_TOPLAYERNUM = settings.nonPrefWireTopLayer;
-  ONGRIDONLY_VIA_BOTTOMLAYERNUM = settings.viaBottomLayer;
-  ONGRIDONLY_VIA_TOPLAYERNUM = settings.viaTopLayer;
   VIAINPIN_BOTTOMLAYERNUM = settings.viaInPinBottomLayer;
   VIAINPIN_TOPLAYERNUM = settings.viaInPinTopLayer;
 }

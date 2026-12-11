@@ -70,12 +70,6 @@ int        MINNUMACCESSPOINT_STDCELLPIN        = 3;
 // int        MINNUMACCESSPOINT_STDCELLPIN        = 5;
 int        ACCESS_PATTERN_END_ITERATION_NUM    = 5;
 
-frLayerNum ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM    = defaults.prefWireBottomLayer;
-frLayerNum ONGRIDONLY_WIRE_PREF_TOPLAYERNUM       = defaults.prefWireTopLayer;
-frLayerNum ONGRIDONLY_WIRE_NONPREF_BOTTOMLAYERNUM = defaults.nonPrefWireBottomLayer;
-frLayerNum ONGRIDONLY_WIRE_NONPREF_TOPLAYERNUM    = defaults.nonPrefWireTopLayer;
-frLayerNum ONGRIDONLY_VIA_BOTTOMLAYERNUM          = defaults.viaBottomLayer;
-frLayerNum ONGRIDONLY_VIA_TOPLAYERNUM             = defaults.viaTopLayer;
 
 frLayerNum VIA_ACCESS_LAYERNUM = 2;
 
