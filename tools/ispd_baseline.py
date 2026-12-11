@@ -54,10 +54,10 @@ def observation(directory, case, mode, threads, binary_hash):
     return row
 
 
-def rows(roots, cases, binary_hash, *, include_reruns=False):
+def rows(roots, cases, binary_hash, *, include_reruns=False, unguided_cases=()):
     for case in cases:
         modes = ['guided']
-        if case['id'].endswith(('_sample', '_test1')):
+        if case['id'].endswith(('_sample', '_test1')) or case['id'] in unguided_cases:
             modes.append('unguided')
         for mode in modes:
             for threads in (1, 8):
@@ -78,11 +78,18 @@ def main():
     parser.add_argument('--binary', type=Path, required=True)
     parser.add_argument('--include-reruns', action='store_true',
                         help='emit a separate row for each matching run directory in argument order')
+    parser.add_argument('--unguided-case', action='append', default=[], metavar='CASE',
+                        help='include both unguided thread counts for an additional manifest case')
     args = parser.parse_args()
     if args.include_reruns and len({root.resolve() for root in args.runs}) != len(args.runs):
         parser.error('each run root must be supplied once')
-    cases = json.loads(DEFAULT_MANIFEST.read_text())['cases'].values()
-    records = list(rows(args.runs, cases, hash_file(args.binary), include_reruns=args.include_reruns))
+    cases = json.loads(DEFAULT_MANIFEST.read_text())['cases']
+    extra_cases = set(args.unguided_case)
+    unknown = extra_cases.difference(cases)
+    if unknown:
+        parser.error('unknown unguided case: ' + ', '.join(sorted(unknown)))
+    records = list(rows(args.runs, cases.values(), hash_file(args.binary),
+                        include_reruns=args.include_reruns, unguided_cases=extra_cases))
     writer = csv.DictWriter(sys.stdout, fieldnames=list(records[0]), lineterminator='\n')
     writer.writeheader()
     writer.writerows(records)
