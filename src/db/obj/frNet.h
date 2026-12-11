@@ -29,6 +29,8 @@
 #ifndef _FR_NET_H_
 #define _FR_NET_H_
 
+#include <atomic>
+
 //#include <boost/graph/adjacency_list.hpp>
 #include "frBaseTypes.h"
 #include "db/obj/frBlockObject.h"
@@ -125,8 +127,8 @@ namespace fr {
     const std::vector<std::unique_ptr<frGuide> >& getGuides() const {
       return guides;
     }
-    const bool isModified() const {
-      return modified;
+    bool isModified() const {
+      return modified.load(std::memory_order_relaxed);
     }
     const bool isFake() const {
       return isFakeNet;
@@ -229,8 +231,8 @@ namespace fr {
     void removeNode(frNode* in) {
       nodes.erase(in->getIter());
     }
-    void setModified(bool in) {
-      modified = in;
+    void setModified(bool value) {
+      modified.store(value, std::memory_order_relaxed);
     }
     void setIsFake(bool in) {
       isFakeNet = in;
@@ -266,7 +268,8 @@ namespace fr {
     //std::list<std::unique_ptr<frGuide> >    guides;
     std::vector<std::unique_ptr<frGuide> >    guides;
     frNetEnum                                 type;
-    bool                                      modified;
+    // Workers can mark the same net. Connectivity consumes the flag after the worker join.
+    std::atomic<bool>                         modified;
     bool                                      isFakeNet; // indicate floating PG nets
   };
 }
