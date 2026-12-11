@@ -2407,7 +2407,7 @@ int cls(defrCallbackType_e c, void* cl, defiUserData ud) {
                     fprintf(fout, "  + OFFSET %d %d %d %d\n", xbo, ybo, xto, yto);
                  }
                  if (via->hasCutPattern())
-                    fprintf(fout, "  + PATTERN '%s'\n", via->cutPattern());
+                    fprintf(fout, "  + PATTERN %s\n", via->cutPattern());
              }
              fprintf(fout, " ;\n");
              --numObjs;
