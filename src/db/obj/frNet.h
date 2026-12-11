@@ -53,7 +53,7 @@ namespace fr {
     frNet(const frString &in): frBlockObject(), name(in), instTerms(), terms(), shapes(), vias(), 
                                pwires(), grShapes(), grVias(), nodes(), root(nullptr), rootGCellNode(nullptr), 
                                firstNonRPinNode(nullptr), rpins(), guides(), type(frNetEnum::frcNormalNet), 
-                               modified(false), isFakeNet(false) {}
+                               isFakeNet(false) {}
     // getters
     const frString& getName() const {
       return name;
@@ -128,7 +128,7 @@ namespace fr {
       return guides;
     }
     bool isModified() const {
-      return modified.load(std::memory_order_relaxed);
+      return modified.value.load(std::memory_order_relaxed);
     }
     const bool isFake() const {
       return isFakeNet;
@@ -232,7 +232,7 @@ namespace fr {
       nodes.erase(in->getIter());
     }
     void setModified(bool value) {
-      modified.store(value, std::memory_order_relaxed);
+      modified.value.store(value, std::memory_order_relaxed);
     }
     void setIsFake(bool in) {
       isFakeNet = in;
@@ -269,7 +269,17 @@ namespace fr {
     std::vector<std::unique_ptr<frGuide> >    guides;
     frNetEnum                                 type;
     // Workers can mark the same net. Connectivity consumes the flag after the worker join.
-    std::atomic<bool>                         modified;
+    struct ModificationFlag {
+      std::atomic<bool> value{false};
+      ModificationFlag() = default;
+      // An unregistered net can still be moved before clients borrow its address.
+      ModificationFlag(ModificationFlag&& other) noexcept
+          : value(other.value.load(std::memory_order_relaxed)) {}
+      ModificationFlag& operator=(ModificationFlag&& other) noexcept {
+        value.store(other.value.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        return *this;
+      }
+    } modified;
     bool                                      isFakeNet; // indicate floating PG nets
   };
 }
