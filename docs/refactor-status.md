@@ -1,5 +1,11 @@
 # Router refactor qualification
 
+## Runnable handoff
+
+The delivered code is on `refactor` at `9ae5f14`. The CLI and parameter-file entries share configuration parsing, the geometry index has explicit ownership and update rules, and the TA panel driver and DR repair queue show their execution order. The release executable is `build/TritonRoute`. Rebuild with `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON` and `cmake --build build -j`.
+
+All 14 CTests passed. Fresh single-thread CLI runs of `ispd18_sample2` with a guide and `ispd19_sample` without a guide reproduced their qualified DEFs byte for byte. The generated ISPD19 guide matched as well. The Release binary matched the prior scored and timed mainline binary by SHA-256. See `/data/cyzhao/tritonroute-wxl/mainline-handoff-20261211-152404` for commands, output files and checks. The small-case results below apply to this binary. The full release matrix remains unverified. Experimental branches and their existing reports are retained separately, and the project experiment services were stopped at handoff.
+
 ## Implementation
 
 | Area | Reversible changes and production callers |
