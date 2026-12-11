@@ -1253,42 +1253,40 @@ void io::Parser::writeGuideFile(const string& outputPath) {
   //frCoord GCELLGRIDX   = xgp.getSpacing();
   //frCoord GCELLGRIDY   = ygp.getSpacing();
   ofstream outputGuide(outputPath);
-  if (outputGuide.is_open()) {
-    for (auto &net: design->topBlock->getNets()) {
-      auto netName = net->getName();
-      outputGuide << netName << endl;
-      outputGuide << "(\n"; 
-      for (auto &guide: net->getGuides()) {
-        frPoint bp, ep;
-        guide->getPoints(bp, ep);
-        frPoint bpIdx, epIdx;
-        design->getTopBlock()->getGCellIdx(bp, bpIdx);
-        design->getTopBlock()->getGCellIdx(ep, epIdx);
-        frBox bbox, ebox;
-        design->getTopBlock()->getGCellBox(bpIdx, bbox);
-        design->getTopBlock()->getGCellBox(epIdx, ebox);
-        frLayerNum bNum = guide->getBeginLayerNum();
-        frLayerNum eNum = guide->getEndLayerNum();
-        // append unit guide in case of stacked via
-        if (bNum != eNum) {
-          auto startLayerName = tech->getLayer(bNum)->getName();
-          //outputGuide << bp.x() - GCELLGRIDX / 2 << " " << bp.y() - GCELLGRIDY / 2 << " "
-          //            << bp.x() + GCELLGRIDX / 2 << " " << bp.y() + GCELLGRIDY / 2 << " "
-          //            << startLayerName <<".5" << endl;
-          outputGuide << bbox.left()  << " " << bbox.bottom() << " "
-                      << bbox.right() << " " << bbox.top()    << " "
-                      << startLayerName <<".5" << endl;
-        } else {
-          auto layerName = tech->getLayer(bNum)->getName();
-          //outputGuide << bp.x() - GCELLGRIDX / 2 << " " << bp.y() - GCELLGRIDY / 2 << " "
-          //            << ep.x() + GCELLGRIDX / 2 << " " << ep.y() + GCELLGRIDY / 2 << " "
-          //            << layerName << endl;
-          outputGuide << bbox.left()  << " " << bbox.bottom() << " "
-                      << ebox.right() << " " << ebox.top()    << " "
-                      << layerName << endl;
-        }
+  if (!outputGuide) {
+    throw std::runtime_error("Cannot write guide " + outputPath);
+  }
+  for (auto &net: design->topBlock->getNets()) {
+    auto netName = net->getName();
+    outputGuide << netName << endl;
+    outputGuide << "(\n";
+    for (auto &guide: net->getGuides()) {
+      frPoint bp, ep;
+      guide->getPoints(bp, ep);
+      frPoint bpIdx, epIdx;
+      design->getTopBlock()->getGCellIdx(bp, bpIdx);
+      design->getTopBlock()->getGCellIdx(ep, epIdx);
+      frBox bbox, ebox;
+      design->getTopBlock()->getGCellBox(bpIdx, bbox);
+      design->getTopBlock()->getGCellBox(epIdx, ebox);
+      frLayerNum bNum = guide->getBeginLayerNum();
+      frLayerNum eNum = guide->getEndLayerNum();
+      if (bNum != eNum) {
+        auto startLayerName = tech->getLayer(bNum)->getName();
+        outputGuide << bbox.left()  << " " << bbox.bottom() << " "
+                    << bbox.right() << " " << bbox.top()    << " "
+                    << startLayerName <<".5" << endl;
+      } else {
+        auto layerName = tech->getLayer(bNum)->getName();
+        outputGuide << bbox.left()  << " " << bbox.bottom() << " "
+                    << ebox.right() << " " << ebox.top()    << " "
+                    << layerName << endl;
       }
-      outputGuide << ")\n";
     }
+    outputGuide << ")\n";
+  }
+  outputGuide.close();
+  if (!outputGuide) {
+    throw std::runtime_error("Failed to write complete guide " + outputPath);
   }
 }

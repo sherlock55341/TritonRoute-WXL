@@ -2538,49 +2538,43 @@ void FlexGR::writeToGuide() {
 
 void FlexGR::writeGuideFile(const string& guidePath) {
   ofstream outputGuide(guidePath);
-  if (outputGuide.is_open()) {
-    for (auto &net: design->getTopBlock()->getNets()) {
-      auto netName = net->getName();
-      outputGuide << netName << endl;
-      outputGuide << "(\n"; 
-      for (auto &guide: net->getGuides()) {
-        frPoint bp, ep;
-        guide->getPoints(bp, ep);
-        frPoint bpIdx, epIdx;
-        design->getTopBlock()->getGCellIdx(bp, bpIdx);
-        design->getTopBlock()->getGCellIdx(ep, epIdx);
-        frBox bbox, ebox;
-        design->getTopBlock()->getGCellBox(bpIdx, bbox);
-        design->getTopBlock()->getGCellBox(epIdx, ebox);
-        frLayerNum bNum = guide->getBeginLayerNum();
-        frLayerNum eNum = guide->getEndLayerNum();
-        // append unit guide in case of stacked via
-        if (bNum != eNum) {
-          // auto startLayerName = design->getTech()->getLayer(bNum)->getName();
-          //outputGuide << bp.x() - GCELLGRIDX / 2 << " " << bp.y() - GCELLGRIDY / 2 << " "
-          //            << bp.x() + GCELLGRIDX / 2 << " " << bp.y() + GCELLGRIDY / 2 << " "
-          //            << startLayerName <<".5" << endl;
-          // outputGuide << bbox.left()  << " " << bbox.bottom() << " "
-                      // << bbox.right() << " " << bbox.top()    << " "
-                      // << startLayerName <<".5" << endl;
-          for (auto lNum = min(bNum, eNum); lNum <= max(bNum, eNum); lNum += 2) {
-            auto layerName = design->getTech()->getLayer(lNum)->getName();
-            outputGuide << bbox.left()  << " " << bbox.bottom() << " "
-                        << bbox.right() << " " << bbox.top()    << " "
-                        << layerName << endl;
-          }
-        } else {
-          auto layerName = design->getTech()->getLayer(bNum)->getName();
-          //outputGuide << bp.x() - GCELLGRIDX / 2 << " " << bp.y() - GCELLGRIDY / 2 << " "
-          //            << ep.x() + GCELLGRIDX / 2 << " " << ep.y() + GCELLGRIDY / 2 << " "
-          //            << layerName << endl;
+  if (!outputGuide) {
+    throw std::runtime_error("Cannot write guide " + guidePath);
+  }
+  for (auto &net: design->getTopBlock()->getNets()) {
+    auto netName = net->getName();
+    outputGuide << netName << endl;
+    outputGuide << "(\n";
+    for (auto &guide: net->getGuides()) {
+      frPoint bp, ep;
+      guide->getPoints(bp, ep);
+      frPoint bpIdx, epIdx;
+      design->getTopBlock()->getGCellIdx(bp, bpIdx);
+      design->getTopBlock()->getGCellIdx(ep, epIdx);
+      frBox bbox, ebox;
+      design->getTopBlock()->getGCellBox(bpIdx, bbox);
+      design->getTopBlock()->getGCellBox(epIdx, ebox);
+      frLayerNum bNum = guide->getBeginLayerNum();
+      frLayerNum eNum = guide->getEndLayerNum();
+      if (bNum != eNum) {
+        for (auto lNum = min(bNum, eNum); lNum <= max(bNum, eNum); lNum += 2) {
+          auto layerName = design->getTech()->getLayer(lNum)->getName();
           outputGuide << bbox.left()  << " " << bbox.bottom() << " "
-                      << ebox.right() << " " << ebox.top()    << " "
+                      << bbox.right() << " " << bbox.top()    << " "
                       << layerName << endl;
         }
+      } else {
+        auto layerName = design->getTech()->getLayer(bNum)->getName();
+        outputGuide << bbox.left()  << " " << bbox.bottom() << " "
+                    << ebox.right() << " " << ebox.top()    << " "
+                    << layerName << endl;
       }
-      outputGuide << ")\n";
     }
+    outputGuide << ")\n";
+  }
+  outputGuide.close();
+  if (!outputGuide) {
+    throw std::runtime_error("Failed to write complete guide " + guidePath);
   }
 }
 
