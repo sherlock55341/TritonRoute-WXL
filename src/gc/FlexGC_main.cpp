@@ -32,68 +32,27 @@
 using namespace std;
 using namespace fr;
 
-bool FlexGCWorker::isCornerOverlap(gcCorner* corner, const box_t &box) {
-  frCoord cornerX = corner->getNextEdge()->low().x();
-  frCoord cornerY = corner->getNextEdge()->low().y();
+namespace {
+bool matchesRectangleCorner(gcCorner* corner, frCoord left, frCoord bottom,
+                            frCoord right, frCoord top) {
+  const auto point = corner->getNextEdge()->low();
   switch (corner->getDir()) {
-    case frCornerDirEnum::NE:
-      if (cornerX == box.max_corner().get<0>() && cornerY == box.max_corner().get<1>()) {
-        return true;
-      }
-      break;
-    case frCornerDirEnum::SE:
-      if (cornerX == box.max_corner().get<0>() && cornerY == box.min_corner().get<1>()) {
-        return true;
-      }
-      break;
-    case frCornerDirEnum::SW:
-      if (cornerX == box.min_corner().get<0>() && cornerY == box.min_corner().get<1>()) {
-        return true;
-      }
-      break;
-    case frCornerDirEnum::NW:
-      if (cornerX == box.min_corner().get<0>() && cornerY == box.max_corner().get<1>()) {
-        return true;
-      }
-      break;
-    default:
-      ;
+    case frCornerDirEnum::NE: return point.x() == right && point.y() == top;
+    case frCornerDirEnum::SE: return point.x() == right && point.y() == bottom;
+    case frCornerDirEnum::SW: return point.x() == left && point.y() == bottom;
+    case frCornerDirEnum::NW: return point.x() == left && point.y() == top;
+    default: return false;
   }
-  return false;
+}
+} // namespace
+
+bool FlexGCWorker::isCornerOverlap(gcCorner* corner, const box_t& box) {
+  return matchesRectangleCorner(corner, box.min_corner().get<0>(), box.min_corner().get<1>(),
+                                box.max_corner().get<0>(), box.max_corner().get<1>());
 }
 
-bool FlexGCWorker::isCornerOverlap(gcCorner* corner, const gtl::rectangle_data<frCoord> &rect) {
-  frCoord cornerX = corner->getNextEdge()->low().x();
-  frCoord cornerY = corner->getNextEdge()->low().y();
-  switch (corner->getDir()) {
-    case frCornerDirEnum::NE:
-      // if (cornerX == box.max_corner().get<0>() && cornerY == box.max_corner().get<1>()) {
-      if (cornerX == gtl::xh(rect) && cornerY == gtl::yh(rect)) {
-        return true;
-      }
-      break;
-    case frCornerDirEnum::SE:
-      // if (cornerX == box.max_corner().get<0>() && cornerY == box.min_corner().get<1>()) {
-      if (cornerX == gtl::xh(rect) && cornerY == gtl::yl(rect)) {
-        return true;
-      }
-      break;
-    case frCornerDirEnum::SW:
-      // if (cornerX == box.min_corner().get<0>() && cornerY == box.min_corner().get<1>()) {
-      if (cornerX == gtl::xl(rect) && cornerY == gtl::yl(rect)) {
-        return true;
-      }
-      break;
-    case frCornerDirEnum::NW:
-      // if (cornerX == box.min_corner().get<0>() && cornerY == box.max_corner().get<1>()) {
-      if (cornerX == gtl::xl(rect) && cornerY == gtl::yh(rect)) {
-        return true;
-      }
-      break;
-    default:
-      ;
-  }
-  return false;
+bool FlexGCWorker::isCornerOverlap(gcCorner* corner, const gtl::rectangle_data<frCoord>& rect) {
+  return matchesRectangleCorner(corner, gtl::xl(rect), gtl::yl(rect), gtl::xh(rect), gtl::yh(rect));
 }
 
 void FlexGCWorker::myBloat(const gtl::rectangle_data<frCoord> &rect, frCoord val, box_t &box) {
