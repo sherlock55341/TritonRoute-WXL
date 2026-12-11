@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from ispd_inputs import DEFAULT_MANIFEST, REPO_ROOT, hash_file
+from ispd_inputs import DEFAULT_MANIFEST, REPO_ROOT, hash_file, verify_routed_files
 from ispd_score import FAILURE_FILE, load_failed_score, load_score
 
 
@@ -34,16 +34,9 @@ def observation(directory, case, mode, threads, binary_hash):
     if run['status'] == 'failed':
         row.update(routing='failed', error=run['error'])
         return row
-    if run['status'] != 'routed' or run['output_sha256'] != hash_file(directory / 'routed.def'):
-        raise ValueError(f'{directory}: invalid routed artifact')
-    for role, expected_hash in expected.items():
-        if hash_file(directory / f'input.{role}') != expected_hash:
-            raise ValueError(f'{directory}: changed input {role}')
-    for name, expected_hash in tables.items():
-        if hash_file(directory / name) != expected_hash:
-            raise ValueError(f'{directory}: changed FLUTE table {name}')
-    if mode == 'unguided' and hash_file(directory / 'route.guide') != run.get('generated_guide_sha256'):
-        raise ValueError(f'{directory}: invalid generated guide')
+    if run['status'] != 'routed':
+        raise ValueError(f'{directory}: invalid routing status')
+    verify_routed_files(directory, run)
     row.update(routing='routed', wall_ns=run['elapsed_ns'], peak_rss_kib=run['peak_rss_kib'],
                output_sha256=run['output_sha256'])
     # Retain previous attempts and identify every terminal scoring record.

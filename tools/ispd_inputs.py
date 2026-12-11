@@ -31,6 +31,24 @@ def hash_file(path):
         return hash_stream(source)
 
 
+def verify_routed_files(directory, run):
+    """Check the physical inputs and outputs retained with a completed router process."""
+    key = run["comparison_key"]
+    if key["mode"] not in ("guided", "unguided") or key["inputs"].keys() != INPUT_NAMES.keys():
+        raise ValueError(f"{directory}: invalid routing mode or input inventory")
+    expected = {name: key["inputs"][role] for role, name in INPUT_NAMES.items()}
+    expected["routed.def"] = run["output_sha256"]
+    tables = ("POST9.dat", "POWV9.dat") if key["mode"] == "unguided" else ()
+    if set(key["tables"]) != set(tables):
+        raise ValueError(f"{directory}: invalid FLUTE table inventory")
+    if tables:
+        expected["route.guide"] = run.get("generated_guide_sha256")
+        expected.update(key["tables"])
+    for name, checksum in expected.items():
+        if hash_file(directory / name) != checksum:
+            raise ValueError(f"{directory}: retained {name} differs from router receipt")
+
+
 def case_archives():
     for year, samples in ((2018, 3), (2019, 4)):
         prefix = f"ispd{year % 100}"

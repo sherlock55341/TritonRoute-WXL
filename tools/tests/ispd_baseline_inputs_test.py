@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ispd_baseline as baseline
+from ispd_compare import scored_result
 
 
 class BaselineInputsTest(unittest.TestCase):
@@ -60,6 +61,17 @@ class BaselineInputsTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.observe()
                 path.write_bytes(saved)
+
+    def test_quality_rejects_a_replaced_generated_guide(self):
+        self.observe()
+        receipt = self.directory / 'result.json'
+        score_path = self.directory / 'score-01/score.json'
+        score = dict(schema_version=1, year=2018,
+                     inputs={'routed': self.receipt['output_sha256']})
+        (self.directory / 'route.guide').write_text('another guide')
+        with patch('ispd_score.load_score', return_value=score):
+            with self.assertRaisesRegex(ValueError, 'route.guide'):
+                scored_result(receipt, score_path)
 
     def test_wrong_settings(self):
         key = self.receipt['comparison_key']

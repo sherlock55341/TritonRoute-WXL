@@ -344,6 +344,7 @@ def metric_numbers(values):
 
 def scored_result(run_path, score_path):
     run = router_result(run_path)
+    from ispd_inputs import verify_routed_files
     from ispd_score import load_score
 
     score_path = Path(score_path)
@@ -354,8 +355,7 @@ def scored_result(run_path, score_path):
         raise ValueError(f"{score_path}: unsupported score schema")
     if score["inputs"]["routed"] != run["output_sha256"]:
         raise ValueError(f"{score_path}: score belongs to a different routed DEF")
-    if sha256(Path(run_path).parent / "routed.def") != run["output_sha256"]:
-        raise ValueError(f"{run_path}: routed DEF changed after routing")
+    verify_routed_files(Path(run_path).parent, run)
     inputs = {role: score["inputs"][role] for role in ("lef", "def", "guide")}
     if inputs != run["comparison_key"]["inputs"] or score["year"] != run["comparison_key"]["year"]:
         raise ValueError(f"{score_path}: score used the wrong input or annual evaluator")
