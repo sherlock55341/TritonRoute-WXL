@@ -45,144 +45,73 @@ void FlexDRWorker::endGetModNets(set<frNet*, frBlockObjectComp> &modNets) {
   }
 }
 
-void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg, 
+void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
                                          set<pair<frPoint, frLayerNum> > &boundPts) {
-  bool enableOutput = false;
   frPoint begin, end;
   pathSeg->getPoints(begin, end);
   auto routeBox = getRouteBox();
   auto net = pathSeg->getNet();
   auto regionQuery = getRegionQuery();
-  // vertical seg
+
+  // A segment that just touches the clip keeps its original end style.
+  // A cut through its interior exposes a new end with half a layer width of extension.
+  auto keepBeforeClip = [&](const frPoint &boundary, bool crossesBoundary) {
+    auto outside = make_unique<frPathSeg>(*pathSeg);
+    outside->setPoints(begin, boundary);
+    if (crossesBoundary) {
+      frSegStyle style;
+      pathSeg->getStyle(style);
+      style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
+      outside->setStyle(style);
+    }
+    const auto layer = outside->getLayerNum();
+    regionQuery->addRoutedSegment(*net, std::move(outside));
+    boundPts.insert(make_pair(boundary, layer));
+  };
+  auto keepAfterClip = [&](const frPoint &boundary, bool crossesBoundary) {
+    auto outside = make_unique<frPathSeg>(*pathSeg);
+    outside->setPoints(boundary, end);
+    if (crossesBoundary) {
+      frSegStyle style;
+      pathSeg->getStyle(style);
+      style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
+      outside->setStyle(style);
+    }
+    const auto layer = outside->getLayerNum();
+    regionQuery->addRoutedSegment(*net, std::move(outside));
+    boundPts.insert(make_pair(boundary, layer));
+  };
+
+  // In initial routing a track on the high edge belongs to the adjacent clip.
+  // Both passes include endpoints that touch a clip along the wire's direction.
   if (begin.x() == end.x()) {
-    // if cross routeBBox
-    // also need to merge on top and right boundaries
-    // -------------------
-    // |    routebox     |
-    // |                 |---------------wire------------
-    // |                 |
-    // |                 |
-    // -------------------
-    bool condition1 = isInitDR() ? (begin.x() < routeBox.right()) : (begin.x() <= routeBox.right()); // parallel to wire
-    bool condition2 = /*isInitDR() ? (begin.y() < routeBox.top()):*/(begin.y() <= routeBox.top()); // orthogonal to wire
-    if (routeBox.left() <= begin.x() && condition1 &&
-        //!(begin.y() >= routeBox.top() || end.y() <= routeBox.bottom())) {
-        !(begin.y() > routeBox.top() || end.y() < routeBox.bottom())) {
-      // bottom seg to ext
-      if (begin.y() < routeBox.bottom()) {
-        auto uPathSeg = make_unique<frPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        frPoint boundPt(end.x(), min(end.y(), routeBox.bottom()));
-        uPathSeg->setPoints(begin, boundPt);
-        // change boundary style to ext if orig pathSeg crosses boundary
-        if (end.y() > routeBox.bottom()) {
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          ps->setStyle(style);
-        }
-
-        const auto lNum = uPathSeg->getLayerNum();
-        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
-        
-        // only insert true boundary point
-        if (end.y() >= routeBox.bottom()) {
-          boundPts.insert(make_pair(boundPt, lNum));
-        }
-        if (enableOutput) {
-          cout <<"trim pathseg to ext bottom" <<endl;
-        }
-      }
-      // top seg to ext
-      if (end.y() > routeBox.top()) {
-        auto uPathSeg = make_unique<frPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        frPoint boundPt(begin.x(), max(begin.y(), routeBox.top()));
-        uPathSeg->setPoints(boundPt, end);
-        // change boundary style to ext if orig pathSeg crosses boundary
-        if (begin.y() < routeBox.top()) {
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          ps->setStyle(style);
-        }
-
-        const auto lNum = uPathSeg->getLayerNum();
-        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
-
-        // only insert true boundary piont
-        if (condition2) {
-          boundPts.insert(make_pair(boundPt, lNum));
-        }
-        if (enableOutput) {
-          cout <<"trim pathseg to ext top" <<endl;
-        }
-      }
-      //std::cout << "  removingPathSeg " << &(*pathSeg) << " (" << begin.x() << ", " << begin.y() 
-      //          << ") -- (" << end.x() << ", " << end.y() << ") " << drNet->getName() <<  "\n" << std::flush;
-      regionQuery->removeRoutedSegment(*pathSeg);
+    const bool ownsTrack = routeBox.left() <= begin.x()
+        && (isInitDR() ? begin.x() < routeBox.right() : begin.x() <= routeBox.right());
+    if (!ownsTrack || end.y() < routeBox.bottom() || begin.y() > routeBox.top()) {
+      return;
     }
-  // horizontal seg
+    if (begin.y() < routeBox.bottom()) {
+      keepBeforeClip({end.x(), routeBox.bottom()}, end.y() > routeBox.bottom());
+    }
+    if (end.y() > routeBox.top()) {
+      keepAfterClip({begin.x(), routeBox.top()}, begin.y() < routeBox.top());
+    }
   } else if (begin.y() == end.y()) {
-    // if cross routeBBox
-    bool condition1 = isInitDR() ? (begin.y() < routeBox.top()) : (begin.y() <= routeBox.top()); // parallel to wire
-    bool condition2 = /*isInitDR() ? (begin.x() < routeBox.right()):*/(begin.x() <= routeBox.right()); // orthogonal to wire
-    if (routeBox.bottom() <= begin.y() && condition1 &&
-        //!(begin.x() >= routeBox.right() || end.x() <= routeBox.left())) {
-        !(begin.x() > routeBox.right() || end.x() < routeBox.left())) {
-      // left seg to ext
-      if (begin.x() < routeBox.left()) {
-        auto uPathSeg = make_unique<frPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        frPoint boundPt(min(end.x(), routeBox.left()), end.y());
-        uPathSeg->setPoints(begin, boundPt);
-        // change boundary style to ext if orig pathSeg crosses boundary
-        if (end.x() > routeBox.left()) {
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          ps->setStyle(style);
-        }
-
-        const auto lNum = uPathSeg->getLayerNum();
-        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
-
-        // only insert true boundary point
-        if (end.x() >= routeBox.left()) {
-          boundPts.insert(make_pair(boundPt, lNum));
-        }
-        if (enableOutput) {
-          cout <<"trim pathseg to ext left" <<endl;
-        }
-      }
-      // right seg to ext
-      if (end.x() > routeBox.right()) {
-        auto uPathSeg = make_unique<frPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        frPoint boundPt(max(begin.x(), routeBox.right()), begin.y());
-        uPathSeg->setPoints(boundPt, end);
-        // change boundary style to ext if orig pathSeg crosses at boundary
-        if (begin.x() < routeBox.right()) {
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          ps->setStyle(style);
-        }
-
-        const auto lNum = uPathSeg->getLayerNum();
-        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
-
-        // only insert true boundary point
-        if (condition2) {
-          boundPts.insert(make_pair(boundPt, lNum));
-        }
-        if (enableOutput) {
-          cout <<"trim pathseg to ext right" <<endl;
-        }
-      }
-      regionQuery->removeRoutedSegment(*pathSeg);
+    const bool ownsTrack = routeBox.bottom() <= begin.y()
+        && (isInitDR() ? begin.y() < routeBox.top() : begin.y() <= routeBox.top());
+    if (!ownsTrack || end.x() < routeBox.left() || begin.x() > routeBox.right()) {
+      return;
     }
+    if (begin.x() < routeBox.left()) {
+      keepBeforeClip({routeBox.left(), end.y()}, end.x() > routeBox.left());
+    }
+    if (end.x() > routeBox.right()) {
+      keepAfterClip({routeBox.right(), begin.y()}, begin.x() < routeBox.right());
+    }
+  } else {
+    return;
   }
+  regionQuery->removeRoutedSegment(*pathSeg);
 }
 
 void FlexDRWorker::endRemoveNets_via(frVia* via) {
