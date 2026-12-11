@@ -63,24 +63,18 @@ namespace fr {
                       xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), 
                       layerPathArea(layerPathAreaIn), vLengthX(vLengthXIn), vLengthY(vLengthYIn),
                       dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), /*preTurnDir(preTurnDirIn),*/ backTraceBuffer(backTraceBufferIn) {}
-    // bool operator<(const FlexWavefrontGrid &b) const {
-    //   return this->cost > b.cost;
-    // }
-    bool operator<(const FlexWavefrontGrid &b) const {
-      if (this->cost != b.cost) {
-        return this->cost > b.cost; // prefer smaller cost
-      } else {
-        if (this->dist != b.dist) {
-          return this->dist > b.dist; // prefer routing close to pin gravity center (centerPt)
-        } else {
-          if (this->zIdx != b.zIdx) {
-            return this->zIdx < b.zIdx; // prefer upper layer
-          } else {
-            return this->pathCost < b.pathCost; //prefer larger pathcost, DFS-style
-            // return this->pathCost > b.pathCost; //prefer smaller pathcost, BFS-style, test1 shows better results
-          }
-        }
+    // priority_queue puts the highest-priority grid at the top.
+    bool operator<(const FlexWavefrontGrid& other) const {
+      if (cost != other.cost) {
+        return cost > other.cost;
       }
+      if (dist != other.dist) {
+        return dist > other.dist; // closer to the pin gravity center
+      }
+      if (zIdx != other.zIdx) {
+        return zIdx < other.zIdx; // higher routing layer
+      }
+      return pathCost < other.pathCost; // deeper path first
     }
     // getters
     frMIdx x() const {
