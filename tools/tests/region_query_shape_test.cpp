@@ -93,6 +93,27 @@ int main() {
     last.shape->setPoints({last.x, last.y}, {last.x + 20, last.y});
     index.addDRObj(last.shape);
     check(index, segments);
+    // Extending the start cap moves the left edge 6 DBU beyond the endpoint.
+    frSegStyle extended;
+    last.shape->getStyle(extended);
+    extended.setBeginStyle(frEndStyle(frcExtendEndStyle), 6);
+    index.updateRoutedSegment(*last.shape, {40, 10}, {60, 10}, &extended);
+    for (const int x : {-10, 33, 34, 60, 61}) {
+      std::vector<frBlockObject*> hits;
+      index.queryDRObj({x, 10, x, 10}, last.layer, hits);
+      const bool inside = x >= 34 && x <= 60;
+      if (std::count(hits.begin(), hits.end(), last.shape) != (inside ? 1 : 0)) {
+        std::cerr << "Updated segment has a stale endpoint or cap in the index\n";
+        return 1;
+      }
+    }
+    index.updateRoutedSegment(*last.shape, {50, 10}, {70, 10});
+    std::vector<frBlockObject*> retainedCap;
+    index.queryDRObj({44, 10, 44, 10}, last.layer, retainedCap);
+    if (std::count(retainedCap.begin(), retainedCap.end(), last.shape) != 1) {
+      std::cerr << "Endpoint-only update changed the stored cap style\n";
+      return 1;
+    }
     index.removeRoutedSegment(*last.shape);
     segments.pop_back();
     check(index, segments);
