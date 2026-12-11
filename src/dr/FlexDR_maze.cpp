@@ -2985,161 +2985,81 @@ void FlexDRWorker::routeNet_prep(drNet* net, set<drPin*, frBlockObjectComp> &unC
   }
 }
 
-void FlexDRWorker::routeNet_setSrc(set<drPin*, frBlockObjectComp> &unConnPins, 
-                                   map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins,
-                                   vector<FlexMazeIdx> &connComps, 
-                                   FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2, frPoint &centerPt) {
+void FlexDRWorker::routeNet_setSrc(set<drPin*, frBlockObjectComp> &unconnectedPins,
+                                   map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > &pinsAtDestination,
+                                   vector<FlexMazeIdx> &connectedPoints,
+                                   FlexMazeIdx &lowerBound, FlexMazeIdx &upperBound, frPoint &center) {
   frMIdx xDim, yDim, zDim;
   gridGraph.getDim(xDim, yDim, zDim);
-  ccMazeIdx1.set(xDim - 1, yDim - 1, zDim - 1);
-  ccMazeIdx2.set(0, 0, 0);
-  // first pin selection algorithm goes here
-  // choose the center pin
-  centerPt.set(0, 0);
-  int totAPCnt = 0;
-  frCoord totX = 0;
-  frCoord totY = 0;
-  frCoord totZ = 0;
-  FlexMazeIdx mi;
-  frPoint bp;
-  for (auto &pin: unConnPins) {
+  lowerBound.set(xDim - 1, yDim - 1, zDim - 1);
+  upperBound.set(0, 0, 0);
+  // Each pin with access contributes its first access point to the center.
+  center.set(0, 0);
+  int pinsWithAccess = 0;
+  frCoord meanX = 0;
+  frCoord meanY = 0;
+  frCoord meanZ = 0;
+  FlexMazeIdx index;
+  frPoint point;
+  for (auto &pin: unconnectedPins) {
     for (auto &ap: pin->getAccessPatterns()) {
-      ap->getMazeIdx(mi);
-      ap->getPoint(bp);
-      totX += bp.x();
-      totY += bp.y();
-      centerPt.set(centerPt.x() + bp.x(), centerPt.y() + bp.y());
-      totZ += gridGraph.getZHeight(mi.z());
-      totAPCnt++;
+      ap->getMazeIdx(index);
+      ap->getPoint(point);
+      meanX += point.x();
+      meanY += point.y();
+      center.set(center.x() + point.x(), center.y() + point.y());
+      meanZ += gridGraph.getZHeight(index.z());
+      pinsWithAccess++;
       break;
     }
   }
-  totX /= totAPCnt;
-  totY /= totAPCnt;
-  totZ /= totAPCnt;
-  centerPt.set(centerPt.x() / totAPCnt, centerPt.y() / totAPCnt);
+  meanX /= pinsWithAccess;
+  meanY /= pinsWithAccess;
+  meanZ /= pinsWithAccess;
+  center.set(center.x() / pinsWithAccess, center.y() / pinsWithAccess);
 
-  //frCoord currDist = std::numeric_limits<frCoord>::max();
-  // select the farmost pin
-  
-  drPin* currPin = nullptr;
-  // if (unConnPins.size() == 2) {
-  //   int minAPCnt = std::numeric_limits<int>::max();
-  //   for (auto &pin: unConnPins) {
-  //     if (int(pin->getAccessPatterns().size()) < minAPCnt) {
-  //       currPin = pin;
-  //       minAPCnt = int(pin->getAccessPatterns().size());
-  //     }
-  //   }
-  // } else {
-  
-  // if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
-  //   map<frCoord, set<int> > apYCoord2PinIdx;
-  //   int pinIdx = 0;
-  //   for (auto &pin: unConnPins) {
-  //     for (auto &ap: pin->getAccessPatterns()) {
-  //       ap->getMazeIdx(mi);
-  //       ap->getPoint(bp);
-  //       if (apYCoord2PinIdx.find(bp.y()) != apYCoord2PinIdx.end() && apYCoord2PinIdx[bp.y()].find(pinIdx) == apYCoord2PinIdx[bp.y()].end()) {
-  //         currPin = pin;
-  //         break;
-  //       }
-  //       apYCoord2PinIdx[bp.y()].insert(pinIdx);
-  //     }
-  //     if (currPin) {
-  //       break;
-  //     }
-  //     pinIdx++;
-  //   }
-  // }
-
-  // // first try non-boundary pins
-  // if (getRipupMode() == 0 && getDRIter() >= 20 && getDRIter() % 3 == 0 && !currPin) {
-  //   frCoord currDist = 0;
-  //   for (auto &pin: unConnPins) {
-  //     if (pin->hasFrTerm() == false) {
-  //       continue;
-  //     }
-  //     for (auto &ap: pin->getAccessPatterns()) {
-  //       ap->getMazeIdx(mi);
-  //       ap->getPoint(bp);
-  //       frCoord dist = abs(totX - bp.x()) + abs(totY - bp.y()) + abs(totZ - gridGraph.getZHeight(mi.z()));
-  //       if (dist >= currDist) {
-  //         currDist = dist;
-  //         currPin  = pin;
-  //       }
-  //     }
-  //   }
-  // }
-
-  if (!currPin) {
-    frCoord currDist = 0;
-    for (auto &pin: unConnPins) {
-      for (auto &ap: pin->getAccessPatterns()) {
-        ap->getMazeIdx(mi);
-        ap->getPoint(bp);
-        frCoord dist = abs(totX - bp.x()) + abs(totY - bp.y()) + abs(totZ - gridGraph.getZHeight(mi.z()));
-        if (dist >= currDist) {
-          currDist = dist;
-          currPin  = pin;
-        }
+  // Choose the farthest access point. Equal distances favor the last pin visited.
+  drPin* sourcePin = nullptr;
+  frCoord farthestDistance = 0;
+  for (auto &pin: unconnectedPins) {
+    for (auto &ap: pin->getAccessPatterns()) {
+      ap->getMazeIdx(index);
+      ap->getPoint(point);
+      frCoord distance = abs(meanX - point.x()) + abs(meanY - point.y()) + abs(meanZ - gridGraph.getZHeight(index.z()));
+      if (distance >= farthestDistance) {
+        farthestDistance = distance;
+        sourcePin  = pin;
       }
     }
   }
-  // }
 
-  // if (currPin->hasFrTerm()) {
-  //   if (currPin->getFrTerm()->typeId() == frcTerm) {
-  //     cout << "src pin (frTermName) = " << ((frTerm*)currPin->getFrTerm())->getName() << "\n";
-  //   } else {
-  //     cout << "src pin (frTermName) = " << ((frInstTerm*)currPin->getFrTerm())->getInst()->getName() << "/" << ((frInstTerm*)currPin->getFrTerm())->getTerm()->getName() << "\n";
-  //   }
-  // } else {
-  //   cout << "src pin is boundary pin\n";
-  // }
-  //int apCnt = 0;
-  //for (auto &ap: currPin->getAccessPatterns()) {
-  //  auto apPtr = ap.get();
-  //  //auto mazeIdx = apPtr->getMazeIdx();
-  //  frPoint bp;
-  //  apPtr->getPoint(bp);
-  //  // cout << "  ap" << apCnt << " has MazeIdx (" << mazeIdx.x() << ", " << mazeIdx.y() << ", " << mazeIdx.z() << "), real coord = ("
-  //  //      << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << ")\n";
-  //  ++apCnt;
-  //}
-
-  unConnPins.erase(currPin);
-
-  //auto currPin = *(unConnPins.begin());
-  //unConnPins.erase(unConnPins.begin());
-  // first pin selection algorithm ends here
-  for (auto &ap: currPin->getAccessPatterns()) {
-    ap->getMazeIdx(mi);
-    connComps.push_back(mi);
-    ccMazeIdx1.set(min(ccMazeIdx1.x(), mi.x()),
-                   min(ccMazeIdx1.y(), mi.y()),
-                   min(ccMazeIdx1.z(), mi.z()));
-    ccMazeIdx2.set(max(ccMazeIdx2.x(), mi.x()),
-                   max(ccMazeIdx2.y(), mi.y()),
-                   max(ccMazeIdx2.z(), mi.z()));
-    auto it = mazeIdx2unConnPins.find(mi);
-    if (it == mazeIdx2unConnPins.end()) {
+  unconnectedPins.erase(sourcePin);
+  for (auto &ap: sourcePin->getAccessPatterns()) {
+    ap->getMazeIdx(index);
+    connectedPoints.push_back(index);
+    lowerBound.set(min(lowerBound.x(), index.x()),
+                   min(lowerBound.y(), index.y()),
+                   min(lowerBound.z(), index.z()));
+    upperBound.set(max(upperBound.x(), index.x()),
+                   max(upperBound.y(), index.y()),
+                   max(upperBound.z(), index.z()));
+    auto destination = pinsAtDestination.find(index);
+    if (destination == pinsAtDestination.end()) {
       continue;
     }
-    auto it2 = it->second.find(currPin);
-    if (it2 == it->second.end()) {
+    auto sourceEntry = destination->second.find(sourcePin);
+    if (sourceEntry == destination->second.end()) {
       continue;
     }
-    it->second.erase(it2);
+    destination->second.erase(sourceEntry);
 
-    gridGraph.setSrc(mi);
+    gridGraph.setSrc(index);
     // remove dst label only when no other pins share the same loc
-    if (it->second.empty()) {
-      mazeIdx2unConnPins.erase(it);
-      gridGraph.resetDst(mi);
+    if (destination->second.empty()) {
+      pinsAtDestination.erase(destination);
+      gridGraph.resetDst(index);
     }
   }
-
 }
 
 drPin* FlexDRWorker::routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2, 
