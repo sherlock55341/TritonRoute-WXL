@@ -35,6 +35,7 @@
 #include <math.h>
 #include <algorithm>
 #include <array>
+#include <deque>
 #include <memory>
 #include <vector>
 #include "flute.h"
@@ -66,7 +67,21 @@ namespace flute {
 
     struct LookupTables {
         // Aliases borrow the same array as their source group.
-        std::vector<std::unique_ptr<csoln[]>> storage;
+        // Growing a deque preserves pointers to solutions already referenced by groups.
+        // Group sizes are encoded in one byte and each group occupies a single block.
+        static constexpr size_t blockSize = 1024;
+        std::deque<std::array<csoln, blockSize>> blocks;
+        size_t used = blockSize;
+
+        csoln* appendGroup(unsigned char count) {
+            if (blockSize - used < count) {
+                blocks.emplace_back();
+                used = 0;
+            }
+            auto* first = blocks.back().data() + used;
+            used += count;
+            return first;
+        }
         std::array<std::vector<SolutionGroup>, FLUTE_D + 1> groups;
     };
 
@@ -135,9 +150,7 @@ namespace flute {
                 }
                 else {
                     fgetc(fpwv);  // '\n'
-                    auto solutions = std::unique_ptr<csoln[]>(new csoln[ns]);
-                    p = solutions.get();
-                    next.storage.push_back(std::move(solutions));
+                    p = next.appendGroup(ns);
                     groups[k] = {p, ns};
                     for (i=1; i<=ns; i++) {
                         linep = (unsigned char *) fgets((char *) line, 32, fpwv);
