@@ -134,110 +134,53 @@ int FlexTAWorker::main_mt() {
 }
 
 int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPanels) {
-  //frBox dieBox;
-  //getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
+  auto* block = getDesign()->getTopBlock();
+  const auto& patterns = block->getGCellPatterns();
+  const auto& xPattern = patterns.at(0);
+  const auto& yPattern = patterns.at(1);
+  const int xCount = static_cast<int>(xPattern.getCount());
+  const int yCount = static_cast<int>(yPattern.getCount());
+  const int cellCount = isH ? yCount : xCount;
+  const auto margin = (isH ? yPattern : xPattern).getSpacing() / 2;
+  const auto direction = isH ? frPrefRoutingDirEnum::frcHorzPrefRoutingDir
+                             : frPrefRoutingDirEnum::frcVertPrefRoutingDir;
 
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
-  auto &xgp = gCellPatterns.at(0);
-  auto &ygp = gCellPatterns.at(1);
+  auto configurePanel = [&](FlexTAWorker& worker, int first) {
+    const int last = min(first + size - 1, cellCount - 1);
+    const frPoint begin = isH ? frPoint(0, first) : frPoint(first, 0);
+    const frPoint end = isH ? frPoint(xCount - 1, last) : frPoint(last, yCount - 1);
+    frBox beginBox, endBox;
+    block->getGCellBox(begin, beginBox);
+    block->getGCellBox(end, endBox);
+    frBox routeBox(beginBox.left(), beginBox.bottom(), endBox.right(), endBox.top());
+    frBox extBox;
+    routeBox.bloat(margin, extBox);
+    worker.setRouteBox(routeBox);
+    worker.setExtBox(extBox);
+    worker.setDir(direction);
+    worker.setTAIter(iter);
+  };
+
   int sol = 0;
   numPanels = 0;
   if (threads == 1) {
-    if (isH) {
-      for (int i = offset; i < (int)ygp.getCount(); i += size) {
-        FlexTAWorker worker(getDesign(), verbosity);
-        frBox beginBox, endBox;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(0, i), beginBox);
-        getDesign()->getTopBlock()->getGCellBox(frPoint((int)xgp.getCount() - 1, 
-                                                        min(i + size - 1, (int)ygp.getCount() - 1)), endBox);
-        frBox routeBox(beginBox.left(), beginBox.bottom(), endBox.right(), endBox.top());
-        frBox extBox;
-        routeBox.bloat(ygp.getSpacing() / 2, extBox);
-        worker.setRouteBox(routeBox);
-        worker.setExtBox(extBox);
-        worker.setDir(frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-        worker.setTAIter(iter);
-        worker.main();
-        //int numAssigned = worker.getNumAssigned();
-        sol += worker.getNumAssigned();
-        numPanels++;
-        //if (verbosity > 0) {
-        //  cout <<"Done with " <<numAssigned <<"horizontal wires";
-        //}
-      }
-    } else {
-      for (int i = offset; i < (int)xgp.getCount(); i += size) {
-        FlexTAWorker worker(getDesign(), verbosity);
-        frBox beginBox, endBox;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(i, 0),                       beginBox);
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min(i + size - 1, (int)xgp.getCount() - 1),
-                                                        (int)ygp.getCount() - 1), endBox);
-        frBox routeBox(beginBox.left(), beginBox.bottom(), endBox.right(), endBox.top());
-        frBox extBox;
-        routeBox.bloat(xgp.getSpacing() / 2, extBox);
-        worker.setRouteBox(routeBox);
-        worker.setExtBox(extBox);
-        worker.setDir(frPrefRoutingDirEnum::frcVertPrefRoutingDir);
-        worker.setTAIter(iter);
-        worker.main();
-        //int numAssigned = worker.getNumAssigned();
-        sol += worker.getNumAssigned();
-        numPanels++;
-        //if (verbosity > 0) {
-        //  cout <<"Done with " <<numAssigned <<"vertical wires";
-        //}
-      }
-    } 
+    for (int first = offset; first < cellCount; first += size) {
+      FlexTAWorker worker(getDesign(), verbosity);
+      configurePanel(worker, first);
+      worker.main();
+      sol += worker.getNumAssigned();
+      ++numPanels;
+    }
   } else {
-    vector<vector<unique_ptr<FlexTAWorker> > > workers;
-    if (isH) {
-      for (int i = offset; i < (int)ygp.getCount(); i += size) {
-        auto uworker = make_unique<FlexTAWorker>(getDesign(), verbosity);
-        auto &worker = *(uworker.get());
-        frBox beginBox, endBox;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(0, i), beginBox);
-        getDesign()->getTopBlock()->getGCellBox(frPoint((int)xgp.getCount() - 1, 
-                                                        min(i + size - 1, (int)ygp.getCount() - 1)), endBox);
-        frBox routeBox(beginBox.left(), beginBox.bottom(), endBox.right(), endBox.top());
-        frBox extBox;
-        routeBox.bloat(ygp.getSpacing() / 2, extBox);
-        worker.setRouteBox(routeBox);
-        worker.setExtBox(extBox);
-        worker.setDir(frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-        worker.setTAIter(iter);
-        //worker.main();
-        //sol += worker.getNumAssigned();
-        //numPanels++;
-        if (workers.empty() || (int)workers.back().size() >= BATCHSIZETA) {
-          workers.push_back(vector<unique_ptr<FlexTAWorker> >());
-        }
-        workers.back().push_back(std::move(uworker));
+    vector<vector<unique_ptr<FlexTAWorker>>> workers;
+    for (int first = offset; first < cellCount; first += size) {
+      auto worker = make_unique<FlexTAWorker>(getDesign(), verbosity);
+      configurePanel(*worker, first);
+      if (workers.empty() || static_cast<int>(workers.back().size()) >= BATCHSIZETA) {
+        workers.emplace_back();
       }
-    } else {
-      for (int i = offset; i < (int)xgp.getCount(); i += size) {
-        auto uworker = make_unique<FlexTAWorker>(getDesign(), verbosity);
-        auto &worker = *(uworker.get());
-        frBox beginBox, endBox;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(i, 0),                       beginBox);
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min(i + size - 1, (int)xgp.getCount() - 1),
-                                                        (int)ygp.getCount() - 1), endBox);
-        frBox routeBox(beginBox.left(), beginBox.bottom(), endBox.right(), endBox.top());
-        frBox extBox;
-        routeBox.bloat(xgp.getSpacing() / 2, extBox);
-        worker.setRouteBox(routeBox);
-        worker.setExtBox(extBox);
-        worker.setDir(frPrefRoutingDirEnum::frcVertPrefRoutingDir);
-        worker.setTAIter(iter);
-        //worker.main();
-        //sol += worker.getNumAssigned();
-        //numPanels++;
-        if (workers.empty() || (int)workers.back().size() >= BATCHSIZETA) {
-          workers.push_back(vector<unique_ptr<FlexTAWorker> >());
-        }
-        workers.back().push_back(std::move(uworker));
-      }
-    } 
-
+      workers.back().push_back(std::move(worker));
+    }
 
     omp_set_num_threads(min(8, threads));
     // parallel execution
