@@ -63,6 +63,12 @@ In the DR connectivity check the temporary vectors formerly constructed storage 
 During the first guided ISPD18 test1 one-thread performance attempt, the original executable hit its 180-second watchdog on CPU 22. An original run on CPU 23 in a separate earlier-candidate study timed out in the same host memory-pressure incident. The final-candidate batch had no complete timed A/A pair. Both attempts remain on disk. The queue retries the interrupted case on freshly selected cores after observed memory pressure returns near its pre-stall level. Evidence is in `build/p5/row-pattern/performance/ispd18_test1-guided-1-paired/interrupted-screen.json` and `build/p4/e6ba1cf/performance/ispd18_test1-guided-1/interrupted-screen.json`.
 
 
-### ISPD19 sample3 short report
+### ISPD19 sample3 geometry violations
 
-Of the 303 DRC violations, all 300 metal shorts involve a pin and a blockage of the same macro instance, `inst1`. Running the annual Innovus geometry check on the original LEF and the input DEF **before routing** also produced 300 shorts. Their owners, layers, bounds and multiplicities exactly matched the routed report. The remaining three routed minimum-area violations are separate. The original annual score and every penalty remain in the quality comparison. The input-only DRC command, reports and comparison are under `build/p5/row-pattern/sample3-input-drc`.
+Of the 303 DRC violations, all 300 metal shorts involve a pin and a blockage of the same macro instance, `inst1`. Running the annual Innovus geometry check on the original LEF and the input DEF **before routing** also produced 300 shorts. Their owners, layers, bounds and multiplicities exactly matched the routed report. The three minimum-area violations also occur before routing. Each matches its routed Metal1 pin instance and bounds (`inst42`, `inst126` and `inst127`). The routed report additionally names the connecting net. The original annual score and every penalty remain in the quality comparison. The input-only DRC command, reports and comparison are under `build/p5/row-pattern/sample3-input-drc`.
+
+### Final binary process isolation
+
+Twenty successive launches of the Release binary at `43f9aeb` alternated the first sample from both years and exercised guided and unguided routing with CLI and parameter-file input. After the twentieth launch, all 90 input, generated guide and routed DEF hashes matched `95fee64`. The per-run inventories, commands and hash check are in `build/p5/row-pattern/process-isolation-86LqUa`.
+
+The same executable passed all seven CLI failure cases on `ispd18_sample`. Commands, exit codes and output checks are in `build/p5/row-pattern/final-cli-failures/summary.json`.
