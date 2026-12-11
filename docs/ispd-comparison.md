@@ -31,6 +31,13 @@ python3 tools/ispd_compare.py geometry \
 
 比较将普通网的连通端子和路径、特殊网、固定路径、过孔定义、pins、单元放置、设计边界、rows、tracks、gcell grid、blockages 和 DEF 非默认规则按记录规范化。路径保留整数 DBU、层、宽度、端部扩展、via、mask 和 patch 内容，普通双端点线段允许端点互换。结果列出发生变化的记录，目录保留规范化文本和解析日志。给出原始输入时，比较同时核对上述设计清单，允许输出补充 DEF via 定义。该清单未覆盖所有 DEF 元数据或 LEF 几何。电气判定另用独立 evaluator。
 
+原版在部分输出中重新声明了输入 LEF 已有的具名过孔。对每个配置已生成的 `original-geometry/geometry.json`，以下命令可复核这类差异。它核验两份二进制、输入及输出哈希，然后用整数 DBU 比较同名 LEF 与 DEF 声明的层、mask、矩形和多边形。原始严格比较的 verdict 单独保留。退出码 0 表示所复核配置的有效几何均一致，1 表示已确认存在几何差异，2 表示证据不足或声明超出支持范围。
+
+```bash
+python3 tools/ispd_effective_vias.py "$case_root" "$report_dir/effective-vias.json" \
+  --reference-binary "$original_router" --candidate-binary "$candidate_router"
+```
+
 ## 墙钟时间与峰值 RSS
 
 机器上的 NUMA 节点与物理核以 `lscpu --extended=CPU,NODE,SOCKET,CORE` 为准。每批固定核与内存放置，避开共享机器上的其他路由、构建和评分作业。以下命令在 NUMA 节点 1、CPU 8 上运行一次配置。基线和候选使用相同 Release 工具链、编译选项和依赖。
