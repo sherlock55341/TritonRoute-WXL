@@ -16,6 +16,7 @@
 | `0d5ffcb` | `traceBackPath` after a successful maze search | Every traced non-source cell joins the connected component. The compressed route keeps direction changes and the last point. The buffered and grid predecessor loops retain their original order of validation and mutation. |
 | `07d92f1` | Detailed-routing marker queue construction | A routable aggressor suppresses fallback even if an earlier marker already queued it. Route and check deduplication remain independent. Worker subnets retain their traversal order. |
 | `ce76ebb` (integrated as `165e684`) | `FlexDRWorker::initNets_numPinsIn` populates each worker net's pin box and density before maze routing orders nets. | The spatial index and the net bounds select the same pin access point in DBU. Both use the first zero-cost pattern or fall back to the first pattern. Pins at the same coordinates still count individually, including points on a box edge. |
+| `637cd9a` (integrated as `90a9f95`) | Initial maze ordering, subsequent mode-0 permutations and the rip-up queue share the same net ordering rules. | Density orders by pin count, pin-box area, then net ID. Distance orders by marker distance, then ID. Modes 3–5 use density to resolve equal distance. Seeded adjacent swaps still follow the initial mode-specific sort. |
 | `505755e` | Clip writeback in `FlexDRWorker::end` | Mark all worker subnets of each modified design net, remove affected old figures, index the best routes, then merge the boundary segments. Marker replacement follows the route writeback. |
 
 Each implementation row can be reverted separately. The fixture follow-up `e6ba1cf` identifies queue entries by coordinates so it can compare the observed pop order to an independent priority tuple.
@@ -24,6 +25,7 @@ Each implementation row can be reverted separately. The fixture follow-up `e6ba1
 
 | Revision / reference | Check | Evidence | Reviewer | Verdict |
 | --- | --- | --- | --- | --- |
+| 165e684 / 9623e63 | The Release build passed ten CTests. A client compiled against the previous headers linked both archives. All nine hand-calculated density cases matched and the existing worker symbol was present. | `build/p5/review-pin-density-AIqUDJ/verdict.md` | C++ maintainability | passed |
 | 165e684 / 9623e63 | An independent UBSan replay ran both production pin-density implementations. All 36 reported subnet boxes and counts matched, including tied zero-cost patterns, all nonzero costs, shared coordinates across layers, boundary points, and pinless nets with regular and degenerate worker boxes. | `/data/cyzhao/tritonroute-wxl/pin-density-readability/independent-density-DOalyE/replay.log` | routing correctness | passed |
 | e6ba1cf, b9daadf | Release, five CTest fixtures including queue priority and exact ties. | build/p3/primary-wavefront-ctest.log, build/p4/edge-cost-ctest.log | author | passed |
 | e6ba1cf / cdca66c | Alternating one-thread guided ispd18_test1 perf screen, frozen executable and SHA-256 | build/p4/e6ba1cf | performance and validation | unverified |
