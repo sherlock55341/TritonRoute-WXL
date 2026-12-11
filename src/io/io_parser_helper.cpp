@@ -817,13 +817,10 @@ void io::Parser::postProcessGuide(const string& outputPath) {
   buildGCellPatterns();
   
   design->getRegionQuery()->initOrigGuide(design->getTech()->getLayers().size(), tmpGuides, verbosity);
+  // The guide index borrows entries from the nets. Drop its old entries
+  // before genGuides replaces them, then rebuild once the new IDs are set.
+  design->getRegionQuery()->clearGuides();
   int cnt = 0;
-  //for (auto &[netName, rects]:tmpGuides) {
-  //  if (design->getTopBlock()->name2net.find(netName) == design->getTopBlock()->name2net.end()) {
-  //    cout <<"Error: postProcessGuide cannot find net" <<endl;
-  //    exit(1);
-  //  }
-  //  auto net = design->getTopBlock()->name2net[netName];
   for (auto &[net, rects]:tmpGuides) {
     genGuides(net, rects);
     cnt++;
