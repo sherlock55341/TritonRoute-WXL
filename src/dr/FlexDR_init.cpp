@@ -2224,80 +2224,59 @@ void FlexDRWorker::initNets_regionQuery() {
   workerRegionQuery.init();
 }
 
-void FlexDRWorker::initNets_numPinsIn() {
-  vector<rq_rptr_value_t<drPin> > allPins;
-  frPoint pt;
-  for (auto &net: nets) {
-    for (auto &pin: net->getPins()) {
-      bool hasPrefAP = false;
-      drAccessPattern *firstAP = nullptr;
-      for (auto &ap: pin->getAccessPatterns()) {
-        if (firstAP == nullptr) {
-          firstAP = ap.get();
-        }
-        if (ap->getPinCost() == 0) {
-          ap->getPoint(pt);
-          allPins.push_back(make_pair(box_t(point_t(pt.x(), pt.y()), point_t(pt.x(), pt.y())), pin.get()));
-          hasPrefAP = true;
-          break;
-        }
-      }
-      if (!hasPrefAP) {
-        firstAP->getPoint(pt);
-        allPins.push_back(make_pair(box_t(point_t(pt.x(), pt.y()), point_t(pt.x(), pt.y())), pin.get()));
-      }
+namespace {
+
+// Terminal and boundary pin construction each supply at least one access pattern.
+// Pin density uses the first zero-cost point in insertion order, or the first point.
+frPoint pinLocationForDensity(const drPin& pin) {
+  const auto& patterns = pin.getAccessPatterns();
+  const auto* selected = patterns.front().get();
+  for (const auto& pattern : patterns) {
+    if (pattern->getPinCost() == 0) {
+      selected = pattern.get();
+      break;
     }
   }
-  bgi::rtree<rq_rptr_value_t<drPin>, bgi::quadratic<16> > pinRegionQuery(allPins);
-  for (auto &net: nets) {
-    frCoord x1 = getExtBox().right();
-    frCoord x2 = getExtBox().left();
-    frCoord y1 = getExtBox().top();
-    frCoord y2 = getExtBox().bottom();
-    for (auto &pin: net->getPins()) {
-      bool hasPrefAP = false;
-      drAccessPattern *firstAP = nullptr;
-      for (auto &ap: pin->getAccessPatterns()) {
-        if (firstAP == nullptr) {
-          firstAP = ap.get();
-        }
-        if (ap->getPinCost() == 0) {
-          ap->getPoint(pt);
-          hasPrefAP = true;
-          break;
-        }
-      }
-      if (!hasPrefAP) {
-        firstAP->getPoint(pt);
-      }
+  frPoint location;
+  selected->getPoint(location);
+  return location;
+}
 
-      if (pt.x() < x1) {
-        x1 = pt.x();
-      }
-      if (pt.x() > x2) {
-        x2 = pt.x();
-      }
-      if (pt.y() < y1) {
-        y1 = pt.y();
-      }
-      if (pt.y() > y2) {
-        y2 = pt.y();
-      }
+} // namespace
+
+void FlexDRWorker::initNets_numPinsIn() {
+  vector<rq_rptr_value_t<drPin>> pins;
+  for (const auto& net : nets) {
+    for (const auto& pin : net->getPins()) {
+      const auto location = pinLocationForDensity(*pin);
+      const point_t point(location.x(), location.y());
+      pins.emplace_back(box_t(point, point), pin.get());
     }
-    //x1++;
-    //x2--;
-    //y1++;
-    //y2--;
-    if (x1 <= x2 && y1 <= y2) {
-      box_t boostb = box_t(point_t(x1, y1), point_t(x2, y2));
-      allPins.clear();
-      pinRegionQuery.query(bgi::intersects(boostb), back_inserter(allPins));
-      net->setNumPinsIn(allPins.size());
-      frBox tmpBox(x1, y1, x2, y2);
-      net->setPinBox(tmpBox);
+  }
+  bgi::rtree<rq_rptr_value_t<drPin>, bgi::quadratic<16>> pinRegionQuery(pins);
+
+  const auto& extBox = getExtBox();
+  for (const auto& net : nets) {
+    frCoord left = extBox.right();
+    frCoord right = extBox.left();
+    frCoord bottom = extBox.top();
+    frCoord top = extBox.bottom();
+    for (const auto& pin : net->getPins()) {
+      const auto location = pinLocationForDensity(*pin);
+      left = min(left, location.x());
+      right = max(right, location.x());
+      bottom = min(bottom, location.y());
+      top = max(top, location.y());
+    }
+    if (left <= right && bottom <= top) {
+      const box_t bounds(point_t(left, bottom), point_t(right, top));
+      pins.clear();
+      pinRegionQuery.query(bgi::intersects(bounds), back_inserter(pins));
+      net->setNumPinsIn(pins.size());
+      net->setPinBox(frBox(left, bottom, right, top));
     } else {
       net->setNumPinsIn(99999);
-      net->setPinBox(getExtBox());
+      net->setPinBox(extBox);
     }
   }
 }
