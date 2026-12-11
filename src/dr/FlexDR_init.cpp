@@ -53,7 +53,8 @@ void FlexDRWorker::initNetObjs_pathSeg(frPathSeg* pathSeg,
   const frCoord lastTrack = vertical ? box.right() : box.top();
   // Initial routing assigns the high-edge track to the neighboring worker.
   if (track < firstTrack || track > lastTrack || (isInitDR() && track == lastTrack)) {
-    netExtObjs[net].push_back(make_unique<drPathSeg>(*pathSeg));
+    auto piece = make_unique<drPathSeg>(*pathSeg);
+    netExtObjs[net].push_back(std::move(piece));
     return;
   }
 
