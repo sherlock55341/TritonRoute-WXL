@@ -33,6 +33,8 @@ Full-router ThreadSanitizer with OpenMP Archer detected four concurrent writes t
 
 The shared-host timing queue is in `/data/cyzhao/tritonroute-wxl/75c4f9c/paired-matrix-WAE9TF`. It lets the current predecessor pilot finish, samples idle physical cores and memory pressure, and serializes timed runs on matched cores and one NUMA node. Each case has nine reference/reference pairs to measure host noise and nine alternating candidate/reference pairs against each reference. Raw durations, peak RSS and per-run hashes are retained with the selected cores.
 
+The frozen `75c4f9c` Release build and its primary build both have SHA-256 `852bb61f24fcaf5b9b074b3bbd9981c37165582c50441998394d60bd47dbf6af`. The real-design repeat matrix at `/data/cyzhao/tritonroute-wxl/75c4f9c/stress/matrix.json` contains 64 runs. For each year's guided test1 and each of 1, 2, 4 and 8 threads, it specifies five default repeats and one run for each of three nondefault seeds. Each candidate run is compared to the original and predecessor run with the same configuration and repetition. The first one-thread ISPD18 test1 repeat matched both sets of official metrics and the predecessor's routed DEF. Its reports are under `stress/ispd18_test1-1-default-1` in that archive.
+
 The original reference is `cdca66c`. The phase records link individual results to their exact revisions. Full phase acceptance and release-wide performance remain open. A successful result on an earlier candidate applies to that binary.
 
 | Candidate / reference | Check and observation | Evidence | Reviewer | Verdict |
