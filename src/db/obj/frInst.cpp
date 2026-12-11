@@ -28,44 +28,45 @@
 
 #include "db/obj/frInst.h"
 #include "frBlock.h"
-using namespace std;
 using namespace fr;
 
-void frInst::getBBox (frBox &boxIn) const {
-  getRefBlock()->getBBox(boxIn);
-  frTransform xform;
-  getTransform(xform);
-  frPoint origin(boxIn.left(), boxIn.bottom());
-  origin.transform(frTransform(0, 0, xform.orient()));
-  xform.set(xform.xOffset() + origin.x(), xform.yOffset() + origin.y());
-  frPoint s(boxIn.right(), boxIn.top());
-  xform.updateXform(s);
-  boxIn.transform(xform);
-}
+namespace {
 
-void frInst::getBoundaryBBox (frBox &boxIn) const {
-  getRefBlock()->getBoundaryBBox(boxIn);
-  frTransform xform;
-  getTransform(xform);
-  frPoint origin(boxIn.left(), boxIn.bottom());
-  origin.transform(frTransform(0, 0, xform.orient()));
-  xform.set(xform.xOffset() + origin.x(), xform.yOffset() + origin.y());
-  frPoint s(boxIn.right(), boxIn.top());
-  xform.updateXform(s);
-  boxIn.transform(xform);
-}
-
-void frInst::getUpdatedXform(frTransform &in, bool noOrient) const {
-  getTransform(in);
-  frBox mbox;
-  getRefBlock()->getBoundaryBBox(mbox);
-  frPoint origin(mbox.left(), mbox.bottom());
-  origin.transform(frTransform(0, 0, in.orient()));
-  in.set(in.xOffset() + origin.x(), in.yOffset() + origin.y());
-  if (!noOrient) {
-    frPoint s(mbox.right(), mbox.top());
-    in.updateXform(s);
+// Reference bounds and placement offsets are in DBU. Keep the oriented
+// lower-left shift even when PA asks for a translation-only transform.
+void adjustForReferenceBounds(frTransform& placement, const frBox& bounds, bool noOrient) {
+  frPoint origin = bounds.lowerLeft();
+  origin.transform(frTransform(0, 0, placement.orient()));
+  placement.set(placement.xOffset() + origin.x(), placement.yOffset() + origin.y());
+  if (noOrient) {
+    placement.set(frOrient(frcR0));
   } else {
-    in.set(frOrient(frcR0));
+    frPoint upperRight = bounds.upperRight();
+    placement.updateXform(upperRight);
   }
+}
+
+} // namespace
+
+void frInst::getBBox(frBox& box) const {
+  getRefBlock()->getBBox(box);
+  frTransform placement;
+  getTransform(placement);
+  adjustForReferenceBounds(placement, box, false);
+  box.transform(placement);
+}
+
+void frInst::getBoundaryBBox(frBox& box) const {
+  getRefBlock()->getBoundaryBBox(box);
+  frTransform placement;
+  getTransform(placement);
+  adjustForReferenceBounds(placement, box, false);
+  box.transform(placement);
+}
+
+void frInst::getUpdatedXform(frTransform& placement, bool noOrient) const {
+  getTransform(placement);
+  frBox bounds;
+  getRefBlock()->getBoundaryBBox(bounds);
+  adjustForReferenceBounds(placement, bounds, noOrient);
 }
