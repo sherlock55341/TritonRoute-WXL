@@ -224,7 +224,7 @@ namespace fr {
       void mergeSplitConnFigs(std::list<std::shared_ptr<frConnFig> > &connFigs);
       void splitVia_helper(frLayerNum layerNum, int isH, frCoord trackLoc, frCoord x, frCoord y, 
                            std::vector< std::vector< std::map<frCoord, std::vector<std::shared_ptr<frPathSeg> > > > > &mergedPathSegs);
-      int writeDef(const std::string& referencePath, const std::string& outputPath);
+      void writeDef(const std::string& referencePath, const std::string& outputPath);
     };
   }
 }

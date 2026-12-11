@@ -26,6 +26,10 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <cerrno>
+#include <memory>
+#include <stdexcept>
+#include <system_error>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -52,9 +56,6 @@
 //using namespace std;
 using namespace fr;
 
-char defaultName[64];
-char defaultOut[64];
-
 // Global variables
 FILE* fout;
 io::Writer* userData;
@@ -63,8 +64,6 @@ int isSumSet;      // to keep track if within SUM
 int isProp = 0;    // for PROPERTYDEFINITIONS
 int begOperand;    // to keep track for constraint, to print - as the 1st char
 static double curVer = 0;
-static int setSNetWireCbk = 0;
-static int isSessionless = 0;
 static int ignoreRowNames = 0;
 static int ignoreViaNames = 0;
 static int testDebugPrint = 0;  // test for ccr1488696
@@ -3017,518 +3016,200 @@ void printWarning(const char *str)
     fprintf(stderr, "%s\n", str);
 }
 
-int io::Writer::writeDef(const std::string& referencePath, const std::string& outputPath) {
-  //int num = 99;
-  char* inFile[6];
-  //char* outFile;
-  FILE* f;
-  int res;
-  int noCalls = 0;
-//  long start_mem;
-  //int retStr = 0;
-  int numInFile = 0;
-  int fileCt = 0;
-  int test1 = 0;
-  int test2 = 0;
-  int noNetCb = 0;
-  int ccr749853 = 0;
-  int line_num_print_interval = 50;
+namespace {
 
-#ifdef WIN32
-    // Enable two-digit exponent format
-    _set_output_format(_TWO_DIGIT_EXPONENT);
-#endif
+void registerWriterCallbacks(io::Writer* writer) {
+  defrSetWarningLogFunction(printWarning);
 
-//  start_mem = (long)sbrk(0);
+  defrSetUserData(writer);
+  defrSetDesignCbk(dname);
+  defrSetTechnologyCbk(tname);
+  defrSetExtensionCbk(extension);
+  defrSetDesignEndCbk(done);
+  defrSetPropDefStartCbk(propstart);
+  defrSetPropCbk(prop);
+  defrSetPropDefEndCbk(propend);
+  defrSetNetCbk(netf);
+  defrSetNetNameCbk(netNamef);
+  defrSetNetNonDefaultRuleCbk(nondefRulef);
+  defrSetNetSubnetNameCbk(subnetNamef);
+  defrSetNetPartialPathCbk(netpath);
+  defrSetSNetCbk(snetf);
+  defrSetComponentMaskShiftLayerCbk(compMSL);
+  defrSetComponentCbk(compf);
+  defrSetAddPathToNet();
+  defrSetHistoryCbk(hist);
+  defrSetConstraintCbk(constraint);
+  defrSetAssertionCbk(constraint);
+  defrSetArrayNameCbk(an);
+  defrSetFloorPlanNameCbk(fn);
+  defrSetDividerCbk(dn);
+  defrSetBusBitCbk(bbn);
+  defrSetNonDefaultCbk(ndr);
 
-  // inFile[0] = defaultName;
-  // char *cstr = new char[DEF_FILE.length() + 1];
-  // strcpy(cstr, DEF_FILE.c_str());
-  char *cstr = new char[referencePath.length() + 1];
-  strcpy(cstr, referencePath.c_str());
-  inFile[numInFile++] = cstr;
-  // std::cout << inFile[0] << std::endl;
-  //outFile = defaultOut;
-  // fout = stdout;
-  fout = fopen(outputPath.c_str(), "w");
-  userData = this;
+  defrSetAssertionsStartCbk(constraintst);
+  defrSetConstraintsStartCbk(constraintst);
+  defrSetComponentStartCbk(cs);
+  defrSetPinPropStartCbk(cs);
+  defrSetNetStartCbk(cs);
+  defrSetStartPinsCbk(cs);
+  defrSetViaStartCbk(cs);
+  defrSetRegionStartCbk(cs);
+  defrSetSNetStartCbk(cs);
+  defrSetGroupsStartCbk(cs);
+  defrSetScanchainsStartCbk(cs);
+  defrSetIOTimingsStartCbk(cs);
+  defrSetFPCStartCbk(cs);
+  defrSetTimingDisablesStartCbk(cs);
+  defrSetPartitionsStartCbk(cs);
+  defrSetBlockageStartCbk(cs);
+  defrSetSlotStartCbk(cs);
+  defrSetFillStartCbk(cs);
+  defrSetNonDefaultStartCbk(cs);
+  defrSetStylesStartCbk(cs);
 
-  // while (argc--) {
-  //   if (strcmp(*argv, "-d") == 0) {
-  //     argv++;
-  //     argc--;
-  //     sscanf(*argv, "%d", &num);
-  //     defiSetDebug(num, 1);
-  //   } else if (strcmp(*argv, "-nc") == 0) {
-  //     noCalls = 1;
-  //   } else if (strcmp(*argv, "-o") == 0) {
-  //     argv++;
-  //     argc--;
-  //     outFile = *argv;
-  //     if ((fout = fopen(outFile, "w")) == 0) {
-  //         fprintf(stderr, "ERROR: could not open output file\n");
-  //         return 2;
-  //       }
-  //   } else if (strcmp(*argv, "-verStr") == 0) {
-  //       /* New to set the version callback routine to return a string    */
-  //       /* instead of double.                                            */
-  //       retStr = 1;
-  //   } else if (strcmp(*argv, "-i") == 0) {
-  //       argv++;
-  //       argc--;
-  //       line_num_print_interval = atoi(*argv);
-  //   } else if (strcmp(*argv, "-test1") == 0) {
-  //     test1 = 1;
-  //   } else if (strcmp(*argv, "-test2") == 0) {
-  //     test2 = 1;
-  //   } else if (strcmp(*argv, "-noNet") == 0) {
-  //     noNetCb = 1;
-  //   } else if (strcmp(*argv, "-ccr749853") == 0) {
-  //     ccr749853 = 1;
-  //   } else if (strcmp(*argv, "-ccr1131444") == 0) {
-  //       ccr1131444 = 1;
-  //   } else if (strcmp(*argv, "-testDebugPrint") == 0) {
-  //       testDebugPrint = 1;
-  //   } else if (strcmp(*argv, "-sessionless") == 0) {
-  //       isSessionless = 1;
-  //   } else if (strcmp(*argv, "-ignoreRowNames") == 0) {
-  //       ignoreRowNames = 1;
-  //   } else if (strcmp(*argv, "-ignoreViaNames") == 0) {
-  //         ignoreViaNames = 1;
-  //   } else if (argv[0][0] != '-') {
-  //     if (numInFile >= 6) {
-  //       fprintf(stderr, "ERROR: too many input files, max = 6.\n");
-  //       return 2;
-  //     }
-  //     inFile[numInFile++] = *argv;
-  //   } else if ((strcmp(*argv, "-h") == 0) || (strcmp(*argv, "--help") == 0)) {
-  //     fprintf(stderr, "Usage: defrw (<option>|<file>)* \n");
-  //     fprintf(stderr, "Files:\n");
-  //     fprintf(stderr, "\tupto 6 DEF files many be supplied.\n");
-  //     fprintf(stderr, "\tif <defFileName> is set to 'STDIN' - takes data from stdin.\n");
-  //     fprintf(stderr, "Options:\n");
-  //     fprintf(stderr, "\t-i <num_lines> -- sets processing msg interval (default: 50 lines).\n");
-  //     fprintf(stderr, "\t-nc            -- no functional callbacks will be called.\n");
-  //     fprintf(stderr, "\t-o <out_file>  -- write output to the file.\n");
-  //     fprintf(stderr, "\t-ignoreRowNames   -- don't output row names.\n");
-  //     fprintf(stderr, "\t-ignoreViaNames   -- don't output via names.\n");
-  //     return 2;
-  //   } else if (strcmp(*argv, "-setSNetWireCbk") == 0) {
-  //     setSNetWireCbk = 1;
-  //   } else {
-  //     fprintf(stderr, "ERROR: Illegal command line option: '%s'\n", *argv);
-  //     return 2;
-  //   }
+  defrSetNetExtCbk(ext);
+  defrSetComponentExtCbk(ext);
+  defrSetPinExtCbk(ext);
+  defrSetViaExtCbk(ext);
+  defrSetNetConnectionExtCbk(ext);
+  defrSetGroupExtCbk(ext);
+  defrSetScanChainExtCbk(ext);
+  defrSetIoTimingsExtCbk(ext);
+  defrSetPartitionsExtCbk(ext);
 
-  //   argv++;
-  // }
+  defrSetUnitsCbk(unitsFn);
+  defrSetVersionStrCbk(versStr);
+  defrSetCaseSensitiveCbk(casesens);
 
+  defrSetSiteCbk((defrSiteCbkFnType)cls);
+  defrSetCanplaceCbk((defrSiteCbkFnType)cls);
+  defrSetCannotOccupyCbk((defrSiteCbkFnType)cls);
+  defrSetDieAreaCbk((defrBoxCbkFnType)cls);
+  defrSetPinCapCbk((defrPinCapCbkFnType)cls);
+  defrSetPinCbk((defrPinCbkFnType)cls);
+  defrSetPinPropCbk((defrPinPropCbkFnType)cls);
+  defrSetDefaultCapCbk((defrIntegerCbkFnType)cls);
+  defrSetRowCbk((defrRowCbkFnType)cls);
+  defrSetTrackCbk((defrTrackCbkFnType)cls);
+  defrSetGcellGridCbk((defrGcellGridCbkFnType)cls);
+  defrSetViaCbk((defrViaCbkFnType)cls);
+  defrSetRegionCbk((defrRegionCbkFnType)cls);
+  defrSetGroupNameCbk((defrStringCbkFnType)cls);
+  defrSetGroupMemberCbk((defrStringCbkFnType)cls);
+  defrSetGroupCbk((defrGroupCbkFnType)cls);
+  defrSetScanchainCbk((defrScanchainCbkFnType)cls);
+  defrSetIOTimingCbk((defrIOTimingCbkFnType)cls);
+  defrSetFPCCbk((defrFPCCbkFnType)cls);
+  defrSetTimingDisableCbk((defrTimingDisableCbkFnType)cls);
+  defrSetPartitionCbk((defrPartitionCbkFnType)cls);
+  defrSetBlockageCbk((defrBlockageCbkFnType)cls);
+  defrSetSlotCbk((defrSlotCbkFnType)cls);
+  defrSetFillCbk((defrFillCbkFnType)cls);
+  defrSetStylesCbk((defrStylesCbkFnType)cls);
 
+  defrSetAssertionsEndCbk(endfunc);
+  defrSetComponentEndCbk(endfunc);
+  defrSetConstraintsEndCbk(endfunc);
+  defrSetNetEndCbk(endfunc);
+  defrSetFPCEndCbk(endfunc);
+  defrSetGroupsEndCbk(endfunc);
+  defrSetIOTimingsEndCbk(endfunc);
+  defrSetPartitionsEndCbk(endfunc);
+  defrSetRegionEndCbk(endfunc);
+  defrSetSNetEndCbk(endfunc);
+  defrSetScanchainsEndCbk(endfunc);
+  defrSetPinEndCbk(endfunc);
+  defrSetTimingDisablesEndCbk(endfunc);
+  defrSetViaEndCbk(endfunc);
+  defrSetPinPropEndCbk(endfunc);
+  defrSetBlockageEndCbk(endfunc);
+  defrSetSlotEndCbk(endfunc);
+  defrSetFillEndCbk(endfunc);
+  defrSetNonDefaultEndCbk(endfunc);
+  defrSetStylesEndCbk(endfunc);
 
-  //defrSetLogFunction(myLogFunction);
-  //defrSetWarningLogFunction(myWarningLogFunction);
-  // std::cout << "1\n";
-  if (isSessionless) {
-      defrInitSession(0);
-    defrSetLongLineNumberFunction(lineNumberCB);
-    defrSetDeltaNumberLines(line_num_print_interval);
-  }
+  defrSetMallocFunction(mallocCB);
+  defrSetReallocFunction(reallocCB);
+  defrSetFreeFunction(freeCB);
 
-  // defrInitSession(isSessionless ? 0 : 1);
-  defrInitSession(1);
-  // std::cout << "2\n";
-  if (noCalls == 0) {
-    // std::cout << "3\n";
-    // fprintf(fout, "xxx\n");
-    defrSetWarningLogFunction(printWarning);
+  defrSetAssertionWarnings(3);
+  defrSetBlockageWarnings(3);
+  defrSetCaseSensitiveWarnings(3);
+  defrSetComponentWarnings(3);
+  defrSetConstraintWarnings(0);
+  defrSetDefaultCapWarnings(3);
+  defrSetGcellGridWarnings(3);
+  defrSetIOTimingWarnings(3);
+  defrSetNetWarnings(3);
+  defrSetNonDefaultWarnings(3);
+  defrSetPinExtWarnings(3);
+  defrSetPinWarnings(3);
+  defrSetRegionWarnings(3);
+  defrSetRowWarnings(3);
+  defrSetScanchainWarnings(3);
+  defrSetSNetWarnings(3);
+  defrSetStylesWarnings(3);
+  defrSetTrackWarnings(3);
+  defrSetUnitsWarnings(3);
+  defrSetVersionWarnings(3);
+  defrSetViaWarnings(3);
+  defrSetLongLineNumberFunction(lineNumberCB);
+  defrSetDeltaNumberLines(50);
+  defrSetOpenLogFileAppend();
+}
 
-
-    defrSetUserData((lefiUserData)this);
-    // std::cout << "3.5 \n";
-    defrSetDesignCbk(dname);
-    // std::cout << "4\n";
-    defrSetTechnologyCbk(tname);
-    defrSetExtensionCbk(extension);
-    defrSetDesignEndCbk(done);
-    defrSetPropDefStartCbk(propstart);
-    defrSetPropCbk(prop);
-    defrSetPropDefEndCbk(propend);
-    /* Test for CCR 766289*/
-    if (!noNetCb)
-      defrSetNetCbk(netf);
-    defrSetNetNameCbk(netNamef);
-    defrSetNetNonDefaultRuleCbk(nondefRulef);
-    defrSetNetSubnetNameCbk(subnetNamef);
-    defrSetNetPartialPathCbk(netpath);
-    defrSetSNetCbk(snetf);
-    // std::cout << "5\n";
-    //defrSetSNetPartialPathCbk(snetpath);
-    if (setSNetWireCbk)
-      defrSetSNetWireCbk(snetwire);
-    defrSetComponentMaskShiftLayerCbk(compMSL);
-    defrSetComponentCbk(compf);
-    defrSetAddPathToNet();
-    defrSetHistoryCbk(hist);
-    defrSetConstraintCbk(constraint);
-    defrSetAssertionCbk(constraint);
-    defrSetArrayNameCbk(an);
-    // std::cout << "6\n";
-    defrSetFloorPlanNameCbk(fn);
-    defrSetDividerCbk(dn);
-    defrSetBusBitCbk(bbn);
-    defrSetNonDefaultCbk(ndr);
-
-    defrSetAssertionsStartCbk(constraintst);
-    defrSetConstraintsStartCbk(constraintst);
-    defrSetComponentStartCbk(cs);
-    defrSetPinPropStartCbk(cs);
-    defrSetNetStartCbk(cs);
-    defrSetStartPinsCbk(cs);
-    defrSetViaStartCbk(cs);
-    defrSetRegionStartCbk(cs);
-    defrSetSNetStartCbk(cs);
-    // std::cout << "7\n";
-    defrSetGroupsStartCbk(cs);
-    defrSetScanchainsStartCbk(cs);
-    defrSetIOTimingsStartCbk(cs);
-    defrSetFPCStartCbk(cs);
-    defrSetTimingDisablesStartCbk(cs);
-    defrSetPartitionsStartCbk(cs);
-    defrSetBlockageStartCbk(cs);
-    defrSetSlotStartCbk(cs);
-    defrSetFillStartCbk(cs);
-    defrSetNonDefaultStartCbk(cs);
-    defrSetStylesStartCbk(cs);
-
-    // All of the extensions point to the same function.
-    defrSetNetExtCbk(ext);
-    defrSetComponentExtCbk(ext);
-    defrSetPinExtCbk(ext);
-    defrSetViaExtCbk(ext);
-    // std::cout << "8\n";
-    defrSetNetConnectionExtCbk(ext);
-    defrSetGroupExtCbk(ext);
-    defrSetScanChainExtCbk(ext);
-    defrSetIoTimingsExtCbk(ext);
-    defrSetPartitionsExtCbk(ext);
-
-    defrSetUnitsCbk(unitsFn);
-    //if (!retStr)
-    //   defrSetVersionCbk(vers);
-    //else
-       defrSetVersionStrCbk(versStr);
-    defrSetCaseSensitiveCbk(casesens);
-
-    // The following calls are an example of using one function "cls"
-    // to be the callback for many DIFFERENT types of constructs.
-    // We have to cast the function type to meet the requirements
-    // of each different set function.
-    defrSetSiteCbk((defrSiteCbkFnType)cls);
-    defrSetCanplaceCbk((defrSiteCbkFnType)cls);
-    defrSetCannotOccupyCbk((defrSiteCbkFnType)cls);
-    defrSetDieAreaCbk((defrBoxCbkFnType)cls);
-    defrSetPinCapCbk((defrPinCapCbkFnType)cls);
-    defrSetPinCbk((defrPinCbkFnType)cls);
-    defrSetPinPropCbk((defrPinPropCbkFnType)cls);
-    defrSetDefaultCapCbk((defrIntegerCbkFnType)cls);
-    defrSetRowCbk((defrRowCbkFnType)cls);
-    defrSetTrackCbk((defrTrackCbkFnType)cls);
-    defrSetGcellGridCbk((defrGcellGridCbkFnType)cls);
-    defrSetViaCbk((defrViaCbkFnType)cls);
-    defrSetRegionCbk((defrRegionCbkFnType)cls);
-    defrSetGroupNameCbk((defrStringCbkFnType)cls);
-    defrSetGroupMemberCbk((defrStringCbkFnType)cls);
-    defrSetGroupCbk((defrGroupCbkFnType)cls);
-    defrSetScanchainCbk((defrScanchainCbkFnType)cls);
-    defrSetIOTimingCbk((defrIOTimingCbkFnType)cls);
-    defrSetFPCCbk((defrFPCCbkFnType)cls);
-    defrSetTimingDisableCbk((defrTimingDisableCbkFnType)cls);
-    defrSetPartitionCbk((defrPartitionCbkFnType)cls);
-    defrSetBlockageCbk((defrBlockageCbkFnType)cls);
-    defrSetSlotCbk((defrSlotCbkFnType)cls);
-    defrSetFillCbk((defrFillCbkFnType)cls);
-    defrSetStylesCbk((defrStylesCbkFnType)cls);
-
-    defrSetAssertionsEndCbk(endfunc);
-    defrSetComponentEndCbk(endfunc);
-    defrSetConstraintsEndCbk(endfunc);
-    defrSetNetEndCbk(endfunc);
-    defrSetFPCEndCbk(endfunc);
-    defrSetFPCEndCbk(endfunc);
-    defrSetGroupsEndCbk(endfunc);
-    defrSetIOTimingsEndCbk(endfunc);
-    defrSetNetEndCbk(endfunc);
-    defrSetPartitionsEndCbk(endfunc);
-    defrSetRegionEndCbk(endfunc);
-    defrSetSNetEndCbk(endfunc);
-    defrSetScanchainsEndCbk(endfunc);
-    defrSetPinEndCbk(endfunc);
-    defrSetTimingDisablesEndCbk(endfunc);
-    defrSetViaEndCbk(endfunc);
-    defrSetPinPropEndCbk(endfunc);
-    defrSetBlockageEndCbk(endfunc);
-    defrSetSlotEndCbk(endfunc);
-    defrSetFillEndCbk(endfunc);
-    defrSetNonDefaultEndCbk(endfunc);
-    defrSetStylesEndCbk(endfunc);
-
-    defrSetMallocFunction(mallocCB);
-    defrSetReallocFunction(reallocCB);
-    defrSetFreeFunction(freeCB);
-
-    //defrSetRegisterUnusedCallbacks();
-
-    // Testing to set the number of warnings
-    defrSetAssertionWarnings(3);
-    defrSetBlockageWarnings(3);
-    defrSetCaseSensitiveWarnings(3);
-    defrSetComponentWarnings(3);
-    defrSetConstraintWarnings(0);
-    defrSetDefaultCapWarnings(3);
-    defrSetGcellGridWarnings(3);
-    defrSetIOTimingWarnings(3);
-    defrSetNetWarnings(3);
-    defrSetNonDefaultWarnings(3);
-    defrSetPinExtWarnings(3);
-    defrSetPinWarnings(3);
-    defrSetRegionWarnings(3);
-    defrSetRowWarnings(3);
-    defrSetScanchainWarnings(3);
-    defrSetSNetWarnings(3);
-    defrSetStylesWarnings(3);
-    defrSetTrackWarnings(3);
-    defrSetUnitsWarnings(3);
-    defrSetVersionWarnings(3);
-    defrSetViaWarnings(3);
-  }
-
-  if (! isSessionless) {
-    defrSetLongLineNumberFunction(lineNumberCB);
-    defrSetDeltaNumberLines(line_num_print_interval);
-  }
-
-  (void) defrSetOpenLogFileAppend();
-
-  if (ccr749853) {
-    defrSetTotalMsgLimit (5);
-    defrSetLimitPerMsg (6008, 2);
-
-  } 
-
-  if (test1) {  // for special tests
-     for (fileCt = 0; fileCt < numInFile; fileCt++) {
-       if ((f = fopen(inFile[fileCt],"r")) == 0) {
-         fprintf(stderr,"Couldn't open input file '%s'\n", inFile[fileCt]);
-         return(2);
-       }
-       // Set case sensitive to 0 to start with, in History & PropertyDefinition
-       // reset it to 1.
-       res = defrRead(f, inFile[fileCt], userData, 1);
-
-       if (res)
-          fprintf(stderr, "Reader returns bad status.\n", inFile[fileCt]);
-
-       (void)defrPrintUnusedCallbacks(fout);
-       (void)defrReleaseNResetMemory();
-       (void)defrUnsetNonDefaultCbk(); 
-       (void)defrUnsetNonDefaultStartCbk(); 
-       (void)defrUnsetNonDefaultEndCbk(); 
-     }
-  }
-  else if (test2) {  // for special tests
-    // this test is design to test the 3 APIs, defrDisableParserMsgs,
-    // defrEnableParserMsgs & defrEnableAllMsgs
-    // It uses the file ccr523879.def.  This file will parser 3 times
-    // 1st it will have defrDisableParserMsgs set to both 7010 & 7016
-    // 2nd will enable 7016 by calling defrEnableParserMsgs
-    // 3rd enable all msgs by call defrEnableAllMsgs
-
-    //int nMsgs = 2;
-    int dMsgs[2];
-
-    for (fileCt = 0; fileCt < numInFile; fileCt++) {
-       if (fileCt == 0) {
-          dMsgs[0] = 7010;
-          dMsgs[1] = 7016;
-          defrDisableParserMsgs (2, (int*)dMsgs);
-       } else if (fileCt == 1) {
-          dMsgs[0] = 7016;
-          defrEnableParserMsgs (1, (int*)dMsgs);
-       } else
-          defrEnableAllMsgs();
- 
-       if ((f = fopen(inFile[fileCt],"r")) == 0) {
-         fprintf(stderr,"Couldn't open input file '%s'\n", inFile[fileCt]);
-         return(2);
-       }
- 
-       res = defrRead(f, inFile[fileCt], userData, 1);
- 
-       if (res)
-          fprintf(stderr, "Reader returns bad status.\n", inFile[fileCt]);
- 
-       (void)defrPrintUnusedCallbacks(fout);
-       (void)defrReleaseNResetMemory();
-       (void)defrUnsetNonDefaultCbk();
-       (void)defrUnsetNonDefaultStartCbk();
-       (void)defrUnsetNonDefaultEndCbk();
+// The vendored reader has one callback table. Each synchronous write owns
+// its session and borrows the writer and output stream for the callbacks.
+class WriterSession {
+ public:
+  WriterSession(io::Writer* writer, FILE* output) {
+    if (defrInitSession(1) != 0) {
+      throw std::runtime_error("Cannot initialize DEF writer session");
     }
-  } else {
-     for (fileCt = 0; fileCt < numInFile; fileCt++) {
-       if (strcmp(inFile[fileCt], "STDIN") == 0) {
-            f = stdin;
-       } else if ((f = fopen(inFile[fileCt],"r")) == 0) {
-             fprintf(stderr,"Couldn't open input file '%s'\n", inFile[fileCt]);
-             return(2);
-       }
-       // Set case sensitive to 0 to start with, in History & PropertyDefinition
-       // reset it to 1.
-
-       res = defrRead(f, inFile[fileCt], userData, 1);
-
-       if (res)
-           fprintf(stderr, "Reader returns bad status.\n", inFile[fileCt]);
-
-       // Testing the aliases API.
-       //defrAddAlias ("alias1", "aliasValue1", 1);
-
-       //defiAlias_itr aliasStore;
-       //const char    *alias1Value = NULL;
-
-       //while (aliasStore.Next()) {
-       //    if (strcmp(aliasStore.Key(), "alias1") == 0) {
-       //         alias1Value = aliasStore.Data();
-       //    }
-       //} 
-
-       //if (!alias1Value || strcmp(alias1Value, "aliasValue1")) {
-       //      fprintf(stderr, "ERROR: Aliases don't work\n");
-       //}
-
-       (void)defrPrintUnusedCallbacks(fout);
-       (void)defrReleaseNResetMemory();
-       // LW 18/02/06
-       (void)defrUnsetNonDefaultCbk();
-       (void)defrUnsetNonDefaultStartCbk();
-       (void)defrUnsetNonDefaultEndCbk();
-    }
-    (void)defrUnsetCallbacks();
-    (void)defrSetUnusedCallbacks(unUsedCB);
+    userData = writer;
+    fout = output;
   }
 
-  // Unset all the callbacks
-  defrUnsetArrayNameCbk ();
-  defrUnsetAssertionCbk ();
-  defrUnsetAssertionsStartCbk ();
-  defrUnsetAssertionsEndCbk ();
-  defrUnsetBlockageCbk ();
-  defrUnsetBlockageStartCbk ();
-  defrUnsetBlockageEndCbk ();
-  defrUnsetBusBitCbk ();
-  defrUnsetCannotOccupyCbk ();
-  defrUnsetCanplaceCbk ();
-  defrUnsetCaseSensitiveCbk ();
-  defrUnsetComponentCbk ();
-  defrUnsetComponentExtCbk ();
-  defrUnsetComponentStartCbk ();
-  defrUnsetComponentEndCbk ();
-  defrUnsetConstraintCbk ();
-  defrUnsetConstraintsStartCbk ();
-  defrUnsetConstraintsEndCbk ();
-  defrUnsetDefaultCapCbk ();
-  defrUnsetDesignCbk ();
-  defrUnsetDesignEndCbk ();
-  defrUnsetDieAreaCbk ();
-  defrUnsetDividerCbk ();
-  defrUnsetExtensionCbk ();
-  defrUnsetFillCbk ();
-  defrUnsetFillStartCbk ();
-  defrUnsetFillEndCbk ();
-  defrUnsetFPCCbk ();
-  defrUnsetFPCStartCbk ();
-  defrUnsetFPCEndCbk ();
-  defrUnsetFloorPlanNameCbk ();
-  defrUnsetGcellGridCbk ();
-  defrUnsetGroupCbk ();
-  defrUnsetGroupExtCbk ();
-  defrUnsetGroupMemberCbk ();
-  defrUnsetComponentMaskShiftLayerCbk ();
-  defrUnsetGroupNameCbk ();
-  defrUnsetGroupsStartCbk ();
-  defrUnsetGroupsEndCbk ();
-  defrUnsetHistoryCbk ();
-  defrUnsetIOTimingCbk ();
-  defrUnsetIOTimingsStartCbk ();
-  defrUnsetIOTimingsEndCbk ();
-  defrUnsetIOTimingsExtCbk ();
-  defrUnsetNetCbk ();
-  defrUnsetNetNameCbk ();
-  defrUnsetNetNonDefaultRuleCbk ();
-  defrUnsetNetConnectionExtCbk ();
-  defrUnsetNetExtCbk ();
-  defrUnsetNetPartialPathCbk ();
-  defrUnsetNetSubnetNameCbk ();
-  defrUnsetNetStartCbk ();
-  defrUnsetNetEndCbk ();
-  defrUnsetNonDefaultCbk ();
-  defrUnsetNonDefaultStartCbk ();
-  defrUnsetNonDefaultEndCbk ();
-  defrUnsetPartitionCbk ();
-  defrUnsetPartitionsExtCbk ();
-  defrUnsetPartitionsStartCbk ();
-  defrUnsetPartitionsEndCbk ();
-  defrUnsetPathCbk ();
-  defrUnsetPinCapCbk ();
-  defrUnsetPinCbk ();
-  defrUnsetPinEndCbk ();
-  defrUnsetPinExtCbk ();
-  defrUnsetPinPropCbk ();
-  defrUnsetPinPropStartCbk ();
-  defrUnsetPinPropEndCbk ();
-  defrUnsetPropCbk ();
-  defrUnsetPropDefEndCbk ();
-  defrUnsetPropDefStartCbk ();
-  defrUnsetRegionCbk ();
-  defrUnsetRegionStartCbk ();
-  defrUnsetRegionEndCbk ();
-  defrUnsetRowCbk ();
-  defrUnsetScanChainExtCbk ();
-  defrUnsetScanchainCbk ();
-  defrUnsetScanchainsStartCbk ();
-  defrUnsetScanchainsEndCbk ();
-  defrUnsetSiteCbk ();
-  defrUnsetSlotCbk ();
-  defrUnsetSlotStartCbk ();
-  defrUnsetSlotEndCbk ();
-  defrUnsetSNetWireCbk ();
-  defrUnsetSNetCbk ();
-  defrUnsetSNetStartCbk ();
-  defrUnsetSNetEndCbk ();
-  defrUnsetSNetPartialPathCbk ();
-  defrUnsetStartPinsCbk ();
-  defrUnsetStylesCbk ();
-  defrUnsetStylesStartCbk ();
-  defrUnsetStylesEndCbk ();
-  defrUnsetTechnologyCbk ();
-  defrUnsetTimingDisableCbk ();
-  defrUnsetTimingDisablesStartCbk ();
-  defrUnsetTimingDisablesEndCbk ();
-  defrUnsetTrackCbk ();
-  defrUnsetUnitsCbk ();
-  defrUnsetVersionCbk ();
-  defrUnsetVersionStrCbk ();
-  defrUnsetViaCbk ();
-  defrUnsetViaExtCbk ();
-  defrUnsetViaStartCbk ();
-  defrUnsetViaEndCbk ();
+  ~WriterSession() {
+    defrClear();
+    userData = nullptr;
+    fout = nullptr;
+  }
+  WriterSession(const WriterSession&) = delete;
+  WriterSession& operator=(const WriterSession&) = delete;
+};
 
-  fclose(fout);
+} // namespace
 
-  // Release allocated singleton data.
-  defrClear();
-  delete[] cstr;
+void io::Writer::writeDef(const std::string& referencePath, const std::string& outputPath) {
+  using File = std::unique_ptr<FILE, decltype(&std::fclose)>;
+  File input(nullptr, &std::fclose);
+  FILE* source = stdin;
+  if (referencePath != "STDIN") {
+    input.reset(std::fopen(referencePath.c_str(), "r"));
+    if (!input) {
+      throw std::system_error(errno, std::generic_category(), "Cannot read DEF " + referencePath);
+    }
+    source = input.get();
+  }
 
-  return res;
+  File output(std::fopen(outputPath.c_str(), "w"), &std::fclose);
+  if (!output) {
+    throw std::system_error(errno, std::generic_category(), "Cannot write DEF " + outputPath);
+  }
+  {
+    WriterSession session(this, output.get());
+    registerWriterCallbacks(this);
+    if (defrRead(source, referencePath.c_str(), this, 1) != 0 || std::ferror(source)) {
+      throw std::runtime_error("Failed to read complete DEF " + referencePath);
+    }
+    defrPrintUnusedCallbacks(output.get());
+  }
+  const bool writeFailed = std::ferror(output.get());
+  if (std::fclose(output.release()) != 0 || writeFailed) {
+    throw std::runtime_error("Failed to write complete DEF " + outputPath);
+  }
 }
 
 #pragma GCC diagnostic pop
