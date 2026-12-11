@@ -343,56 +343,27 @@ using namespace fr;
   return static_cast<frDirEnum>(currDirVal);
 }
 
-void FlexGridGraph::getNextGrid(frMIdx &gridX, frMIdx &gridY, frMIdx &gridZ, const frDirEnum dir) {
-  switch(dir) {
-    case frDirEnum::E:
-      ++gridX;
-      break;
-    case frDirEnum::S:
-      --gridY;
-      break;
-    case frDirEnum::W:
-      --gridX;
-      break;
-    case frDirEnum::N:
-      ++gridY;
-      break;
-    case frDirEnum::U:
-      ++gridZ;
-      break;
-    case frDirEnum::D:
-      --gridZ;
-      break;
-    default:
-      ;
+namespace {
+// A predecessor is one step opposite the direction recorded during expansion.
+void stepGrid(frMIdx& x, frMIdx& y, frMIdx& z, frDirEnum direction, int step) {
+  switch (direction) {
+    case frDirEnum::E: x += step; break;
+    case frDirEnum::W: x -= step; break;
+    case frDirEnum::N: y += step; break;
+    case frDirEnum::S: y -= step; break;
+    case frDirEnum::U: z += step; break;
+    case frDirEnum::D: z -= step; break;
+    default: break;
   }
-  return;
+}
+} // namespace
+
+void FlexGridGraph::getNextGrid(frMIdx& x, frMIdx& y, frMIdx& z, frDirEnum direction) {
+  stepGrid(x, y, z, direction, 1);
 }
 
-void FlexGridGraph::getPrevGrid(frMIdx &gridX, frMIdx &gridY, frMIdx &gridZ, const frDirEnum dir) const {
-  switch(dir) {
-    case frDirEnum::E:
-      --gridX;
-      break;
-    case frDirEnum::S:
-      ++gridY;
-      break;
-    case frDirEnum::W:
-      ++gridX;
-      break;
-    case frDirEnum::N:
-      --gridY;
-      break;
-    case frDirEnum::U:
-      --gridZ;
-      break;
-    case frDirEnum::D:
-      ++gridZ;
-      break;
-    default:
-      ;
-  }
-  return;
+void FlexGridGraph::getPrevGrid(frMIdx& x, frMIdx& y, frMIdx& z, frDirEnum direction) const {
+  stepGrid(x, y, z, direction, -1);
 }
 
 /*inline*/ frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid &currGrid, const frDirEnum &dir) {
