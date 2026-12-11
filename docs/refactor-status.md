@@ -1,0 +1,40 @@
+# Router refactor qualification
+
+## Implementation
+
+| Area | Reversible changes and production callers |
+| --- | --- |
+| P0 | [Run inventory, resource calibration and original evaluator failures](ispd-baseline.md), [annual scoring](ispd-scoring.md) and [comparison protocol](ispd-comparison.md). |
+| P1 | [Configuration, file lifecycle and technology ownership](entry-refactor.md). |
+| P2 | [Instance placement, net ownership and spatial index updates](geometry-refactor.md). |
+| P3 | [Pin access](pin-access-refactor.md) and [rule preparation, track assignment and global guides](routing-stage-refactor.md). |
+| P4 | [Detailed-routing connectivity, grid traversal, priority, cost, worker queue and corner checks](detailed-routing-refactor.md). |
+| Integration candidate | `68b848b` also removes a process-global debug counter written by PA workers and synchronizes per-design no-access counts. The counter was read only inside disabled diagnostic output. |
+
+## Qualification
+
+The original reference is `cdca66c`. The phase records link individual results to their exact revisions. Full phase acceptance and release-wide performance remain open. A successful result on an earlier candidate applies to that binary.
+
+| Candidate / reference | Check and observation | Evidence | Reviewer | Verdict |
+| --- | --- | --- | --- | --- |
+| 95fee64 / cdca66c | Of seven available configurations in the independent snapshot, six had valid original scores. All measured metric and penalty deltas were zero. All six strict geometry comparisons flagged redundant via declarations; independent reconstruction matched twelve removed records against input LEF, with zero changes to net or connection records. Original ispd19_sample4 was rejected by Innovus. | build/p4/review-95fee64-validation-MWqQn2/{verified-existing,effective-vias}.json | performance and validation | passed for scored quality, failed for six strict DEFs |
+| 95fee64 / cdca66c | Independent replay of ispd19_sample2: 15519.01, 204350 DBU, 59 vias, zero opens, 28 metal shorts and 2 end-of-line violations. Every measured component matched the original. | build/p4/review-95fee64-validation-MWqQn2/independent-reruns.json | performance and validation | passed for quality |
+| 95fee64 | Release CTest and installation. The staged executable routed ispd18_sample through both modes and produced the same DEF and generated guide as 916f560. | build/p4/corners/{ctest.log,install.log,install.status} | author and C++ maintainability | passed for these cases |
+| 95fee64 | ASan/UBSan and leak checking. All five CTest fixtures and both years’ first sample through both routing modes at one thread. | build/sanitizers/95fee64/ctest.log, build/sanitizers/runs/95fee64 | author | passed for these checks |
+| 68b848b / 95fee64 | Staged Release executable, both ispd18_sample guide modes. Both DEFs and the generated guide matched the predecessor. | build/p5/qualified/{primary-ctest.log,install.status} | author | passed for these checks |
+| 68b848b / cdca66c | Real-design quality, repeated runs at 1/2/4/8 threads, fixed seeds 17/31/53 with OR_K=0.5, formal alternating wall time and RSS, full 27-case release matrix. | /data/cyzhao/tritonroute-wxl/68b848b, build/p5/qualified | pending | unverified |
+
+The measured original baseline can be regenerated from retained run directories:
+
+```sh
+python3 tools/ispd_baseline.py build/p0/runs /data/cyzhao/tritonroute-wxl/cdca66c/p0 \
+  --binary build/p0/original/build/TritonRoute
+```
+
+To rebuild the candidate's test executables:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
