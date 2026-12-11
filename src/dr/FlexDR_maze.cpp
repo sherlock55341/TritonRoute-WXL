@@ -1693,54 +1693,55 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
   }
 }
 
-bool FlexDRWorker::mazeIterInit_sortRerouteNets(int mazeIter, vector<drNet*> &rerouteNets) {
-  auto rerouteNetsComp1 = [](drNet* const &a, drNet* const &b) {
-                         frBox boxA, boxB;
-                         a->getPinBox(boxA);
-                         b->getPinBox(boxB);
-                         auto areaA = (boxA.right() - boxA.left()) * (boxA.top() - boxA.bottom());
-                         auto areaB = (boxB.right() - boxB.left()) * (boxB.top() - boxB.bottom());
-                         //auto areaA = (boxA.right() - boxA.left()) + (boxA.top() - boxA.bottom());
-                         //auto areaB = (boxB.right() - boxB.left()) + (boxB.top() - boxB.bottom());
-                         return (a->getNumPinsIn() == b->getNumPinsIn() ? (areaA == areaB ? a->getId() < b->getId() : areaA < areaB) : 
-                                                          a->getNumPinsIn() < b->getNumPinsIn());
-                         //return (areaA == areaB ? a->getId() < b->getId() : areaA > areaB);
-                         };
-  auto rerouteNetsComp2 = [](drNet* const &a, drNet* const &b) {
-                         return (a->getMarkerDist() == b->getMarkerDist() ? a->getId() < b->getId() : a->getMarkerDist() < b->getMarkerDist());
-                         };
-  auto rerouteNetsComp3 = [mazeIter](drNet* const &a, drNet* const &b) {
-                         frBox boxA, boxB;
-                         a->getPinBox(boxA);
-                         b->getPinBox(boxB);
-                         auto areaA = (boxA.right() - boxA.left()) * (boxA.top() - boxA.bottom());
-                         auto areaB = (boxB.right() - boxB.left()) * (boxB.top() - boxB.bottom());
-                         bool sol = (a->getNumPinsIn() == b->getNumPinsIn() ? (areaA == areaB ? a->getId() < b->getId() : areaA < areaB) : 
-                                                          a->getNumPinsIn() < b->getNumPinsIn());
-                         //if (mazeIter % 2 == 1) {
-                         //  sol = !sol;
-                         //}
-                         return (a->getMarkerDist() == b->getMarkerDist() ? sol : a->getMarkerDist() < b->getMarkerDist());
-                         };
-  bool sol = false;
-  // sort
+namespace {
+
+frCoord pinBoxArea(drNet* net) {
+  frBox box;
+  net->getPinBox(box);
+  return (box.right() - box.left()) * (box.top() - box.bottom());
+}
+
+bool byPinDensity(drNet* a, drNet* b) {
+  if (a->getNumPinsIn() != b->getNumPinsIn()) {
+    return a->getNumPinsIn() < b->getNumPinsIn();
+  }
+  const auto areaA = pinBoxArea(a);
+  const auto areaB = pinBoxArea(b);
+  return areaA == areaB ? a->getId() < b->getId() : areaA < areaB;
+}
+
+bool byMarkerDistance(drNet* a, drNet* b) {
+  if (a->getMarkerDist() == b->getMarkerDist()) {
+    return a->getId() < b->getId();
+  }
+  return a->getMarkerDist() < b->getMarkerDist();
+}
+
+bool byMarkerDistanceThenDensity(drNet* a, drNet* b) {
+  if (a->getMarkerDist() == b->getMarkerDist()) {
+    return byPinDensity(a, b);
+  }
+  return a->getMarkerDist() < b->getMarkerDist();
+}
+
+} // namespace
+
+bool FlexDRWorker::mazeIterInit_sortRerouteNets(int mazeIter, vector<drNet*>& rerouteNets) {
   if (mazeIter == 0) {
-    switch(getFixMode()) {
+    switch (getFixMode()) {
       case 0:
-      case 9: 
-        sort(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp1);
+      case 9:
+        sort(rerouteNets.begin(), rerouteNets.end(), byPinDensity);
         break;
       case 1:
       case 2:
-        sort(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp2);
+        sort(rerouteNets.begin(), rerouteNets.end(), byMarkerDistance);
         break;
       case 3:
       case 4:
       case 5:
-        sort(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp3);
+        sort(rerouteNets.begin(), rerouteNets.end(), byMarkerDistanceThenDensity);
         break;
-      default:
-        ;
     }
     const auto& settings = getDR()->getConfig().settings;
     if (settings.seed != -1 && rerouteNets.size() >= 2) {
@@ -1753,28 +1754,10 @@ bool FlexDRWorker::mazeIterInit_sortRerouteNets(int mazeIter, vector<drNet*> &re
       }
     }
 
-    sol = true;
-  } else {
-    switch(getFixMode()) {
-      case 0: 
-        sol = next_permutation(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp1);
-        // shuffle(rerouteNets.begin(), rerouteNets.end(), default_random_engine(0));
-        break;
-      case 1:
-      case 2:
-        break;
-      case 3:
-      case 4:
-      case 5:
-        //sol = next_permutation(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp1);
-        break;
-      default:
-        ;
-    }
-    sol = true;
+  } else if (getFixMode() == 0) {
+    next_permutation(rerouteNets.begin(), rerouteNets.end(), byPinDensity);
   }
-  return sol;
-  //return true;
+  return true;
 }
 
 /*
@@ -1882,31 +1865,13 @@ bool FlexDRWorker::mazeIterInit(int mazeIter, vector<drNet*> &rerouteNets) {
   return mazeIterInit_searchRepair(mazeIter, rerouteNets); //add to rerouteNets
 }
 
-void FlexDRWorker::route_2_init_getNets_sort(vector<drNet*> &rerouteNets) {
-  auto rerouteNetsComp1 = [](drNet* const &a, drNet* const &b) {
-                         frBox boxA, boxB;
-                         a->getPinBox(boxA);
-                         b->getPinBox(boxB);
-                         auto areaA = (boxA.right() - boxA.left()) * (boxA.top() - boxA.bottom());
-                         auto areaB = (boxB.right() - boxB.left()) * (boxB.top() - boxB.bottom());
-                         //auto areaA = (boxA.right() - boxA.left()) + (boxA.top() - boxA.bottom());
-                         //auto areaB = (boxB.right() - boxB.left()) + (boxB.top() - boxB.bottom());
-                         return (a->getNumPinsIn() == b->getNumPinsIn() ? (areaA == areaB ? a->getId() < b->getId() : areaA < areaB) : 
-                                                          a->getNumPinsIn() < b->getNumPinsIn());
-                         //return (areaA == areaB ? a->getId() < b->getId() : areaA > areaB);
-                         };
-  auto rerouteNetsComp2 = [](drNet* const &a, drNet* const &b) {
-                         return (a->getMarkerDist() == b->getMarkerDist() ? a->getId() < b->getId() : a->getMarkerDist() < b->getMarkerDist());
-                         };
-  // sort
+void FlexDRWorker::route_2_init_getNets_sort(vector<drNet*>& rerouteNets) {
   if (getRipupMode() == 1) {
-    sort(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp1);
+    sort(rerouteNets.begin(), rerouteNets.end(), byPinDensity);
   } else {
-    sort(rerouteNets.begin(), rerouteNets.end(), rerouteNetsComp2);
+    sort(rerouteNets.begin(), rerouteNets.end(), byMarkerDistance);
   }
 }
-
-
 
 void FlexDRWorker::route_2_init_getNets(vector<drNet*> &tmpNets) {
   initMazeCost_marker();
