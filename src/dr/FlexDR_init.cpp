@@ -5338,92 +5338,44 @@ void FlexDRWorker::initMazeCost_boundary_helper(drNet* net, bool isAddPathCost) 
 }
 
 void FlexDRWorker::initFixedObjs() {
-  bool enableOutput = false;
-  //bool enableOutput = true;
-  double dbu = getTech()->getDBUPerUU();
-  //auto &drcBox = getRouteBox();
-  auto &extBox = getExtBox(); // modified 6/18/19
-  if (enableOutput) {
-    cout << "  extBox (" << extBox.left()  / dbu << ", " << extBox.bottom() / dbu
-         << ") -- ("     << extBox.right() / dbu << ", " << extBox.top()    / dbu << "):\n";
-  }
-  //box_t queryBox(point_t(drcBox.left(), drcBox.bottom()), point_t(drcBox.right(), drcBox.top()));
+  const auto& extBox = getExtBox();
   box_t queryBox(point_t(extBox.left(), extBox.bottom()), point_t(extBox.right(), extBox.top()));
-  set<frBlockObject*> drcObjSet;
-  // fixed obj
-  int cnt = 0;
-  for (auto layerNum = getDesign()->getTech()->getBottomLayerNum(); 
-       layerNum <= design->getTech()->getTopLayerNum(); ++layerNum) {
-    auto regionQuery = getDesign()->getRegionQuery();
-    vector<rq_rptr_value_t<frBlockObject> > queryResult;
-    regionQuery->query(queryBox, layerNum, queryResult);
-    for (auto &objPair: queryResult) {
-      cnt ++;
-      if (drcObjSet.find(objPair.second) == drcObjSet.end()) {
-        drcObjSet.insert(objPair.second);
-        fixedObjs.push_back(objPair.second);
+  set<frBlockObject*> seen;
+  for (auto layer = getTech()->getBottomLayerNum(); layer <= getTech()->getTopLayerNum(); ++layer) {
+    vector<rq_rptr_value_t<frBlockObject>> hits;
+    getRegionQuery()->query(queryBox, layer, hits);
+    // One object can have several indexed shapes. Keep the first encounter in query order.
+    for (const auto& hit : hits) {
+      if (seen.find(hit.second) == seen.end()) {
+        seen.insert(hit.second);
+        fixedObjs.push_back(hit.second);
       }
     }
   }
-  //for (auto drcObj:drcObjSet) {
-  //  fixedObjs.push_back(drcObj);
-  //}
-  if (enableOutput) {
-    cout << "#fixed obj = " << fixedObjs.size() << "\n";
-  }
-  //cout << "#fixed obj (drworker) = " << cnt << "\n";
 }
 
 void FlexDRWorker::initMarkers() {
-  vector<frMarker*> result;
-  getRegionQuery()->queryMarker(getDrcBox(), result); // get all markers within drc box
-  // int numRecheckMarkers = 0;
-  for (auto mptr: result) {
-    // check recheck， if true， then markers.clear(), set drWorker bit to check drc at start
-    // recheck mark is complicated A.F.
-    // if (mptr->getConstraint()->typeId() != frConstraintTypeEnum::frcRecheckConstraint) {
-      markers.push_back(*mptr);
-    // } else {
-      // needRecheck = true;
-      // numRecheckMarkers++;
-    // }
+  vector<frMarker*> designMarkers;
+  getRegionQuery()->queryMarker(getDrcBox(), designMarkers);
+  for (const auto* marker : designMarkers) {
+    markers.push_back(*marker);
   }
   setInitNumMarkers(getNumMarkers());
-  // // this number is tied to how many ripup all iterations at the beginning
-  // if (getDRIter() <= 2) {
-  // // if (getRipupMode() == 1) {
-  //   if (getNumMarkers() == 0) {
-  //     setInitNumMarkers(1);
-  //   }
-  // }
 }
 
 void FlexDRWorker::init() {
-  // if initDR
-  //   get all instterm/term for each net
-  // else
-  //   1. get all insterm/term based on begin/end of pathseg, via
-  //   2. union and find
-  //
-  //using namespace std::chrono;
   initMarkers();
-  // if (!DRCTEST && isEnableDRC() && getDRIter() && getInitNumMarkers() == 0 && !needRecheck) {
-  //   return;
-  // }
+  // In a later DRC pass, mode 2 still revisits workers with no markers.
   if (isEnableDRC() && getDRIter() && getInitNumMarkers() == 0 && getRipupMode() != 2) {
     skipRouting = true;
   }
   if (skipRouting) {
     return;
   }
+
   initFixedObjs();
-  //high_resolution_clock::time_point t0 = high_resolution_clock::now();
   initNets();
-  //high_resolution_clock::time_point t1 = high_resolution_clock::now();
   initGridGraph();
-  //high_resolution_clock::time_point t2 = high_resolution_clock::now();
   initMazeIdx();
-  //high_resolution_clock::time_point t3 = high_resolution_clock::now();
   initMazeCost();
-  //high_resolution_clock::time_point t4 = high_resolution_clock::now();
 }
