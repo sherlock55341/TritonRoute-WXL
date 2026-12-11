@@ -41,8 +41,9 @@ FILE* ReferenceDef::createTemporary() {
   // Prefer the historical filename, but never truncate an existing file.
   std::string path = scratchName;
   int fd = open(path.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
-  if (fd < 0 && errno == EEXIST) {
-    path += ".XXXXXX";
+  if (fd < 0 && (errno == EEXIST || errno == ENAMETOOLONG)) {
+    const auto slash = path.rfind('/');
+    path = (slash == std::string::npos ? "" : path.substr(0, slash + 1)) + ".tritonroute-ref-XXXXXX";
     fd = mkstemp(path.data());
   }
   if (fd < 0) {

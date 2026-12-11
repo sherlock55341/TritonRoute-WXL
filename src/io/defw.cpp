@@ -3207,7 +3207,7 @@ class DefDestination {
         throw std::system_error(errno, std::generic_category(), "Cannot replace DEF " + path);
       }
       target = resolved.get();
-      std::string name = target + ".XXXXXX";
+      std::string name = target.substr(0, target.rfind('/') + 1) + ".tritonroute-def-XXXXXX";
       int fd = mkstemp(name.data());
       if (fd < 0) {
         throw std::system_error(errno, std::generic_category(), "Cannot stage DEF " + path);
