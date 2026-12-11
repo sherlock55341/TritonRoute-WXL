@@ -4053,496 +4053,143 @@ void FlexDRWorker::route_queue_update_queue(const vector<RerouteEntry> &checks,
   }
 }
 
-//*****************************************************************************************//
-// EXPONENTIAL QUEUE SIZE IF NOT MAKE AGGRESSORS AND VICTIMS UNIQUE FOR A SET OF MARKERS!! //
-// NET A --> PUSH ROUTE A --> PUSH CHECK A * 3 -->                                         //
-//        |                                      |                                         //
-//        ----------------------------------------                                         //
-//*****************************************************************************************//
-void FlexDRWorker::route_queue_update_from_marker(frMarker *marker, 
-                                                  set<frBlockObject*> &uniqueVictims, 
+// uniqueVictims and uniqueAggressors track check and route owners across the entire marker batch.
+void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
+                                                  set<frBlockObject*> &uniqueVictims,
                                                   set<frBlockObject*> &uniqueAggressors,
                                                   vector<RerouteEntry> &checks,
                                                   vector<RerouteEntry> &routes) {
-  // bool enableOutput = false;
+  vector<frBlockObject*> newCheckOwners;
+  vector<frBlockObject*> newRouteOwners;
 
-  vector<frBlockObject*> uniqueVictimOwners;    // to maintain order
-  vector<frBlockObject*> uniqueAggressorOwners; // to maintain order
-
+  // Prefer normal and clock aggressors that still have a subnet eligible for rerouting.
   auto &markerAggressors = marker->getAggressors();
-  set<frNet*> movableAggressorNets;
-  set<frBlockObject*> movableAggressorOwners;
+  set<frNet*> signalAggressorNets;
+  set<frBlockObject*> routableAggressors;
 
   for (auto &aggressorPair: markerAggressors) {
     auto &aggressor = aggressorPair.first;
     if (aggressor && aggressor->typeId() == frcNet) {
-      auto fNet = static_cast<frNet*>(aggressor);
-      if (fNet->getType() == frNetEnum::frcNormalNet || fNet->getType() == frNetEnum::frcClockNet) {
-        movableAggressorNets.insert(fNet);
-        if (getDRNets(fNet)) {
-          for (auto dNet: *(getDRNets(fNet))) {
-            if (dNet->getNumReroutes() >= getMazeEndIter()) {
+      auto designNet = static_cast<frNet*>(aggressor);
+      if (designNet->getType() == frNetEnum::frcNormalNet || designNet->getType() == frNetEnum::frcClockNet) {
+        signalAggressorNets.insert(designNet);
+        if (getDRNets(designNet)) {
+          for (auto subnet: *(getDRNets(designNet))) {
+            if (subnet->getNumReroutes() >= getMazeEndIter()) {
               continue;
             }
-            movableAggressorOwners.insert(aggressor);
+            routableAggressors.insert(aggressor);
           }
         }
       }
     }
   }
 
-  // push movable aggressors for reroute and other srcs for drc checking
-  bool hasRerouteNet = false;
-  if (!movableAggressorNets.empty()) {
-    for (auto &fNet: movableAggressorNets) {
-      if (getDRNets(fNet)) {
-        // int subNetIdx = -1;
-        for (auto dNet: *(getDRNets(fNet))) {
-          // subNetIdx++;
-          if (dNet->getNumReroutes() >= getMazeEndIter()) {
+  bool hasRoutableSubnet = false;
+  if (!signalAggressorNets.empty()) {
+    for (auto &designNet: signalAggressorNets) {
+      if (getDRNets(designNet)) {
+        for (auto subnet: *(getDRNets(designNet))) {
+          if (subnet->getNumReroutes() >= getMazeEndIter()) {
             continue;
           }
-          // rerouteQueue.push_back(make_pair(dNet, make_pair(true, dNet->getNumReroutes())));
-          if (uniqueAggressors.find(fNet) == uniqueAggressors.end()) {
-            uniqueAggressors.insert(fNet);
-            uniqueAggressorOwners.push_back(fNet);
+          if (uniqueAggressors.find(designNet) == uniqueAggressors.end()) {
+            uniqueAggressors.insert(designNet);
+            newRouteOwners.push_back(designNet);
           }
-          // cout << "push route1: " << dNet->getFrNet()->getName() << "(subNetIdx " << subNetIdx << "), NumReroutes = " << dNet->getNumReroutes() <<  "\n";
-          hasRerouteNet = true;
+          hasRoutableSubnet = true;
         }
       }
     }
   }
 
-  if (hasRerouteNet) {
-    set<frBlockObject*> checkDRCOwners;
+  // A previously queued aggressor can still require checks on the other owners.
+  if (hasRoutableSubnet) {
+    set<frBlockObject*> ownersToCheck;
     for (auto &src: marker->getSrcs()) {
-      if (movableAggressorOwners.find(src) == movableAggressorOwners.end()) {
+      if (routableAggressors.find(src) == routableAggressors.end()) {
         if (src) {
-          checkDRCOwners.insert(src);
+          ownersToCheck.insert(src);
         }
       }
     }
-    // push checkDRCOwners to queue for DRC
-    for (auto &owner: checkDRCOwners) {
-      // rerouteQueue.push_back(make_pair(owner, make_pair(false, -1)));
+    for (auto &owner: ownersToCheck) {
       if (uniqueVictims.find(owner) == uniqueVictims.end()) {
         uniqueVictims.insert(owner);
-        uniqueVictimOwners.push_back(owner);
+        newCheckOwners.push_back(owner);
       }
-      // if (owner->typeId() == frcNet) {
-      //   auto fNet = static_cast<frNet*>(owner);
-      //   cout << "push check1: " << fNet->getName() << "\n";
-      // } else if (owner->typeId() == frcInstTerm) {
-      //   auto instTerm = static_cast<frInstTerm*>(owner);
-      //   cout << "push check1: " << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << "\n";
-      // } else if (owner->typeId() == frcTerm) {
-      //   auto term = static_cast<frTerm*>(owner);
-      //   cout << "push check1: " << term->getName() << "\n";
-      // } else if (owner->typeId() == frcInstBlockage) {
-      //   auto instBlockage = static_cast<frInstBlockage*>(owner);
-      //   cout << "push check1: " << instBlockage->getInst()->getName() << "/OBS \n";
-      // } else {
-      //   cout << "push check1: typeId = " << (int)owner->typeId() << "\n";
-      // }
     }
   } else {
-    set<frBlockObject*> owners, otherOwners, routeOwners;
+    // Without an eligible aggressor, try the owners listed as marker sources.
+    set<frBlockObject*> owners, fallbackOwners, routableSources;
     auto &srcs = marker->getSrcs();
     for (auto &src: srcs) {
       if (src) {
         owners.insert(src);
       }
     }
-    std::set_difference(owners.begin(), owners.end(), movableAggressorOwners.begin(), movableAggressorOwners.end(), std::inserter(otherOwners, otherOwners.end()));
-    for (auto &owner: otherOwners) {
+    std::set_difference(owners.begin(), owners.end(),
+                        routableAggressors.begin(), routableAggressors.end(),
+                        std::inserter(fallbackOwners, fallbackOwners.end()));
+    for (auto &owner: fallbackOwners) {
       if (owner && owner->typeId() == frcNet) {
-        auto fNet = static_cast<frNet*>(owner);
-        if (fNet->getType() == frNetEnum::frcNormalNet || fNet->getType() == frNetEnum::frcClockNet) {
-          if (getDRNets(fNet)) {
-            // int subNetIdx = -1;
-            for (auto dNet: *(getDRNets(fNet))) {
-              // subNetIdx++;
-              // if (dNet->getNumReroutes() >= getMazeEndIter() * 2) {
-              if (dNet->getNumReroutes() >= getMazeEndIter()) {
+        auto designNet = static_cast<frNet*>(owner);
+        if (designNet->getType() == frNetEnum::frcNormalNet || designNet->getType() == frNetEnum::frcClockNet) {
+          if (getDRNets(designNet)) {
+            for (auto subnet: *(getDRNets(designNet))) {
+              if (subnet->getNumReroutes() >= getMazeEndIter()) {
                 continue;
               }
-              // rerouteQueue.push_back(make_pair(dNet, make_pair(true, dNet->getNumReroutes())));
-              if (uniqueAggressors.find(fNet) == uniqueAggressors.end()) {
-                uniqueAggressors.insert(fNet);
-                uniqueAggressorOwners.push_back(fNet);
+              if (uniqueAggressors.find(designNet) == uniqueAggressors.end()) {
+                uniqueAggressors.insert(designNet);
+                newRouteOwners.push_back(designNet);
               }
-              // cout << "push route2: " << dNet->getFrNet()->getName() << "(subNetIdx " << subNetIdx << "), NumReroutes = " << dNet->getNumReroutes() <<  "\n";
-              routeOwners.insert(owner);
-              hasRerouteNet = true;
+              routableSources.insert(owner);
+              hasRoutableSubnet = true;
             }
           }
         }
       }
     }
-    if (hasRerouteNet) {
-      set<frBlockObject*> checkDRCOwners;
+    if (hasRoutableSubnet) {
+      set<frBlockObject*> ownersToCheck;
       for (auto &src: marker->getSrcs()) {
-        if (routeOwners.find(src) == routeOwners.end()) {
+        if (routableSources.find(src) == routableSources.end()) {
           if (src) {
-            checkDRCOwners.insert(src);
+            ownersToCheck.insert(src);
           }
         }
       }
-      // push checkDRCOwners to queue for DRC
-      for (auto &owner: checkDRCOwners) {
-        // rerouteQueue.push_back(make_pair(owner, make_pair(false, -1)));
+      for (auto &owner: ownersToCheck) {
         if (uniqueVictims.find(owner) == uniqueVictims.end()) {
           uniqueVictims.insert(owner);
-          uniqueVictimOwners.push_back(owner);
+          newCheckOwners.push_back(owner);
         }
-        // if (owner->typeId() == frcNet) {
-        //   auto fNet = static_cast<frNet*>(owner);
-        //   cout << "push check2: " << fNet->getName() << "\n";
-        // } else if (owner->typeId() == frcInstTerm) {
-        //   auto instTerm = static_cast<frInstTerm*>(owner);
-        //   cout << "push check2: " << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << "\n";
-        // } else if (owner->typeId() == frcTerm) {
-        //   auto term = static_cast<frTerm*>(owner);
-        //   cout << "push check2: " << term->getName() << "\n";
-        // } else if (owner->typeId() == frcInstBlockage) {
-        //   auto instBlockage = static_cast<frInstBlockage*>(owner);
-        //   cout << "push check2: " << instBlockage->getInst()->getName() << "/OBS \n";
-        // } else {
-        //   cout << "push check2: typeId = " << (int)owner->typeId() << "\n";
-        // }
       }
     }
   }
 
-  // add to victims and aggressors as appropriate
-  for (auto &aggressorOwner: uniqueAggressorOwners) {
-    if (aggressorOwner && aggressorOwner->typeId() == frcNet) {
-      auto fNet = static_cast<frNet*>(aggressorOwner);
-      if (fNet->getType() == frNetEnum::frcNormalNet || fNet->getType() == frNetEnum::frcClockNet) {
-        if (getDRNets(fNet)) {
-          // int subNetIdx = -1;
-          for (auto dNet: *(getDRNets(fNet))) {
-            // subNetIdx++;
-            // if (dNet->getNumReroutes() >= getMazeEndIter() * 2) {
-            if (dNet->getNumReroutes() >= getMazeEndIter()) {
+  // The pointer-ordered sets determine owner order. Emit subnets of each owner in worker order.
+  for (auto &routeOwner: newRouteOwners) {
+    if (routeOwner && routeOwner->typeId() == frcNet) {
+      auto designNet = static_cast<frNet*>(routeOwner);
+      if (designNet->getType() == frNetEnum::frcNormalNet || designNet->getType() == frNetEnum::frcClockNet) {
+        if (getDRNets(designNet)) {
+          for (auto subnet: *(getDRNets(designNet))) {
+            if (subnet->getNumReroutes() >= getMazeEndIter()) {
               continue;
             }
-            routes.push_back({dNet, QueueAction::route, dNet->getNumReroutes()});
+            routes.push_back({subnet, QueueAction::route, subnet->getNumReroutes()});
           }
         }
       }
     }
   }
 
-  for (auto &victimOwner: uniqueVictimOwners) {
-    checks.push_back({victimOwner, QueueAction::check, -1});
+  for (auto &checkOwner: newCheckOwners) {
+    checks.push_back({checkOwner, QueueAction::check, -1});
   }
-
 }
-
-//*****************************************************************************************//
-// EXPONENTIAL QUEUE SIZE IF NOT MAKE AGGRESSORS AND VICTIMS UNIQUE FOR A SET OF MARKERS!! //
-// NET A --> PUSH ROUTE A --> PUSH CHECK A * 3 -->                                         //
-//        |                                      |                                         //
-//        ----------------------------------------                                         //
-//*****************************************************************************************//
-// void FlexDRWorker::route_queue_update_queue_from_marker(deque<pair<frBlockObject*, pair<bool, int> > > &rerouteQueue,
-//                                                         frMarker *marker) {
-//   bool enableOutput = false;
-
-//   auto &aggressors = marker->getAggressors();
-//   set<frNet*> movableAggressorNets;
-//   set<frBlockObject*> movableAggressorOwners;
-
-//   for (auto &aggressorPair: aggressors) {
-//     auto &aggressor = aggressorPair.first;
-//     auto isFixed = aggressorPair.second;
-//     if (aggressor && aggressor->typeId() == frcNet) {
-//       auto fNet = static_cast<frNet*>(aggressor);
-//       if (fNet->getType() == frNetEnum::frcNormalNet || fNet->getType() == frNetEnum::frcClockNet) {
-//         if (!isFixed) {
-//           movableAggressorNets.insert(fNet);
-//           if (getDRNets(fNet)) {
-//             for (auto dNet: *(getDRNets(fNet))) {
-//               if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//                 continue;
-//               }
-//               movableAggressorOwners.insert(aggressor);
-//             }
-//           }
-//         }
-//       }
-//     }
-//   }
-
-//   // push movable aggressors for reroute and other srcs for drc checking
-//   bool hasRerouteNet = false;
-//   if (!movableAggressorNets.empty()) {
-//     for (auto &fNet: movableAggressorNets) {
-//       if (getDRNets(fNet)) {
-//         int subNetIdx = -1;
-//         for (auto dNet: *(getDRNets(fNet))) {
-//           subNetIdx++;
-//           if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//             continue;
-//           }
-//           rerouteQueue.push_back(make_pair(dNet, make_pair(true, dNet->getNumReroutes())));
-//           cout << "push route1: " << dNet->getFrNet()->getName() << "(subNetIdx " << subNetIdx << "), NumReroutes = " << dNet->getNumReroutes() <<  "\n";
-//           hasRerouteNet = true;
-//         }
-//       }
-//     }
-//   }
-
-//   if (hasRerouteNet) {
-//     set<frBlockObject*> checkDRCOwners;
-//     for (auto &src: marker->getSrcs()) {
-//       if (movableAggressorOwners.find(src) == movableAggressorOwners.end()) {
-//         if (src) {
-//           checkDRCOwners.insert(src);
-//         }
-//       }
-//     }
-//     // push checkDRCOwners to queue for DRC
-//     for (auto &owner: checkDRCOwners) {
-//       rerouteQueue.push_back(make_pair(owner, make_pair(false, -1)));
-//       if (owner->typeId() == frcNet) {
-//         auto fNet = static_cast<frNet*>(owner);
-//         cout << "push check1: " << fNet->getName() << "\n";
-//       } else if (owner->typeId() == frcInstTerm) {
-//         auto instTerm = static_cast<frInstTerm*>(owner);
-//         cout << "push check1: " << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << "\n";
-//       } else if (owner->typeId() == frcTerm) {
-//         auto term = static_cast<frTerm*>(owner);
-//         cout << "push check1: " << term->getName() << "\n";
-//       } else if (owner->typeId() == frcInstBlockage) {
-//         auto instBlockage = static_cast<frInstBlockage*>(owner);
-//         cout << "push check1: " << instBlockage->getInst()->getName() << "/OBS \n";
-//       } else {
-//         cout << "push check1: typeId = " << (int)owner->typeId() << "\n";
-//       }
-//     }
-//   } else {
-//     set<frBlockObject*> owners, otherOwners, routeOwners;
-//     auto &srcs = marker->getSrcs();
-//     for (auto &src: srcs) {
-//       if (src) {
-//         owners.insert(src);
-//       }
-//     }
-//     std::set_difference(owners.begin(), owners.end(), movableAggressorOwners.begin(), movableAggressorOwners.end(), std::inserter(otherOwners, otherOwners.end()));
-//     for (auto &owner: otherOwners) {
-//       if (owner && owner->typeId() == frcNet) {
-//         auto fNet = static_cast<frNet*>(owner);
-//         if (fNet->getType() == frNetEnum::frcNormalNet || fNet->getType() == frNetEnum::frcClockNet) {
-//           if (getDRNets(fNet)) {
-//             int subNetIdx = -1;
-//             for (auto dNet: *(getDRNets(fNet))) {
-//               subNetIdx++;
-//               // if (dNet->getNumReroutes() >= getMazeEndIter() * 2) {
-//               if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//                 continue;
-//               }
-//               rerouteQueue.push_back(make_pair(dNet, make_pair(true, dNet->getNumReroutes())));
-//               cout << "push route2: " << dNet->getFrNet()->getName() << "(subNetIdx " << subNetIdx << "), NumReroutes = " << dNet->getNumReroutes() <<  "\n";
-//               routeOwners.insert(owner);
-//               hasRerouteNet = true;
-//             }
-//           }
-//         }
-//       }
-//     }
-//     if (hasRerouteNet) {
-//       set<frBlockObject*> checkDRCOwners;
-//       for (auto &src: marker->getSrcs()) {
-//         if (routeOwners.find(src) == routeOwners.end()) {
-//           if (src) {
-//             checkDRCOwners.insert(src);
-//           }
-//         }
-//       }
-//       // push checkDRCOwners to queue for DRC
-//       for (auto &owner: checkDRCOwners) {
-//         rerouteQueue.push_back(make_pair(owner, make_pair(false, -1)));
-//         if (owner->typeId() == frcNet) {
-//           auto fNet = static_cast<frNet*>(owner);
-//           cout << "push check2: " << fNet->getName() << "\n";
-//         } else if (owner->typeId() == frcInstTerm) {
-//           auto instTerm = static_cast<frInstTerm*>(owner);
-//           cout << "push check2: " << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << "\n";
-//         } else if (owner->typeId() == frcTerm) {
-//           auto term = static_cast<frTerm*>(owner);
-//           cout << "push check2: " << term->getName() << "\n";
-//         } else if (owner->typeId() == frcInstBlockage) {
-//           auto instBlockage = static_cast<frInstBlockage*>(owner);
-//           cout << "push check2: " << instBlockage->getInst()->getName() << "/OBS \n";
-//         } else {
-//           cout << "push check2: typeId = " << (int)owner->typeId() << "\n";
-//         }
-//       }
-//     }
-//   }
-// }
-
-// void FlexDRWorker::route_queue_init_queue(deque<pair<drNet*, int> > &rerouteNets) {
-//   for (auto &marker: markers) {
-//     // TODO: only push fixable violations
-//     route_queue_update_queue_from_marker(rerouteNets, &marker);
-//   }
-// }
-
-// void FlexDRWorker::route_queue_update_queue_from_marker(deque<pair<drNet*, int> > &rerouteNets,
-//                                                         frMarker *marker,
-//                                                         frNet *victim) {
-//   bool enableOutput = false;
-
-//   bool foundAggressor = false;
-//   // auto &routeBox = getRouteBox();
-//   // frBox markerBBox;
-//   // marker->getBBox(markerBBox);
-//   // if (!routeBox.contains(markerBBox)) {
-//   //   return;
-//   // }
-
-//   auto &aggressors = marker->getAggressors();
-//   vector<frNet*> aggressorNets, victimNets;
-
-//   for (auto &src: marker->getSrcs()) {
-//     if (src == nullptr || src->typeId() != frcNet) {
-//       continue;
-//     }
-//     auto fNet = static_cast<frNet*>(src);
-//     if (fNet->getType() != frNetEnum::frcNormalNet && fNet->getType() != frNetEnum::frcClockNet) {
-//       continue;
-//     }
-
-//     if (getDRNets(fNet)) {
-//       if (aggressors.find(src) != aggressors.end()) {
-//         aggressorNets.push_back(fNet);
-//       } else {
-//         victimNets.push_back(fNet);
-//       }
-//     }
-//   }
-//   for (auto &fNet: victimNets) {
-//     for (auto dNet: *(getDRNets(fNet))) {
-//       if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//         break;
-//       }
-//       rerouteNets.push_back(make_pair(dNet, dNet->getNumReroutes()));
-//     }
-//   }
-//   for (auto &fNet: aggressorNets) {
-//     for (auto dNet: *(getDRNets(fNet))) {
-//       if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//         break;
-//       }
-//       rerouteNets.push_back(make_pair(dNet, dNet->getNumReroutes()));
-//     }
-//   }
-
-// }
-
-// void FlexDRWorker::route_queue_update_queue_from_marker(deque<pair<drNet*, int> > &rerouteNets,
-//                                                         frMarker *marker,
-//                                                         frNet *victim) {
-//   bool enableOutput = false;
-
-//   bool foundAggressor = false;
-//   // auto &routeBox = getRouteBox();
-//   frBox markerBBox;
-//   marker->getBBox(markerBBox);
-//   // if (!routeBox.contains(markerBBox)) {
-//   //   return;
-//   // }
-//   frNet *localVictim = nullptr;
-
-//   for (auto &src: marker->getSrcs()) {
-//     if (src == nullptr || src->typeId() != frcNet) {
-//       continue;
-//     }
-//     auto fNet = static_cast<frNet*>(src);
-//     // only push aggressor nets 
-//     if (victim == nullptr) {
-//       if (localVictim == nullptr && getDRNets(fNet) != nullptr) {
-//         localVictim = fNet;
-//         // continue;
-//       }
-//     } else {
-//       if (localVictim == nullptr && victim == fNet && getDRNets(fNet) != nullptr) {
-//         localVictim = fNet;
-//         continue;
-//       }
-//     }
-
-//     if (fNet->getType() != frNetEnum::frcNormalNet && fNet->getType() != frNetEnum::frcClockNet) {
-//       continue;
-//     }
-//     // push aggressors
-//     if (getDRNets(fNet)) {
-//       for (auto dNet: *(getDRNets(fNet))) {
-//         if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//           break;
-//         }
-//         rerouteNets.push_back(make_pair(dNet, dNet->getNumReroutes()));
-//       }
-//     }
-//     foundAggressor = true;
-//   }
-//   if (!foundAggressor && localVictim) {
-//     for (auto dNet: *(getDRNets(localVictim))) {
-//       if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//         break;
-//       }   
-//       rerouteNets.push_back(make_pair(dNet, dNet->getNumReroutes()));
-//     }
-//   }
-// }
-
-// void FlexDRWorker::route_queue_update_queue_from_marker(deque<pair<drNet*, int> > &rerouteNets,
-//                                                         frMarker *marker,
-//                                                         frNet *victim) {
-//   set<frNet*> ripupNets;
-
-//   bool foundAggressor = false;
-//   for (auto &src: marker->getSrcs()) {
-//     if (src == nullptr || src->typeId() != frcNet) {
-//       continue;
-//     }
-//     auto fNet = static_cast<frNet*>(src);
-//     // only push aggressor nets 
-//     if (fNet->getType() != frNetEnum::frcNormalNet && fNet->getType() != frNetEnum::frcClockNet) {
-//       continue;
-//     }
-//     // push aggressors
-//     ripupNets.insert(fNet);
-//   }
-//   if (ripupNets.size() == 1) {
-//     for (auto &fNet: ripupNets) {
-//       for (auto dNet: *(getDRNets(fNet))) {
-//         if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//           break;
-//         }   
-//         rerouteNets.push_back(make_pair(dNet, dNet->getNumReroutes()));
-//       }
-//     }
-//   } else {
-//     for (auto &fNet: ripupNets) {
-//       if (fNet == victim) {
-//         continue;
-//       }
-//       else {
-//         for (auto dNet: *(getDRNets(fNet))) {
-//           if (dNet->getNumReroutes() >= getMazeEndIter()) {
-//             break;
-//           }   
-//           rerouteNets.push_back(make_pair(dNet, dNet->getNumReroutes()));
-//         }  
-//       }
-//     }
-//   }
-// }
 
 void FlexDRWorker::route_queue_update_queue(const vector<unique_ptr<frMarker> > &markers,
                                             deque<RerouteEntry> &rerouteQueue) {
