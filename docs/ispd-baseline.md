@@ -75,6 +75,8 @@ The `cdca66c` writer wraps generated-via cut patterns in single quotes. On `ispd
 
 The same writer failure affects `ispd19_test3` guided at eight threads. Its input DEF supplies `5_F_1_0`, `1_0_5_F` and `3_F_5_0` as bare tokens. The original routed DEF encloses all three in apostrophes. Innovus reports IMPSPR-43 for each one in `/data/cyzhao/tritonroute-wxl/cdca66c/p0/ispd19_test3-guided-8/score-01/innovus.stdout.log`. Routing succeeded, but the original annual score and numerical quality delta for this configuration are unavailable.
 
+On the same test3 configuration, `079972c` produced exactly the original DEF bytes with those three pairs of apostrophes removed. The official evaluator read it and reported score 738395.61, wire length 164839238 DBU, 63832 vias, zero open nets and zero DRC. The strict DEF comparator detected the three changed PATTERN tokens. Raw outputs are in `/data/cyzhao/tritonroute-wxl/079972c/functional/ispd19_test3-guided-8/{score-01,original-geometry}`.
+
 | Implementation | Contract and callers | Reproducer and rollback |
 | --- | --- | --- |
 | `079972c`, src/io/defw.cpp | The TA/DR DEF writer emits the cut-pattern token owned by the vendored DEF reader. It copies the token into the output during the via callback. | Read a DEF VIARULE with ROWCOL and PATTERN, route it, and load the result in Innovus. Revert this commit to reproduce the apostrophes. |
