@@ -37,3 +37,5 @@ python tools/ispd_score.py self-check --year 2019 \
 两年的实际 Innovus 版本均为 `23.10-p003_1`，license checkout 成功。每次执行使用的四个年度工具文件 SHA-256 位于相应的 `commands.json` 和 `score.json`。2018 和 2019 官方评分二进制的 SHA-256 分别为 `3a92cbcc3d015a87502c6181d61c86da3409570e620d62c660a27d8e91994b42` 与 `a13fdc7dec3568528213db49164e5275d38f0c67840fe13455e122c9f65c3118`。
 
 正式评分入口使用 `build/p0/runs/ispd19_sample-guided-1` 的成功路由记录，输出 `build/p0/score-run-validation-19/score.json`，得分 1369.85。将路由状态改为失败、修改记录中的官方 guide 哈希、替换输出 DEF 或替换 staged guide 的四项反例都在 Innovus 启动前被拒绝。原始诊断位于 `build/p0/score-run-negative-checks/`。
+
+当正式评分的四个输入已按路由记录成功暂存和校验、后续步骤失败时，同一目录写入 `score-failure.json`。记录含路由结果、已暂存输入、评分工具和已有原始报告的哈希，以及失败发生的阶段与错误。基线表可以用 `load_failed_score` 复核该记录。成功评分仍以 `score.json` 为准。

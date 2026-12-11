@@ -1,6 +1,7 @@
 """Run the annual ISPD evaluator and retain independently checked reports."""
 
 import argparse
+import hashlib
 from collections import Counter
 from decimal import Decimal
 import json
@@ -52,6 +53,9 @@ REPORTS = (GEO_REPORT, CON_REPORT, SCORE_REPORT)
 STAGED_INPUTS = {"lef": "input.lef", "guide": "input.guide",
                  "def": "input.def", "routed": "routed.def"}
 DRC_LIMIT = 10_000_000
+FAILURE_FILE = "score-failure.json"
+ATTEMPT_ARTIFACTS = ("commands.json", "eval.tcl", "innovus.stdout.log", *REPORTS)
+FAILURE_STAGES = {"setup", "innovus", "geometry", "connectivity", "evaluator", "score"}
 
 
 def parse_score(path, year):
@@ -258,11 +262,50 @@ def evaluator_names(year):
     return (f"{prefix}.sh", f"{prefix}.tcl", f"{prefix}.w", f"{prefix}_bin")
 
 
-def _evaluate(year, evaluator, paths, directory, timeout=1800, *, expected_hashes=None):
+def write_record(directory, name, result):
+    pending = directory / (name + ".pending")
+    with pending.open("x", encoding="utf-8") as stream:
+        json.dump(result, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+    pending.rename(directory / name)
+
+
+def attempt_artifacts(directory):
+    return {name: hash_file(directory / name) for name in ATTEMPT_ARTIFACTS
+            if (directory / name).is_file()}
+
+
+def _evaluate(year, evaluator, paths, directory, timeout, router_provenance=None):
     """Accept only reports produced by the current, isolated evaluator run."""
     directory.mkdir(parents=True, exist_ok=False)
+    # Keep Tcl paths literal and leave the source inputs untouched.
+    hashes = {}
+    for role, filename in STAGED_INPUTS.items():
+        staged = directory / filename
+        shutil.copyfile(paths[role], staged)
+        staged.chmod(0o444)
+        hashes[role] = hash_file(staged)
+    attempt = {"schema_version": 1, "year": year, "inputs": hashes,
+               "evaluator_files": {}, "stage": "setup"}
+    if router_provenance is not None:
+        expected_hashes, router_result_sha256 = router_provenance
+        if hashes != expected_hashes:
+            raise ValueError("staged score inputs do not match the successful router run")
+        attempt["router_result_sha256"] = router_result_sha256
+    try:
+        return _evaluate_staged(year, evaluator, paths, directory, timeout, attempt)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        if router_provenance is not None:
+            write_record(directory, FAILURE_FILE, attempt | {
+                "status": "failed", "error": str(error), "error_type": type(error).__name__,
+                "logs_and_reports_sha256": attempt_artifacts(directory),
+            })
+        raise
+
+
+def _evaluate_staged(year, evaluator, paths, directory, timeout, attempt):
     prefix = f"ispd{year % 100}eval"
-    fingerprints = {}
+    fingerprints = attempt["evaluator_files"]
     for name in evaluator_names(year):
         staged = directory / name
         shutil.copy2(evaluator / name, staged)
@@ -271,16 +314,6 @@ def _evaluate(year, evaluator, paths, directory, timeout=1800, *, expected_hashe
     innovus = shutil.which("innovus")
     if innovus is None:
         raise ValueError("innovus is unavailable on PATH")
-
-    # Keep Tcl paths literal and leave the source inputs untouched.
-    hashes = {}
-    for role, filename in STAGED_INPUTS.items():
-        staged = directory / filename
-        shutil.copyfile(paths[role], staged)
-        staged.chmod(0o444)
-        hashes[role] = hash_file(staged)
-    if expected_hashes is not None and hashes != expected_hashes:
-        raise ValueError("staged score inputs do not match the successful router run")
 
     if year == 2019:
         design = combine_2019(directory / "input.def", directory / "routed.def",
@@ -305,13 +338,14 @@ def _evaluate(year, evaluator, paths, directory, timeout=1800, *, expected_hashe
     metadata = {
         "commands": [innovus_cmd, score_cmd],
         "source_paths": {role: str(path.resolve()) for role, path in paths.items()},
-        "inputs": hashes,
+        "inputs": attempt["inputs"],
         "evaluator_files": fingerprints,
         "timeout_seconds": timeout,
     }
     (directory / "commands.json").write_text(json.dumps(metadata, indent=2) + "\n")
     started = time.monotonic_ns()
     innovus_log = directory / "innovus.stdout.log"
+    attempt["stage"] = "innovus"
     run_command(innovus_cmd, directory, innovus_log, timeout)
     output = innovus_log.read_text(encoding="utf-8", errors="replace")
     version = re.search(r"^Version:\s*(v?[^\s,]+),", output, re.M)
@@ -322,9 +356,13 @@ def _evaluate(year, evaluator, paths, directory, timeout=1800, *, expected_hashe
     ):
         raise ValueError(f"{innovus_log}: Innovus did not complete both checks successfully")
     version = version[1].removeprefix("v")
+    attempt["stage"] = "geometry"
     total, drc = parse_geometry(directory / GEO_REPORT, year, version, design)
+    attempt["stage"] = "connectivity"
     unrouted, connectivity = parse_connectivity(directory / CON_REPORT, version, design)
+    attempt["stage"] = "evaluator"
     run_command(score_cmd, directory, directory / SCORE_REPORT, timeout)
+    attempt["stage"] = "score"
     metrics, components = parse_score(directory / SCORE_REPORT, year)
     metrics, diagnostics = report_metrics(metrics, total, drc, unrouted, connectivity)
     result = {
@@ -333,16 +371,14 @@ def _evaluate(year, evaluator, paths, directory, timeout=1800, *, expected_hashe
         "evaluator": {"files": fingerprints, "innovus_version": version,
                       "innovus_launcher_sha256": hash_file(Path(innovus)),
                       "method": "combined_def" if year == 2019 else "routed_def"},
-        "inputs": hashes,
+        "inputs": attempt["inputs"],
         "metrics": metrics,
         "diagnostics": diagnostics,
         "components": components,
         "evaluation_elapsed_ns": time.monotonic_ns() - started,
         "report_sha256": {name: hash_file(directory / name) for name in REPORTS},
     }
-    pending = directory / "score.json.pending"
-    pending.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
-    pending.rename(directory / "score.json")
+    write_record(directory, "score.json", result)
     return result
 
 
@@ -384,6 +420,35 @@ def load_score(directory):
             or result["diagnostics"] != diagnostics):
         raise ValueError(f"{score_path}: summary differs from the raw reports")
     return result
+
+
+def load_failed_score(directory, router_result_path):
+    """Verify that a rejected score belongs to this router run and its pinned inputs."""
+    path = directory / FAILURE_FILE
+    record = json.loads(path.read_text())
+    if (record["schema_version"] != 1 or record["status"] != "failed"
+            or record["stage"] not in FAILURE_STAGES or (directory / "score.json").exists()):
+        raise ValueError(f"{path}: invalid failure record")
+    result_bytes = router_result_path.read_bytes()
+    if record["router_result_sha256"] != hashlib.sha256(result_bytes).hexdigest():
+        raise ValueError(f"{path}: failure belongs to another router result")
+    run = json.loads(result_bytes)
+    key = run["comparison_key"]
+    expected = key["inputs"] | {"routed": run["output_sha256"]}
+    actual = {role: hash_file(directory / name) for role, name in STAGED_INPUTS.items()}
+    if (run["status"] != "routed" or run["exit_code"] != 0
+            or record["year"] != key["year"] or record["inputs"] != expected
+            or record["inputs"] != actual):
+        raise ValueError(f"{path}: failed score inputs differ from the router run")
+    names = evaluator_names(record["year"])
+    files = record["evaluator_files"]
+    if not files.keys() <= set(names):
+        raise ValueError(f"{path}: invalid evaluator files")
+    if files != {name: hash_file(directory / name) for name in files}:
+        raise ValueError(f"{path}: evaluator files changed")
+    if record["logs_and_reports_sha256"] != attempt_artifacts(directory):
+        raise ValueError(f"{path}: failure evidence changed")
+    return record
 
 
 def failure_checks(good_run, year, result, directory):
@@ -449,7 +514,8 @@ def self_check(evaluators, directory, timeout, manifest=DEFAULT_MANIFEST, year=N
 
 def score_routed_run(run_directory, evaluator, directory, timeout, manifest):
     result_path = run_directory / "result.json"
-    result = json.loads(result_path.read_text())
+    result_bytes = result_path.read_bytes()
+    result = json.loads(result_bytes)
     if result["status"] != "routed" or result["exit_code"] != 0:
         raise ValueError(f"{result_path}: router run did not succeed")
     key = result["comparison_key"]
@@ -464,7 +530,7 @@ def score_routed_run(run_directory, evaluator, directory, timeout, manifest):
         raise ValueError(f"{run_directory}: missing or nonregular router input or output")
     expected_hashes = expected_inputs | {"routed": result["output_sha256"]}
     return _evaluate(case["year"], evaluator, paths, directory, timeout,
-                    expected_hashes=expected_hashes)
+                    router_provenance=(expected_hashes, hashlib.sha256(result_bytes).hexdigest()))
 
 
 def main():
