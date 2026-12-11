@@ -2529,57 +2529,31 @@ void FlexDRWorker::route_2() {
 */
 
 void FlexDRWorker::route_queue() {
-  // bool enableOutput = true;
   bool enableOutput = false;
-  // deque<pair<drNet*, int> > rerouteNets; // drNet*, #reroute pair
   deque<RerouteEntry> rerouteQueue;
 
   if (skipRouting) {
     return;
   }
 
-  // init GC
   FlexGCWorker gcWorker(getDesign(), this);
   gcWorker.setExtBox(getExtBox());
   gcWorker.setDrcBox(getDrcBox());
-  // if (needRecheck) {
-  //   gcWorker.init();
-  //   gcWorker.setEnableSurgicalFix(true);
-  //   gcWorker.main();
-  //   setMarkers(gcWorker.getMarkers());
-  //   if (getDRIter() > 2 && gcWorker.getMarkers().size() == 0 && getRipupMode() == 0) {
-  //     return;
-  //   }
-  // } else {
-  //   if (getDRIter() > 2 && getInitNumMarkers() == 0 && getRipupMode() == 0) {
-  //     return;
-  //   }
-  // }
-
-  // if (!needRecheck) {
-    gcWorker.init();
-    gcWorker.setEnableSurgicalFix(true);
-  // }
-
+  gcWorker.init();
+  gcWorker.setEnableSurgicalFix(true);
   setGCWorker(&gcWorker);
 
-  // init net status
   route_queue_resetRipup();
-  // init marker cost
   route_queue_addMarkerCost();
-  // init reroute queue
-  // route_queue_init_queue(rerouteNets);
   route_queue_init_queue(rerouteQueue);
-
 
   if (enableOutput) {
     cout << "init. #nets in rerouteQueue = " << rerouteQueue.size() << "\n";
   }
 
-  // route
   route_queue_main(rerouteQueue);
 
-  // end
+  // Run the geometry checker across the whole worker before saving routes.
   gcWorker.resetTargetNet();
   gcWorker.setEnableSurgicalFix(true);
   gcWorker.main();
@@ -2628,9 +2602,7 @@ void FlexDRWorker::route_queue() {
 
 void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
   auto &workerRegionQuery = getWorkerRegionQuery();
-  // bool isRouteSkipped = true;
   while (!rerouteQueue.empty()) {
-    // cout << "rerouteQueue size = " << rerouteQueue.size() << endl;
     const auto [obj, action, numReroute] = rerouteQueue.front();
     rerouteQueue.pop_front();
     bool didRoute = false;
@@ -2639,13 +2611,8 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
     if (obj->typeId() == drcNet && action == QueueAction::route) {
       auto net = static_cast<drNet*>(obj);
       if (numReroute != net->getNumReroutes()) {
-        // isRouteSkipped = true;
-        // cout << "  skip route " << net->getFrNet()->getName() << "\n";
         continue;
       }
-      // cout << "  do route " << net->getFrNet()->getName() << "\n";
-      // isRouteSkipped = false;
-      // init
       net->setModified(true);
       if (net->getFrNet()) {
         net->getFrNet()->setModified(true);
@@ -2653,25 +2620,20 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
       net->setNumMarkers(0);
       for (auto &uConnFig: net->getRouteConnFigs()) {
         subPathCost(uConnFig.get());
-        workerRegionQuery.remove(uConnFig.get()); // worker region query
+        workerRegionQuery.remove(uConnFig.get());
       }
-      // route_queue need to unreserve via access if all nets are ripupped (i.e., not routed)
-      // see route_queue_init_queue RESERVE_VIA_ACCESS
-      // this is unreserve via 
-      // via is reserved only when drWorker starts from nothing and via is reserved
+      // Rip-up modes 1 and 2 reserve via access until the first reroute.
       if (RESERVE_VIA_ACCESS && net->getNumReroutes() == 0 && (getRipupMode() == 1 || getRipupMode() == 2)) {
         initMazeCost_via_helper(net, false);
       }
       net->clear();
 
-
-      // route
       mazeNetInit(net);
       bool isRouted = routeNet(net);
       if (isRouted == false) {
         frBox routeBox = getRouteBox();
         // TODO: output maze area
-        cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << ") in " 
+        cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << ") in "
              << "(" << routeBox.left() / 2000.0 << ", " << routeBox.bottom() / 2000.0
              << ") - (" << routeBox.right() / 2000.0 << ", " << routeBox.top() / 2000.0
              << "). Connectivity Changed.\n";
@@ -2688,34 +2650,6 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
       net->addNumReroutes();
       didRoute = true;
 
-      // if (routeBox.left() == 462000 && routeBox.bottom() == 81100) {
-      //   cout << "@@@ debug net: " << net->getFrNet()->getName() << ", numPins = " << net->getNumPinsIn() << "\n";
-      //   for (auto &uConnFig: net->getRouteConnFigs()) {
-      //     if (uConnFig->typeId() == drcPathSeg) {
-      //       auto ps = static_cast<drPathSeg*>(uConnFig.get());
-      //       frPoint bp , ep;
-      //       ps->getPoints(bp, ep);
-      //       cout << "  pathseg: (" << bp.x() / 1000.0 << ", " << bp.y() / 1000.0 << ") - ("
-      //                              << ep.x() / 1000.0 << ", " << ep.y() / 1000.0 << ") layerNum = " 
-      //                              << ps->getLayerNum() << "\n";  
-      //     }
-      //   }
-      //   // sanity check
-      //   auto vptr = getDRNets(net->getFrNet());
-      //   if (vptr) {
-      //     bool isFound = false;
-      //     for (auto dnet: *vptr) {
-      //       if (dnet == net) {
-      //         isFound = true;
-      //       }
-      //     }
-      //     if (!isFound) {
-      //       cout << "Error: drNet does not exist in frNet-to-drNets map\n";
-      //     }
-      //   }
-      // }
-
-      // gc
       if (gcWorker->setTargetNet(net->getFrNet())) {
         gcWorker->updateDRNet(net);
         gcWorker->setEnableSurgicalFix(true);
@@ -2745,28 +2679,21 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
         cout << "Error: fail to setTargetNet\n";
       }
     } else {
-      // if (isRouteSkipped == false) {
-        gcWorker->setEnableSurgicalFix(false);
-        if (obj->typeId() == frcNet) {
-          auto net = static_cast<frNet*>(obj);
-          if (gcWorker->setTargetNet(net)) {
-            gcWorker->main();
-            didCheck = true;
-            // cout << "do check " << net->getName() << "\n";
-          }
-        } else {
-          if (gcWorker->setTargetNet(obj)) {
-            gcWorker->main();
-            didCheck = true;
-            // cout << "do check\n";
-          }
+      gcWorker->setEnableSurgicalFix(false);
+      if (obj->typeId() == frcNet) {
+        auto net = static_cast<frNet*>(obj);
+        if (gcWorker->setTargetNet(net)) {
+          gcWorker->main();
+          didCheck = true;
         }
-      // }
+      } else {
+        if (gcWorker->setTargetNet(obj)) {
+          gcWorker->main();
+          didCheck = true;
+        }
+      }
     }
 
-    
-
-    // end
     if (didCheck) {
       route_queue_update_queue(gcWorker->getMarkers(), rerouteQueue);
     }
@@ -2778,192 +2705,6 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
     }
   }
 }
-
-
-// void FlexDRWorker::route_queue_main(deque<pair<drNet*, int> > &rerouteNets,
-//                                     FlexGCWorker *gcWorker) {
-//   auto &workerRegionQuery = getWorkerRegionQuery();
-//   while (!rerouteNets.empty()) {
-//     auto [net, numReroute] = rerouteNets.front();
-//     rerouteNets.pop_front();
-//     if (numReroute != net->getNumReroutes()) {
-//       continue;
-//     }
-//     // init
-//     net->setModified(true);
-//     net->setNumMarkers(0);
-//     for (auto &uConnFig: net->getRouteConnFigs()) {
-//       subPathCost(uConnFig.get());
-//       workerRegionQuery.remove(uConnFig.get()); // worker region query
-//     }
-//     if (RESERVE_VIA_ACCESS) {
-//       initMazeCost_via_helper(net, true);
-//     }
-//     net->clear();
-
-
-//     // route
-//     mazeNetInit(net);
-//     bool isRouted = routeNet(net);
-//     if (isRouted == false) {
-//       // TODO: output maze area
-//       cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << "). Connectivity Changed.\n";
-//       if (!getDR()->getConfig().mazeOutputFile.empty()) {
-//         if (getDR()->getConfig().settings.verbose > 0) {
-//           cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
-//         }
-//       } else {
-//         gridGraph.print(getDR()->getConfig().mazeOutputFile);
-//       }
-//       exit(1);
-//     }
-//     mazeNetEnd(net);
-//     net->addNumReroutes();
-
-//     // gc
-//     if (gcWorker->setTargetNet(net->getFrNet())) {
-//       gcWorker->updateDRNet(net);
-//       gcWorker->main();
-//     }
-
-//     // end
-//     route_queue_update_queue(gcWorker->getMarkers(), net, rerouteNets);
-//     route_queue_markerCostDecay();
-//     route_queue_addMarkerCost(gcWorker->getMarkers());
-//   }
-// }
-
-// void FlexDRWorker::route_snr() {
-//   bool enableOutput = false;
-//   map<drNet*, int> drNet2Idx;
-//   for (auto &net: nets) {
-//     drNet2Idx[net.get()] = drNet2Idx.size();
-//   }
-//   // vector<int> drNetNumViols(drNet2Idx.size(), 0);
-//   // vector<int> drNetDeltaVios(drNet2Idx.size(), 0);
-//   auto localMarkers = markers;
-//   vector<set<int> > drNet2ViolIdx(drNet2Idx.size());
-//   vector<bool> isMarkerValid(localMarkers.size(), true);
-//   vector<set<int> > viol2DrNetIdx(localMarkers.size());
-
-//   // init mapping from net to markers and marker to nets
-//   auto &workerRegionQuery = getWorkerRegionQuery();
-//   for (int markerIdx = 0; markerIdx < (int)localMarkers.size(); markerIdx++) {
-//     auto &marker = localMarkers[markerIdx];
-//     vector<rq_rptr_value_t<drConnFig> > results;
-//     auto lNum = marker.getLayerNum();
-//     frBox mBox;
-//     marker.getBBox(mBox);
-//     workerRegionQuery.query(mBox, lNum, results);
-//     for (auto &[boostB, connFig]: results) {
-//       if (drNet2Idx.find(connFig->getNet()) == drNet2Idx.end()) {
-//         cout << "Error: unknown net in route_snr\n";
-//         continue;
-//       }
-//       auto netIdx = drNet2Idx(connFig->getNet());
-//       drNet2ViolIdx[netIdx].insert(markerIdx);
-//       viol2DrNetIdx[markerIdx].insert(netIdx);
-//     }
-//   }
-
-//   // init for iteration 
-//   for (int i = 0; i < mazeNetInit; i++) {
-//     FlexGCWorker gcWorker(getDesign(), this);
-//     gcWorker.setExtBox(getExtBox());
-//     gcWorker.setDrcBox(getDrcBox());
-//     gcWorker.init();
-
-//     init_snr_iter();
-
-//   }
-
-
-// }
-
-// void FlexDRWorker::route_snr_net(drNet* net,
-//                                  FlexGCWorker* gcWorker,
-//                                  const map<drNet*, int> &drNet2Idx,
-//                                  vector<frMarker> &markers,
-//                                  vector<set<int> > &drNet2ViolIdx,
-//                                  vector<bool> &isMarkerValid,
-//                                  vector<set<int> > &viol2DrNetIdx,
-//                                  priority_queue<int> &nextMarkerIdx) {
-//   vector<int> victimMarkerIdx;
-//   // preparation
-//   route_snr_ripupNet(net, drNet2Idx, drNet2ViolIdx, isMarkerValid, viol2DrNetIdx, nextMarkerIdx, victimMarkerIdx);
-
-//   // route net
-//   bool isRouted = routeNet(net);
-//   if (isRouted == false) {
-//     cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << "). Connectivity Changed.\n";
-//     if (!getDR()->getConfig().mazeOutputFile.empty()) {
-//       gridGraph.print(getDR()->getConfig().mazeOutputFile);
-//     }
-//     exit(1);
-//   }
-
-//   // end
-//   mazeNetEnd(net);
-//   route_snr_endNet_modMarkerCost(markers, victimMarkerIdx, false);  // sub resolved marker cost
-//   // get violations caused by this net
-//   vector<frMarker> newMarkers;
-//   if (gcWorker->setTargetNet(net->getFrNet())) {
-//     gcWorker->updateDRNet(net);
-//     gcWorker->main();
-//     for (auto &uMarker: gcWorker->getMarkers()) {
-//       auto &marker = *uMarker;
-//       frBox box;
-//       marker.getBBox(box);
-//       if (getDrcBox().overlaps(box)) {
-//         newMarkers.push_back(marker)
-//       }
-//     }
-//   }
-
-
-// }
-
-// void FlexDRWorker::route_snr_checkNet(drNet *net) {
-
-// }
-
-// void FlexDRWorker::route_snr_endNet_modMarkerCost(const vector<frMarker> &markers,
-//                                                   const vector<int> &markerIdxs,
-//                                                   bool isAddCost) {
-//   for (auto markerIdx: markerIdxs) {
-//     auto &marker = markers[markerIdx];
-//     initMazeCost_marker_fixMode_9_addHistoryCost(marker, isAddCost);
-//   }
-// }
-
-// void FlexDRWorker::route_snr_ripupNet(drNet* net,
-//                                       const map<drNet*, int> &drNet2Idx,
-//                                       vector<set<int> > drNet2ViolIdx,
-//                                       vector<bool> $isMarkerValid,
-//                                       vector<set<int> > &viol2DrNetIdx,
-//                                       priority_queue<int> &nextMarkerIdx,
-//                                       vector<int> &victimMarkerIdx) {
-//   auto &workerRegionQuery = getWorkerRegionQuery();
-//   for (auto &uConnFig: net->getRouteConnFigs()) {
-//     subPathCost(uConnFig.get());
-//     workerRegionQuery.remove(uConnFig.get());
-//   }
-//   if (RESERVE_VIA_ACCESS) {
-//     initMazeCost_via_helper(net, true);
-//   }
-//   net->clear();
-//   // vector<int> victimMarkerIdx;
-//   for (auto markerIdx: drNet2ViolIdx[drNet2Idx[net]]) {
-//     victimMarkerIdx.push_back(markerIdx);
-//     for (auto netIdx: viol2DrNetIdx[markerIdx]) {
-//       drNet2ViolIdx[netIdx].erase(markerIdx);
-//     }
-//   }
-//   for (auto markerIdx: victimMarkerIdx) {
-//     isMarkerValid[markerIdx] = false;
-//     nextMarkerIdx.push(markerIdx);
-//   }
-// }
 
 void FlexDRWorker::route() {
   //bool enableOutput = true;

@@ -3855,35 +3855,18 @@ void FlexDRWorker::route_queue_init_queue(deque<RerouteEntry> &rerouteQueue) {
       route_queue_update_from_marker(&marker, uniqueVictims, uniqueAggressors, checks, routes);
     }
   } else if (getRipupMode() == 1 || getRipupMode() == 2) {
-    // ripup all nets and clear objs here
-    // nets are ripped up during initNets()
+    // initNet omitted existing route figures for both full rip-up modes.
     vector<drNet*> ripupNets;
     for (auto &net: nets) {
       ripupNets.push_back(net.get());
     }
 
-    // sort nets
     mazeIterInit_sortRerouteNets(0, ripupNets);
-    // if (routeBox.left() == 462000 && routeBox.bottom() == 81100) {
-    //   cout << "@@@ debug nets:\n";
-    //   for (auto &net: ripupNets) {
-    //     cout << net->getFrNet()->getName() << "\n";
-    //   }
-    // }
-
-    // // expt: for ripup all, first route nets with violations to avoid previous mistakes in net ordering
-    // if (getRipupMode() == 1 && getDRIter() > 2) {
-    //   for (auto &marker: markers) {
-    //     route_queue_update_from_marker(&marker, uniqueVictims, uniqueAggressors, checks, routes);
-    //   }
-    //   checks.clear();
-    // }
 
     for (auto &net: ripupNets) {
       routes.push_back({net, QueueAction::route, 0});
-      // reserve via because all nets are ripupped
+      // Reserve via access for the first route attempt.
       initMazeCost_via_helper(net, true);
-      // no need to clear the net because route objs are not pushed to the net (See FlexDRWorker::initNet)
     }
   } else {
     cout << "Error: unsupported ripup mode\n";
