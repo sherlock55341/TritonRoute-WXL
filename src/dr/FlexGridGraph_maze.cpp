@@ -545,94 +545,71 @@ void FlexGridGraph::traceBackPath(const FlexWavefrontGrid &currGrid, vector<Flex
 
 }
 
-bool FlexGridGraph::search(vector<FlexMazeIdx> &connComps, drPin* nextPin, vector<FlexMazeIdx> &path, 
+bool FlexGridGraph::search(vector<FlexMazeIdx> &connComps, drPin* nextPin, vector<FlexMazeIdx> &path,
                            FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2, const frPoint &centerPt) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  int stepCnt = 0;
+  bool logSearch = false;
+  int visitedCount = 0;
 
-  // prep nextPinBox
+  // Bound the destination pin across all of its access points.
   frMIdx xDim, yDim, zDim;
   getDim(xDim, yDim, zDim);
-  FlexMazeIdx dstMazeIdx1(xDim - 1, yDim - 1, zDim - 1);
-  FlexMazeIdx dstMazeIdx2(0, 0, 0);
-  FlexMazeIdx mi;
-  for (auto &ap: nextPin->getAccessPatterns()) {
-    ap->getMazeIdx(mi);
-    dstMazeIdx1.set(min(dstMazeIdx1.x(), mi.x()),
-                    min(dstMazeIdx1.y(), mi.y()),
-                    min(dstMazeIdx1.z(), mi.z()));
-    dstMazeIdx2.set(max(dstMazeIdx2.x(), mi.x()),
-                    max(dstMazeIdx2.y(), mi.y()),
-                    max(dstMazeIdx2.z(), mi.z()));
+  FlexMazeIdx dstMin(xDim - 1, yDim - 1, zDim - 1);
+  FlexMazeIdx dstMax(0, 0, 0);
+  FlexMazeIdx accessIdx;
+  for (auto &accessPattern: nextPin->getAccessPatterns()) {
+    accessPattern->getMazeIdx(accessIdx);
+    dstMin.set(min(dstMin.x(), accessIdx.x()),
+               min(dstMin.y(), accessIdx.y()),
+               min(dstMin.z(), accessIdx.z()));
+    dstMax.set(max(dstMax.x(), accessIdx.x()),
+               max(dstMax.y(), accessIdx.y()),
+               max(dstMax.z(), accessIdx.z()));
   }
 
-  // std::cout << "start astarSearch\n";
-  //wavefront = FlexWavefront();
+  // Equal-priority entries have no further tie-breaker. Keep the source insertion order.
   wavefront.cleanup();
-  //cout <<"xxx1" <<endl;
-  // init wavefront
-  frPoint currPt;
-  for (auto &idx: connComps) {
-    if (isDst(idx.x(), idx.y(), idx.z())) {
-      if (enableOutput) {
-        cout <<"message: astarSearch dst covered (" <<idx.x() <<", " <<idx.y() <<", " <<idx.z() <<")" <<endl;
+  frPoint sourcePoint;
+  for (auto &source: connComps) {
+    if (isDst(source.x(), source.y(), source.z())) {
+      if (logSearch) {
+        cout <<"message: astarSearch dst covered (" <<source.x() <<", " <<source.y() <<", " <<source.z() <<")" <<endl;
       }
-      path.push_back(FlexMazeIdx(idx.x(), idx.y(), idx.z()));
+      path.push_back(FlexMazeIdx(source.x(), source.y(), source.z()));
       return true;
     }
-    // get min area min length
-    auto lNum = getLayerNum(idx.z());
-    //auto pathWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-    auto minAreaConstraint = getDesign()->getTech()->getLayer(lNum)->getAreaConstraint();
-    frCoord fakeArea = minAreaConstraint ? minAreaConstraint->getMinArea() : 0;
-    getPoint(currPt, idx.x(), idx.y());
-    frCoord currDist = abs(currPt.x() - centerPt.x()) + abs(currPt.y() - centerPt.y());
-    //frCoord fakeLen  = getVia2ViaMinLen(idx.z(), true, true);
-    FlexWavefrontGrid currGrid(idx.x(), idx.y(), idx.z(), fakeArea, 
-                               std::numeric_limits<frCoord>::max(), std::numeric_limits<frCoord>::max(), true, 
-                               /*fakeLen, fakeLen, true,*/
-                               std::numeric_limits<frCoord>::max(),
-                               currDist, 0, getEstCost(idx, dstMazeIdx1, dstMazeIdx2, frDirEnum::UNKNOWN)/*, frDirEnum::UNKNOWN*/);
-    wavefront.push(currGrid);
-    if (enableOutput) {
-      cout <<"src add to wavefront (" <<idx.x() <<", " <<idx.y() <<", " <<idx.z() <<")" <<endl;
+    auto layerNum = getLayerNum(source.z());
+    auto areaConstraint = getDesign()->getTech()->getLayer(layerNum)->getAreaConstraint();
+    frCoord initialArea = areaConstraint ? areaConstraint->getMinArea() : 0;
+    getPoint(sourcePoint, source.x(), source.y());
+    frCoord centerDistance = abs(sourcePoint.x() - centerPt.x()) + abs(sourcePoint.y() - centerPt.y());
+    // A source has no previous via or turn.
+    constexpr frCoord noPreviousLength = std::numeric_limits<frCoord>::max();
+    FlexWavefrontGrid sourceGrid(source.x(), source.y(), source.z(), initialArea,
+                                 noPreviousLength, noPreviousLength, true, noPreviousLength,
+                                 centerDistance, 0, getEstCost(source, dstMin, dstMax, frDirEnum::UNKNOWN));
+    wavefront.push(sourceGrid);
+    if (logSearch) {
+      cout <<"src add to wavefront (" <<source.x() <<", " <<source.y() <<", " <<source.z() <<")" <<endl;
     }
   }
-  //cout <<"xxx2" <<endl;
-  while(!wavefront.empty()) {
-    // std::cout << "here1\n";
-    auto currGrid = wavefront.top();
+  while (!wavefront.empty()) {
+    auto current = wavefront.top();
     wavefront.pop();
-    // if (drWorker && drWorker->getRipupMode() == 0) {
-      if (getPrevAstarNodeDir(currGrid.x(), currGrid.y(), currGrid.z()) != frDirEnum::UNKNOWN) {
-        continue;
-      }
-    // } else {
-    //   if (hasAStarCost(currGrid.x(), currGrid.y(), currGrid.z()) && getAStarCost(currGrid.x(), currGrid.y(), currGrid.z()) != currGrid.getPathCost()) {
-    //     // cout << getAStarCost(currGrid.x(), currGrid.y(), currGrid.z()) << " != " << currGrid.getCost() << " continue\n";
-    //     continue;
-    //   }
-    // }
-
-    // test
-    if (enableOutput) {
-      ++stepCnt;
+    if (getPrevAstarNodeDir(current.x(), current.y(), current.z()) != frDirEnum::UNKNOWN) {
+      continue;
     }
-    // if (stepCnt % 100000 == 0) {
-    //   std::cout << "wavefront size = " << wavefront.size() << " at step = " << stepCnt << "\n";
-    // }
-    if (isDst(currGrid.x(), currGrid.y(), currGrid.z())) {
-      traceBackPath(currGrid, path, connComps, ccMazeIdx1, ccMazeIdx2);
-      if (enableOutput) {
-        cout << "path found. stepCnt = " << stepCnt << "\n";
+
+    if (logSearch) {
+      ++visitedCount;
+    }
+    if (isDst(current.x(), current.y(), current.z())) {
+      traceBackPath(current, path, connComps, ccMazeIdx1, ccMazeIdx2);
+      if (logSearch) {
+        cout << "path found. stepCnt = " << visitedCount << "\n";
       }
       return true;
-    } else {
-      // expand and update wavefront
-      expandWavefront(currGrid, dstMazeIdx1, dstMazeIdx2, centerPt);
     }
-    
+    expandWavefront(current, dstMin, dstMax, centerPt);
   }
   return false;
 }
