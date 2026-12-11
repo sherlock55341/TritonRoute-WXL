@@ -31,6 +31,7 @@
 
 #include <memory>
 #include "frDesign.h"
+#include "RouterConfig.h"
 #include "frBaseTypes.h"
 #include <map>
 #include <set>
@@ -74,7 +75,7 @@ namespace fr {
     }
     // others
     void init();
-    int main();
+    int main(int verbosity = RouterSettings::defaultVerbosity);
 
     void pinPrep();
     void netPinPrep(const std::shared_ptr<frNet> &net);

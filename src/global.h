@@ -40,7 +40,6 @@ extern int BATCHSIZE ;
 extern int BATCHSIZETA;
 extern int MTSAFEDIST ;
 extern int DRCSAFEDIST ;
-extern int VERBOSE     ;
 extern bool ALLOW_PIN_AS_FEEDTHROUGH;
 extern bool RESERVE_VIA_ACCESS;
 extern bool ENABLE_BOUNDARY_MAR_FIX;

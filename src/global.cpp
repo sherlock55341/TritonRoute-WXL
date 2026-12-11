@@ -28,21 +28,15 @@
 
 #include <iostream>
 #include "global.h"
-#include "RouterConfig.h"
 
 using namespace std;
 using namespace fr;
-
-namespace {
-constexpr RouterSettings defaults;
-}
 
 
 int    BATCHSIZE     = 1024;
 int    BATCHSIZETA   = 8;
 int    MTSAFEDIST    = 2000;
 int    DRCSAFEDIST   = 500;
-int    VERBOSE       = defaults.verbose;
 bool   ALLOW_PIN_AS_FEEDTHROUGH = false;
 bool   RESERVE_VIA_ACCESS = true;
 bool   ENABLE_BOUNDARY_MAR_FIX = true;

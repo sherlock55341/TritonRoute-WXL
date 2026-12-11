@@ -41,15 +41,6 @@
 using namespace std;
 using namespace fr;
 
-namespace {
-
-// Copy startup settings once while routing stages still read the legacy globals.
-void configureRouter(const fr::RouterConfig& config) {
-  VERBOSE = config.settings.verbose;
-}
-
-} // namespace
-
 void FlexRoute::init(const RouterConfig& config, io::ReferenceDef& reference) {
   io::Parser parser(getDesign(), config.settings.verbose);
   parser.readLefDef(config.lefFile, config.defFile);
@@ -96,7 +87,6 @@ void FlexRoute::ta(io::ReferenceDef& reference, const RouterConfig& config) {
 
 int FlexRoute::main(const RouterConfig& config) {
   getDesign()->getTech()->setProcessNode(config.processNode);
-  configureRouter(config);
   io::ReferenceDef reference(config.defFile, config.outputFile);
   init(config, reference);
   if (config.guideFile.empty()) {

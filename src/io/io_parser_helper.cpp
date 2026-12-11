@@ -767,7 +767,7 @@ void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
 
   // init region query
   cout <<endl <<"init region query ..." <<endl;
-  design->getRegionQuery()->init(design->getTech()->getLayers().size());
+  design->getRegionQuery()->init(design->getTech()->getLayers().size(), verbosity);
   design->getRegionQuery()->print();
   design->getRegionQuery()->initDRObj(design->getTech()->getLayers().size()); // second init from FlexDR.cpp
   // test
@@ -816,7 +816,7 @@ void io::Parser::postProcessGuide(const string& outputPath) {
   }
   buildGCellPatterns();
   
-  design->getRegionQuery()->initOrigGuide(design->getTech()->getLayers().size(), tmpGuides);
+  design->getRegionQuery()->initOrigGuide(design->getTech()->getLayers().size(), tmpGuides, verbosity);
   int cnt = 0;
   //for (auto &[netName, rects]:tmpGuides) {
   //  if (design->getTopBlock()->name2net.find(netName) == design->getTopBlock()->name2net.end()) {
@@ -852,7 +852,7 @@ void io::Parser::postProcessGuide(const string& outputPath) {
   buildCMap();
   
   cout <<endl <<"init guide query ..." <<endl;
-  design->getRegionQuery()->initGuide(design->getTech()->getLayers().size());
+  design->getRegionQuery()->initGuide(design->getTech()->getLayers().size(), verbosity);
   design->getRegionQuery()->printGuide();
   cout <<endl <<"init gr pin query ..." <<endl;
   design->getRegionQuery()->initGRPin(tmpGRPins);

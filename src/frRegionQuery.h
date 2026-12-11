@@ -30,6 +30,7 @@
 #define _FR_REGIONQUERY_H_
 
 #include "frBaseTypes.h"
+#include "RouterConfig.h"
 
 namespace fr {
   class frDesign;
@@ -98,9 +99,9 @@ namespace fr {
     void removeMarker(frMarker* in);
 
     // init
-    void init(frLayerNum numLayers);
-    void initGuide(frLayerNum numLayers);
-    void initOrigGuide(frLayerNum numLayers, std::map<frNet*, std::vector<frRect>, frBlockObjectComp> &tmpGuides);
+    void init(frLayerNum numLayers, int verbosity = RouterSettings::defaultVerbosity);
+    void initGuide(frLayerNum numLayers, int verbosity = RouterSettings::defaultVerbosity);
+    void initOrigGuide(frLayerNum numLayers, std::map<frNet*, std::vector<frRect>, frBlockObjectComp> &tmpGuides, int verbosity = RouterSettings::defaultVerbosity);
     void initGRPin(std::vector<std::pair<frBlockObject*, frPoint> > &in);
     void initRPin(frLayerNum numLayers);
     void initDRObj(frLayerNum numLayers);

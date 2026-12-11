@@ -106,8 +106,8 @@ void FlexPinPrep::getViaRawPriority(frViaDef* viaDef, viaRawPriorityTuple &prior
   priority = std::make_tuple(isNotDefaultVia, layer1Width, layer2Width, isNotUpperAlign, layer2Area, layer1Area, isNotLowerAlign);
 }
 
-int FlexPinPrep::main() {
-  if (VERBOSE > 0) {
+int FlexPinPrep::main(int verbosity) {
+  if (verbosity > 0) {
     cout <<endl <<"start pin prep ..." <<endl;
   }
   // bool enableOutput = true;
@@ -115,7 +115,7 @@ int FlexPinPrep::main() {
   pinPrep();  // Maze rely on this
   high_resolution_clock::time_point t2 = high_resolution_clock::now();
   duration<double> time_span = duration_cast<duration<double>>(t2 - t1);
-  if (VERBOSE > 0) {
+  if (verbosity > 0) {
     cout <<endl <<"PinPrep runtime taken (hrt): " << time_span.count()    <<endl;
     cout <<"accuSpan0: " << accuSpan0.count() << endl;
     cout <<"accuSpan1: " << accuSpan1.count() << endl;

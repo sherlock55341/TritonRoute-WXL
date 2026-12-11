@@ -602,7 +602,7 @@ void frRegionQuery::queryMarker(const frBox &box, vector<frMarker*> &result) {
 //  //transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 //}
 
-void frRegionQuery::init(frLayerNum numLayers) {
+void frRegionQuery::init(frLayerNum numLayers, int verbosity) {
   shapes.clear();
   shapes.resize(numLayers);
 
@@ -620,7 +620,7 @@ void frRegionQuery::init(frLayerNum numLayers) {
       add(instBlk.get(), allShapes);
     }
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt < 100000) {
         if (cnt % 10000 == 0) {
           cout <<"  complete " <<cnt <<" insts" <<endl;
@@ -636,7 +636,7 @@ void frRegionQuery::init(frLayerNum numLayers) {
   for (auto &term: design->getTopBlock()->getTerms()) {
     add(term.get(), allShapes);
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt < 100000) {
         if (cnt % 10000 == 0) {
           cout <<"  complete " <<cnt <<" terms" <<endl;
@@ -658,7 +658,7 @@ void frRegionQuery::init(frLayerNum numLayers) {
       add(via.get(), allShapes);
     }
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt % 10000 == 0) {
         cout <<"  complete " <<cnt <<" nets" <<endl;
       }
@@ -674,7 +674,7 @@ void frRegionQuery::init(frLayerNum numLayers) {
       add(via.get(), allShapes);
     }
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt % 10000 == 0) {
         cout <<"  complete " <<cnt <<" snets" <<endl;
       }
@@ -685,7 +685,7 @@ void frRegionQuery::init(frLayerNum numLayers) {
   for (auto &blk: design->getTopBlock()->getBlockages()) {
     add(blk.get(), allShapes);
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt % 10000 == 0) {
         cout <<"  complete " <<cnt <<" blockages" <<endl;
       }
@@ -696,14 +696,14 @@ void frRegionQuery::init(frLayerNum numLayers) {
     shapes.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<frBlockObject>, bgi::quadratic<16> >(allShapes.at(i)));
     allShapes.at(i).clear();
     allShapes.at(i).shrink_to_fit();
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<endl;
     }
   }
 
 }
 
-void frRegionQuery::initOrigGuide(frLayerNum numLayers, map<frNet*, vector<frRect>, frBlockObjectComp> &tmpGuides) {
+void frRegionQuery::initOrigGuide(frLayerNum numLayers, map<frNet*, vector<frRect>, frBlockObjectComp> &tmpGuides, int verbosity) {
   origGuides.clear();
   origGuides.resize(numLayers);
   vector<vector<rq_rptr_value_t<frNet> > > allShapes(numLayers);
@@ -713,7 +713,7 @@ void frRegionQuery::initOrigGuide(frLayerNum numLayers, map<frNet*, vector<frRec
     for (auto &rect: rects) {
       addOrigGuide(net, rect, allShapes);
       cnt++;
-      if (VERBOSE > 0) {
+      if (verbosity > 0) {
         if (cnt < 100000) {
           if (cnt % 10000 == 0) {
             cout <<"  complete " <<cnt <<" orig guides" <<endl;
@@ -730,15 +730,15 @@ void frRegionQuery::initOrigGuide(frLayerNum numLayers, map<frNet*, vector<frRec
     origGuides.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<frNet>, bgi::quadratic<16> >(allShapes.at(i)));
     allShapes.at(i).clear();
     allShapes.at(i).shrink_to_fit();
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<endl;
     }
   }
 }
 
-void frRegionQuery::initGuide(frLayerNum numLayers) {
+void frRegionQuery::initGuide(frLayerNum numLayers, int verbosity) {
   // guides
-  //if (VERBOSE > 0) {
+  //if (verbosity > 0) {
   //  ;
   //}
   guides.clear();
@@ -751,7 +751,7 @@ void frRegionQuery::initGuide(frLayerNum numLayers) {
       addGuide(guide.get(), allGuides);
     }
     cnt++;
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       if (cnt < 100000) {
         if (cnt % 10000 == 0) {
           cout <<"  complete " <<cnt <<" nets (guide)" <<endl;
@@ -767,7 +767,7 @@ void frRegionQuery::initGuide(frLayerNum numLayers) {
     guides.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<frGuide>, bgi::quadratic<16> >(allGuides.at(i)));
     allGuides.at(i).clear();
     allGuides.at(i).shrink_to_fit();
-    if (VERBOSE > 0) {
+    if (verbosity > 0) {
       cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<" (guide)"<<endl;
     }
   }
@@ -820,7 +820,7 @@ void frRegionQuery::initDRObj(frLayerNum numLayers) {
       addDRObj(via.get(), allShapes);
     }
     cnt++;
-    //if (VERBOSE > 0) {
+    //if (verbosity > 0) {
     //  if (cnt < 100000) {
     //    if (cnt % 10000 == 0) {
     //      cout <<"  complete " <<cnt <<" nets" <<endl;
@@ -837,7 +837,7 @@ void frRegionQuery::initDRObj(frLayerNum numLayers) {
     drObjs.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<frBlockObject>, bgi::quadratic<16> >(allShapes.at(i)));
     allShapes.at(i).clear();
     allShapes.at(i).shrink_to_fit();
-    //if (VERBOSE > 0) {
+    //if (verbosity > 0) {
     //  cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<endl;
     //}
   }
