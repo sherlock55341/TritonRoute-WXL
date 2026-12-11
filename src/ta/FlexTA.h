@@ -43,50 +43,6 @@
 //#include <boost/pool/pool_alloc.hpp>
 
 namespace fr {
-  //class FlexIroute {
-  //public:
-  //  FlexIroute(): guide(), track(), begin(0), end(0), wlen_helper(0) {};
-  //  // getters
-  //  frCoord getBegin() const {
-  //    return begin;
-  //  }
-  //  frCoord getEnd() const {
-  //    return end;
-  //  }
-  //  frGuide* getGuide() const {
-  //    return guide;
-  //  }
-  //  FlexTrack* getTrack() const {
-  //    return track;
-  //  }
-  //  int getWlenHelper() const {
-  //    return wlen_helper;
-  //  }
-  //  // setters
-  //  void setGuide(frGuide* in) {
-  //    guide = in;
-  //  }
-  //  void setTrack(FlexTrack* in) {
-  //    track = in;
-  //  }
-  //  void setBegin(frCoord in) {
-  //    begin = in;
-  //  }
-  //  void setEnd(frCoord in) {
-  //    end = in;
-  //  }
-  //  void setWlenHelper(int in) {
-  //    wlen_helper = in;
-  //  }
-  //protected:
-  //  frGuide*   guide;
-  //  FlexTrack* track;
-  //  frCoord    begin;
-  //  frCoord    end;
-  //  int        wlen_helper;
-  //};
-
-
   class FlexTA {
   public:
     // constructors
@@ -339,44 +295,6 @@ namespace fr {
     void end();
     void saveToGuides();
 
-    //frCost getCost();
-    //void getAllGuides();
-    //void getAllTracks();
-
-    //void genIroutes();
-    //void genIroutes_setBeginEnd(FlexIroute* iroute, bool isH);
-    //void assignIroutes();
-    ////int getWlenCost_helper(FlexIroute* iroute);
-    //frUInt4 getWlenCost(FlexIroute* iroute, FlexTrack* track, 
-    //                    bool isH, int wlen_helper);
-    //void reassignIroutes();
-    //void saveToGuides();
-    //void reportCosts();
-
-
-
-    //bool isTrackInGuide(const std::shared_ptr<frGuide> &guide, const std::shared_ptr<FlexTrack> &track);
-
-    /* assumption
-     * layer direction is always alternative
-     * in track assignment, only do nets with guides only, no physical wires and vias
-     * each track has one candidate
-     * each global or local guide has 0<=x<=1 pathseg, pathsegonly
-     * each via guide has >=0 physical vias, via only
-     */
-    //bool isViaOnPathSeg(const std::shared_ptr<frPathSeg> &pathSeg, const std::shared_ptr<frVia> &via);
-    //bool isViaOnTrack(const std::shared_ptr<FlexTrack> &track, const std::shared_ptr<frVia> &via);
-    //bool isPathSegOnTrack(const std::shared_ptr<FlexTrack> &track, const std::shared_ptr<frPathSeg> &pathSeg);
-    // check whether nbr pathSeg length is bounded by non-current-layer segments
-    //bool hasPathSegLimit(const std::shared_ptr<frGuide> &guide, const std::shared_ptr<frPathSeg> &pathSeg, 
-    //                     bool checkLowerLayer, bool checkUpperLayer);
-    //frCoord getPathSegLimit(const std::shared_ptr<frGuide> &guide, const std::shared_ptr<frPathSeg> &pathSeg, 
-    //                        bool checkLowerLayer, bool checkUpperLayer, bool isBegin);
-    //void getPathSegLimit_helper(const std::shared_ptr<frGuide> &guide, 
-    //                            const std::shared_ptr<frPathSeg> &pathSeg, 
-    //                            bool checkLowerLayer, bool checkUpperLayer, bool isBegin, 
-    //                            const std::shared_ptr<frBlockObject> &v, 
-    //                            bool &init, frCoord &limit); // init and limit must be reference
     friend class FlexTA;
   };
 
