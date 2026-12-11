@@ -29,7 +29,7 @@ python3 tools/ispd_compare.py geometry \
   --normalizer build/p0/ispd_compare_geometry
 ```
 
-比较将普通网的连通端子和路径、特殊网、固定路径、过孔定义、pins、单元放置、设计边界、blockages 和 DEF 非默认规则按记录规范化。路径保留整数 DBU、层、宽度、端部扩展、via、mask 和 patch 内容，普通双端点线段允许端点互换。结果列出发生变化的记录，目录保留规范化文本和解析日志。给出原始输入时，比较同时核对上述设计清单，允许输出补充 DEF via 定义。该清单未覆盖所有 DEF 元数据或 LEF 几何。电气判定另用独立 evaluator。
+比较将普通网的连通端子和路径、特殊网、固定路径、过孔定义、pins、单元放置、设计边界、rows、tracks、gcell grid、blockages 和 DEF 非默认规则按记录规范化。路径保留整数 DBU、层、宽度、端部扩展、via、mask 和 patch 内容，普通双端点线段允许端点互换。结果列出发生变化的记录，目录保留规范化文本和解析日志。给出原始输入时，比较同时核对上述设计清单，允许输出补充 DEF via 定义。该清单未覆盖所有 DEF 元数据或 LEF 几何。电气判定另用独立 evaluator。
 
 ## 墙钟时间与峰值 RSS
 

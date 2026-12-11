@@ -6,6 +6,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "defrReader.hpp"
@@ -19,7 +20,10 @@ auto quoted(const char* value) {
 
 struct State {
   bool complete = false;
+  bool trailingData = false;
   std::vector<std::string> blockages;
+  std::vector<std::string> tracks;
+  std::vector<std::string> grids;
 };
 
 struct CloseFile {
@@ -299,6 +303,54 @@ int viaRecord(defrCallbackType_e, defiVia* via, defiUserData) {
   return 0;
 }
 
+int rowRecord(defrCallbackType_e, defiRow* row, defiUserData) {
+  std::vector<std::string> properties;
+  std::ostringstream location;
+  location << quoted(row->macro()) << ' ' << std::setprecision(17) << row->x() << ' '
+           << row->y() << ' ' << row->orient();
+  if (row->hasDo()) location << " DO " << row->xNum() << ' ' << row->yNum();
+  if (row->hasDoStep()) location << " STEP " << row->xStep() << ' ' << row->yStep();
+  properties.push_back(location.str());
+  for (int i = 0; i < row->numProps(); ++i) {
+    std::ostringstream prop;
+    prop << "PROPERTY " << quoted(row->propName(i)) << ' ' << row->propType(i);
+    if (row->propIsNumber(i)) prop << ' ' << std::setprecision(17) << row->propNumber(i);
+    else prop << ' ' << quoted(row->propValue(i));
+    properties.push_back(prop.str());
+  }
+  beginRecord("ROW", row->name());
+  appendSorted(properties);
+  return 0;
+}
+
+int trackRecord(defrCallbackType_e, defiTrack* track, defiUserData data) {
+  std::ostringstream fields;
+  fields << quoted(track->macro()) << ' ' << std::setprecision(17) << track->x() << ' '
+         << track->xNum() << ' ' << track->xStep() << ' ' << track->firstTrackMask()
+         << ' ' << track->sameMask();
+  std::vector<std::string> layers;
+  for (int i = 0; i < track->numLayers(); ++i)
+    layers.emplace_back(track->layer(i));
+  std::sort(layers.begin(), layers.end());
+  for (const auto& layer : layers) fields << ' ' << std::quoted(layer);
+  static_cast<State*>(data)->tracks.push_back(fields.str());
+  return 0;
+}
+
+int gridRecord(defrCallbackType_e, defiGcellGrid* grid, defiUserData data) {
+  std::ostringstream fields;
+  fields << quoted(grid->macro()) << ' ' << grid->x() << ' ' << grid->xNum() << ' '
+         << std::setprecision(17) << grid->xStep();
+  static_cast<State*>(data)->grids.push_back(fields.str());
+  return 0;
+}
+
+void diagnostic(defiUserData data, const char* message) {
+  if (std::string_view(message).find("INFO (DEFPARS-8000):") == 0)
+    static_cast<State*>(data)->trailingData = true;
+  std::fputs(message, stderr);
+}
+
 int nonDefaultRecord(defrCallbackType_e, defiNonDefault* rule, defiUserData) {
   std::vector<std::string> properties;
   if (rule->hasHardspacing()) properties.push_back("HARDSPACING");
@@ -392,6 +444,10 @@ int designEnd(defrCallbackType_e, void*, defiUserData data) {
   auto& state = *static_cast<State*>(data);
   beginRecord("BLOCKAGES", "");
   appendSorted(state.blockages);
+  beginRecord("TRACKS", "");
+  appendSorted(state.tracks);
+  beginRecord("GCELLGRID", "");
+  appendSorted(state.grids);
   state.complete = true;
   return 0;
 }
@@ -404,7 +460,11 @@ int main(int argc, char** argv) {
 
   State state;
   defrInitSession(1);
+  defrSetContextWarningLogFunction(diagnostic);
   defrSetDesignCbk(designName);
+  defrSetRowCbk(rowRecord);
+  defrSetTrackCbk(trackRecord);
+  defrSetGcellGridCbk(gridRecord);
   defrSetDesignEndCbk(designEnd);
   defrSetDieAreaCbk(dieRecord);
   defrSetNonDefaultCbk(nonDefaultRecord);
@@ -418,5 +478,5 @@ int main(int argc, char** argv) {
   defrSetAddPathToNet();
   const int status = defrRead(input.get(), argv[1], &state, 1);
   defrClear();
-  return status == 0 && state.complete && std::cout ? 0 : 1;
+  return status == 0 && state.complete && !state.trailingData && std::cout ? 0 : 1;
 }
