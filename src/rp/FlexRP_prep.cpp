@@ -35,6 +35,25 @@
 using namespace std;
 using namespace fr;
 
+namespace {
+enum class LowerEndpoint { included, excluded };
+
+// Merge closed DBU intervals first, then apply the table's endpoint rule.
+// The upper endpoint is always allowed. Overlap rules forbid the lower endpoint too.
+void mergeForbiddenRanges(vector<pair<frCoord, frCoord>>& ranges, LowerEndpoint lower) {
+  boost::icl::interval_set<frCoord> merged;
+  for (const auto& range : ranges) {
+    merged.insert(boost::icl::interval<frCoord>::closed(range.first, range.second));
+  }
+
+  ranges.clear();
+  for (const auto& interval : merged) {
+    const auto first = interval.lower() + (lower == LowerEndpoint::excluded ? 1 : 0);
+    ranges.emplace_back(first, interval.upper() - 1);
+  }
+}
+} // namespace
+
 void FlexRP::prep() {
   prep_via2viaForbiddenLen();
   prep_viaForbiddenTurnLen();
@@ -128,18 +147,7 @@ void FlexRP::prep_lineForbiddenLen_helper(const frLayerNum &lNum,
   vector<pair<frCoord, frCoord> > forbiddenRanges;
   prep_lineForbiddenLen_minSpc(lNum, isZShape, isCurrDirX, forbiddenRanges);
 
-  // merge ranges
-  boost::icl::interval_set<frCoord> forbiddenIntvSet;
-  for (auto &range: forbiddenRanges) {
-    forbiddenIntvSet.insert(boost::icl::interval<frCoord>::closed(range.first, range.second));
-  }
-
-  forbiddenRanges.clear();
-  for (auto it = forbiddenIntvSet.begin(); it != forbiddenIntvSet.end(); it++) {
-    auto beginCoord = it->lower();
-    auto endCoord = it->upper();
-    forbiddenRanges.push_back(make_pair(beginCoord + 1, endCoord - 1));
-  }
+  mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::excluded);
 
   tech->line2LineForbiddenLen[tableLayerIdx][tableEntryIdx] = forbiddenRanges;
 }
@@ -216,18 +224,7 @@ void FlexRP::prep_viaForbiddenPlanarLen_helper(const frLayerNum &lNum,
   vector<pair<frCoord, frCoord> > forbiddenRanges;
   prep_viaForbiddenPlanarLen_minStep(lNum, viaDef, isCurrDirX, forbiddenRanges);
 
-  // merge forbidden ranges
-  boost::icl::interval_set<frCoord> forbiddenIntvSet;
-  for (auto &range: forbiddenRanges) {
-    forbiddenIntvSet.insert(boost::icl::interval<frCoord>::closed(range.first, range.second));
-  }
-
-  forbiddenRanges.clear();
-  for (auto it = forbiddenIntvSet.begin(); it != forbiddenIntvSet.end(); it++) {
-    auto beginCoord = it->lower();
-    auto endCoord = it->upper();
-    forbiddenRanges.push_back(make_pair(beginCoord + 1, endCoord - 1));
-  }
+  mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::excluded);
 
   tech->viaForbiddenPlanarLen[tableLayerIdx][tableEntryIdx] = forbiddenRanges;
 }
@@ -282,18 +279,7 @@ void FlexRP::prep_viaForbiddenTurnLen_helper(const frLayerNum &lNum,
   vector<pair<frCoord, frCoord> > forbiddenRanges;
   prep_viaForbiddenTurnLen_minSpc(lNum, viaDef, isCurrDirX, forbiddenRanges);
 
-  // merge forbidden ranges
-  boost::icl::interval_set<frCoord> forbiddenIntvSet;
-  for (auto &range: forbiddenRanges) {
-    forbiddenIntvSet.insert(boost::icl::interval<frCoord>::closed(range.first, range.second));
-  }
-
-  forbiddenRanges.clear();
-  for (auto it = forbiddenIntvSet.begin(); it != forbiddenIntvSet.end(); it++) {
-    auto beginCoord = it->lower();
-    auto endCoord = it->upper();
-    forbiddenRanges.push_back(make_pair(beginCoord + 1, endCoord - 1));
-  }
+  mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::excluded);
 
   tech->viaForbiddenTurnLen[tableLayerIdx][tableEntryIdx] = forbiddenRanges;
 }
@@ -390,37 +376,15 @@ void FlexRP::prep_via2viaForbiddenLen_helper(const frLayerNum &lNum,
   prep_via2viaForbiddenLen_cutSpc(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
   prep_via2viaForbiddenLen_lef58CutSpc(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
 
-  // merge forbidden ranges
-  boost::icl::interval_set<frCoord> forbiddenIntvSet;
-  for (auto &range: forbiddenRanges) {
-    forbiddenIntvSet.insert(boost::icl::interval<frCoord>::closed(range.first, range.second));
-  }
-
-  forbiddenRanges.clear();
-  for (auto it = forbiddenIntvSet.begin(); it != forbiddenIntvSet.end(); it++) {
-    auto beginCoord = it->lower();
-    auto endCoord = it->upper();
-    forbiddenRanges.push_back(make_pair(beginCoord + 1, endCoord - 1));
-  }
+  mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::excluded);
 
   tech->via2ViaForbiddenLen[tableLayerIdx][tableEntryIdx] = forbiddenRanges;
 
-  // shape-base rule
+  // Shape-based overlap rule.
   forbiddenRanges.clear();
-  forbiddenIntvSet = boost::icl::interval_set<frCoord>();
   prep_via2viaForbiddenLen_minStep(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
 
-  // merge forbidden ranges
-  for (auto &range: forbiddenRanges) {
-    forbiddenIntvSet.insert(boost::icl::interval<frCoord>::closed(range.first, range.second));
-  }
-
-  forbiddenRanges.clear();
-  for (auto it = forbiddenIntvSet.begin(); it != forbiddenIntvSet.end(); it++) {
-    auto beginCoord = it->lower();
-    auto endCoord = it->upper();
-    forbiddenRanges.push_back(make_pair(beginCoord, endCoord - 1));
-  }
+  mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::included);
 
   tech->via2ViaForbiddenOverlapLen[tableLayerIdx][tableEntryIdx] = forbiddenRanges;
 }
