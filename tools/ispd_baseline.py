@@ -54,7 +54,7 @@ def observation(directory, case, mode, threads, binary_hash):
     return row
 
 
-def rows(roots, cases, binary_hash):
+def rows(roots, cases, binary_hash, *, include_reruns=False):
     for case in cases:
         modes = ['guided']
         if case['id'].endswith(('_sample', '_test1')):
@@ -63,18 +63,26 @@ def rows(roots, cases, binary_hash):
             for threads in (1, 8):
                 name = f"{case['id']}-{mode}-{threads}"
                 matches = [root / name for root in roots if (root / name).exists()]
-                if len(matches) > 1:
+                if len(matches) > 1 and not include_reruns:
                     raise ValueError(f'multiple directories for {name}')
-                yield observation(next(iter(matches), roots[0] / name), case, mode, threads, binary_hash)
+                if include_reruns and len({path.resolve() for path in matches}) != len(matches):
+                    raise ValueError(f'repeated run directory for {name}')
+                # Keep every attempt visible, including a timeout before a successful retry.
+                for directory in matches or [roots[0] / name]:
+                    yield observation(directory, case, mode, threads, binary_hash)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('runs', type=Path, nargs='+')
     parser.add_argument('--binary', type=Path, required=True)
+    parser.add_argument('--include-reruns', action='store_true',
+                        help='emit a separate row for each matching run directory in argument order')
     args = parser.parse_args()
+    if len({root.resolve() for root in args.runs}) != len(args.runs):
+        parser.error('each run root must be supplied once')
     cases = json.loads(DEFAULT_MANIFEST.read_text())['cases'].values()
-    records = list(rows(args.runs, cases, hash_file(args.binary)))
+    records = list(rows(args.runs, cases, hash_file(args.binary), include_reruns=args.include_reruns))
     writer = csv.DictWriter(sys.stdout, fieldnames=list(records[0]), lineterminator='\n')
     writer.writeheader()
     writer.writerows(records)

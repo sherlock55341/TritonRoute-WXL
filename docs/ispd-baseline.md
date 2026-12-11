@@ -99,3 +99,12 @@ python tools/ispd_compare.py quality --reference "$a/result.json" "$a/score-01/s
 ```
 
 The `def_via_pattern_test` CTest fixture runs both production writers on a small DEF with the six-row `5_F_1_0` cut pattern from ISPD19 test3. It checks the token in the TA output and feeds that output into the DR writer for a second check. Restoring the original quotation marks in a separately linked copy failed the TA check, while the current Release build passed all six fixtures. Commands and output for this negative control are in `build/p5/row-pattern/pattern-negative-control/result.log`.
+
+To report routing retries, pass `--include-reruns` and the attempt roots in chronological order. The CSV emits one row per physical run directory for a matching configuration, including earlier failures. Cases without a run still get one unverified row. Count distinct case/mode/thread keys when reporting matrix coverage. The default export continues to reject multiple directories for one configuration.
+
+```sh
+python3 tools/ispd_baseline.py --include-reruns \
+  --binary build/p5/row-pattern/tree/build/TritonRoute \
+  /data/cyzhao/tritonroute-wxl/43f9aeb/functional \
+  /data/cyzhao/tritonroute-wxl/43f9aeb/functional-retry-01
+```
