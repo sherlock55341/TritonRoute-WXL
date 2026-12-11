@@ -229,6 +229,19 @@ target_link_libraries( TritonRoute
   flexroutelib
   )
 
+option(BUILD_TESTING "Build routing regression tests" OFF)
+if(BUILD_TESTING)
+  enable_testing()
+  foreach(test_name router_config_test geometry_transform_test region_query_shape_test region_query_figures_test)
+    add_executable(${test_name} tools/tests/${test_name}.cpp)
+    target_link_libraries(${test_name} PRIVATE flexroutelib)
+    add_test(NAME ${test_name} COMMAND ${test_name})
+  endforeach()
+  file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/router-config-fixtures")
+  set_tests_properties(router_config_test PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/router-config-fixtures")
+endif()
+
 ############################################################
 # Install
 ############################################################

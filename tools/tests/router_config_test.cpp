@@ -163,6 +163,7 @@ void checkLegacyFileValues() {
 
 void checkReadOnlyFile() {
   namespace fs = std::filesystem;
+  fs::remove("readonly.params");
   writeParams("readonly.params", "lef:a\ndef:b\nguide:c\noutput:d\nthreads:3\n");
   fs::permissions("readonly.params", fs::perms::owner_read);
   require(parse({"readonly.params"}).settings.threads == 3,
