@@ -1,0 +1,20 @@
+# Detailed routing
+
+## Implementation
+
+| Revision | Production surface | Preserved decision and regression case |
+| --- | --- | --- |
+| `5cf8cd4` | Connectivity checks in initial routing and repair | Batches retain their 131072-net limit, traversal, diagnostics and failure order. Scratch arrays scale with the number of nets in the current batch. The allocation profile and paired comparison are in [the entry refactor record](entry-refactor.md). |
+| `e830d56` | DR grid expansion and path traceback | An east, north or up step increases one coordinate by one. Traceback reverses the recorded step. Unknown direction leaves all coordinates intact. |
+| `774f1c7` | Production wavefront priority queue | Smaller total cost, then smaller distance to the pin center, then higher layer, then larger path cost. Coordinates and history do not break an exact tie. The test uses the public push/top/pop interface. |
+| `b9daadf` | DR edge path cost | A turn increments the cost by one. Via-to-via spacing checks use both axes for bent paths. The via-to-via and planar-turn penalties select opposite marker/DRC weights starting at iteration three. A transition into a via never charged the turn-length penalty in the predecessor because its guard compared a freshly initialized maximum-length sentinel. The blocked-edge term uses wire width. Other active edge penalties scale with edge length. |
+
+Each implementation row can be reverted separately. The fixture follow-up `e6ba1cf` identifies queue entries by coordinates so it can compare the observed pop order to an independent priority tuple.
+
+## Validation
+
+| Revision / reference | Check | Evidence | Reviewer | Verdict |
+| --- | --- | --- | --- | --- |
+| e6ba1cf, b9daadf | Release, five CTest fixtures including queue priority and exact ties. | build/p3/primary-wavefront-ctest.log, build/p4/edge-cost-ctest.log | author | passed |
+| e6ba1cf / cdca66c | Alternating one-thread guided ispd18_test1 perf screen, frozen executable and SHA-256 | build/p4/e6ba1cf | performance and validation | unverified |
+| P4 / cdca66c and preceding revisions | Small-grid reference, routing flows, connectivity, all quality metrics, timing, RSS, concurrency and stress | build/p4, /data/cyzhao/tritonroute-wxl | pending | unverified |
