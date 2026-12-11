@@ -36,193 +36,62 @@ void FlexDRWorker::initNetObjs_pathSeg(frPathSeg* pathSeg,
                                        set<frNet*, frBlockObjectComp> &nets, 
                                        map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                                        map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  auto gridBBox = getRouteBox();
+  const auto box = getRouteBox();
   auto net = pathSeg->getNet();
   nets.insert(net);
-  // split seg
+
   frPoint begin, end;
   pathSeg->getPoints(begin, end);
-  //cout <<"here" <<endl;
-  // vertical seg
-  if (begin.x() == end.x()) {
-    //cout <<"vert seg" <<endl;
-    // may cross routeBBox
-    bool condition1 = isInitDR() ? (begin.x() < gridBBox.right()) : (begin.x() <= gridBBox.right());
-    if (gridBBox.left() <= begin.x() && condition1) {
-      //cout << " pathSeg (" << begin.x() << ", " << begin.y() << ") - (" << end.x() << ", " << end.y() << ")\n";
-      // bottom seg to ext
-      if (begin.y() < gridBBox.bottom()) {
-        auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        uPathSeg->setPoints(begin, frPoint(end.x(), min(end.y(), gridBBox.bottom())));
-        unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-        if (end.y() < gridBBox.bottom()) {
-          netExtObjs[net].push_back(std::move(uDRObj)); // pure ext
-        } else {
-          // change boundary style to ext if pathSeg does not end exactly at boundary
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          if (end.y() != gridBBox.bottom()) {
-            style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          }
-          ps->setStyle(style);
+  const bool vertical = begin.x() == end.x();
+  if (!vertical && begin.y() != end.y()) {
+    cout << "wtf" << endl;
+    return;
+  }
 
-          netRouteObjs[net].push_back(std::move(uDRObj));
-        }
-        if (enableOutput) {
-          cout <<"find pathseg to ext bottom (" << begin.x() / 2000.0 << ", " << begin.y() / 2000.0 << ") to ("
-               << end.x() / 2000.0 << ", " << min(end.y(), gridBBox.bottom()) / 2000.0 << ") on Layer " << ps->getLayerNum() <<endl;
-        }
-      }
-      // middle seg to route
-      if (!(begin.y() >= gridBBox.top() || end.y() <= gridBBox.bottom())) {
-        auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        uPathSeg->setPoints(frPoint(begin.x(), max(begin.y(), gridBBox.bottom())), 
-                            frPoint(end.x(),   min(end.y(),   gridBBox.top())));
-        unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-        // change boundary style to ext if it does not end within at boundary
-        frSegStyle style;
-        pathSeg->getStyle(style);
-        if (begin.y() < gridBBox.bottom()) {
-          style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-        }
-        if (end.y() > gridBBox.top()) {
-          style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-        }
-        ps->setStyle(style);
+  const frCoord track = vertical ? begin.x() : begin.y();
+  const frCoord firstTrack = vertical ? box.left() : box.bottom();
+  const frCoord lastTrack = vertical ? box.right() : box.top();
+  // Initial routing assigns the high-edge track to the neighboring worker.
+  if (track < firstTrack || track > lastTrack || (isInitDR() && track == lastTrack)) {
+    netExtObjs[net].push_back(make_unique<drPathSeg>(*pathSeg));
+    return;
+  }
 
-        netRouteObjs[net].push_back(std::move(uDRObj));
-        if (enableOutput) {
-          cout <<"find pathseg to route vert (" << begin.x() / 2000.0 << ", " << max(begin.y(), gridBBox.bottom()) / 2000.0
-               << ") to (" << end.x() / 2000.0 << ", " << min(end.y(),   gridBBox.top()) / 2000.0 << ")" <<endl;
-        }
+  const frCoord start = vertical ? begin.y() : begin.x();
+  const frCoord stop = vertical ? end.y() : end.x();
+  const frCoord low = vertical ? box.bottom() : box.left();
+  const frCoord high = vertical ? box.top() : box.right();
+  auto pointOnTrack = [&](frCoord position) {
+    return vertical ? frPoint(track, position) : frPoint(position, track);
+  };
+  auto addPiece = [&](frCoord from, frCoord to, auto &objects) {
+    auto piece = make_unique<drPathSeg>(*pathSeg);
+    piece->setPoints(pointOnTrack(from), pointOnTrack(to));
+    if (from != start || to != stop) {
+      frSegStyle style;
+      pathSeg->getStyle(style);
+      const auto extension = getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2;
+      if (from != start) {
+        style.setBeginStyle(frEndStyle(frcExtendEndStyle), extension);
       }
-      // top seg to ext
-      if (end.y() > gridBBox.top()) {
-        auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        uPathSeg->setPoints(frPoint(begin.x(), max(begin.y(), gridBBox.top())), end);
-        unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-        if (begin.y() > gridBBox.top()) {
-          netExtObjs[net].push_back(std::move(uDRObj)); // pure ext
-        } else {
-          // change boundary style to ext if pathSeg does not end exactly at boundary
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          if (begin.y() != gridBBox.top()) {
-            style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          }
-          ps->setStyle(style);
-
-          netRouteObjs[net].push_back(std::move(uDRObj));
-        }
-        if (enableOutput) {
-          cout <<"find pathseg to ext top (at " << begin.x() / 2000.0 << ", " 
-               << max(begin.y(), gridBBox.top()) / 2000.0 << ", " << ps->getLayerNum() << ") )" <<endl;
-        }
+      if (to != stop) {
+        style.setEndStyle(frEndStyle(frcExtendEndStyle), extension);
       }
-    // cannot cross routeBBox
-    } else {
-      auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-      unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-      netExtObjs[net].push_back(std::move(uDRObj));
-      if (enableOutput) {
-        cout <<"find pathseg to pure ext vert" <<endl;
-      }
+      piece->setStyle(style);
     }
-  // horizontal seg
-  } else if (begin.y() == end.y()) {
-    //cout <<"horz seg" <<endl;
-    // may cross routeBBox
-    bool condition1 = isInitDR() ? (begin.y() < gridBBox.top()) : (begin.y() <= gridBBox.top());
-    if (gridBBox.bottom() <= begin.y() && condition1) {
-      //cout << " pathSeg (" << begin.x() / 2000.0 << ", " << begin.y() / 2000.0 << ") - (" 
-      //                     << end.x()   / 2000.0 << ", " << end.y() / 2000.0   << ")\n";
-      // left seg to ext
-      if (begin.x() < gridBBox.left()) {
-        auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        uPathSeg->setPoints(begin, frPoint(min(end.x(), gridBBox.left()), end.y()));
-        unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-        if (end.x() < gridBBox.left()) {
-          netExtObjs[net].push_back(std::move(uDRObj)); // pure ext
-        } else {
-          // change boundary style to ext if pathSeg does not end exactly at boundary
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          if (end.x() != gridBBox.left()) {
-            style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          }
-          ps->setStyle(style);
+    objects[net].push_back(std::move(piece));
+  };
 
-          netRouteObjs[net].push_back(std::move(uDRObj)); //touching bounds
-        }
-        if (enableOutput) {
-          cout <<"find pathseg to ext left (at " << min(end.x(), gridBBox.left()) / 2000.0 << ", " 
-               << end.y() / 2000.0 << ", " << ps->getLayerNum() << ") )" <<endl;
-        }
-      }
-      // middle seg to route
-      if (!(begin.x() >= gridBBox.right() || end.x() <= gridBBox.left())) {
-        auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        uPathSeg->setPoints(frPoint(max(begin.x(), gridBBox.left()),  begin.y()), 
-                            frPoint(min(end.x(),   gridBBox.right()), end.y()));
-        unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-        // change boundary style to ext if it does not end within at boundary
-        frSegStyle style;
-        pathSeg->getStyle(style);
-        if (begin.x() < gridBBox.left()) {
-          style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-        }
-        if (end.x() > gridBBox.right()) {
-          style.setEndStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-        }
-        ps->setStyle(style);
-
-        netRouteObjs[net].push_back(std::move(uDRObj));
-        if (enableOutput) {
-          cout <<"find pathseg to route horz" <<endl;
-        }
-      }
-      // right seg to ext
-      if (end.x() > gridBBox.right()) {
-        auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-        auto ps = uPathSeg.get();
-        uPathSeg->setPoints(frPoint(max(begin.x(), gridBBox.right()), begin.y()), end);
-        unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-        if (begin.x() > gridBBox.right()) {
-          netExtObjs[net].push_back(std::move(uDRObj)); // pure ext
-        } else {
-          // change boundary style to ext if pathSeg does not end exactly at boundary
-          frSegStyle style;
-          pathSeg->getStyle(style);
-          if (begin.x() != gridBBox.right()) {
-            style.setBeginStyle(frEndStyle(frcExtendEndStyle), getTech()->getLayer(pathSeg->getLayerNum())->getWidth() / 2);
-          }
-          ps->setStyle(style);
-
-          netRouteObjs[net].push_back(std::move(uDRObj)); // touching bounds
-        }
-        if (enableOutput) {
-          cout <<"find pathseg to ext right (at " << max(begin.x(), gridBBox.right()) / 2000.0 << ", " 
-               << begin.y() / 2000.0 << ", " << ps->getLayerNum() << ") )" <<endl;
-        }
-      }
-    // cannot cross routeBBox
-    } else {
-      auto uPathSeg = make_unique<drPathSeg>(*pathSeg);
-      unique_ptr<drConnFig> uDRObj(std::move(uPathSeg));
-      netExtObjs[net].push_back(std::move(uDRObj));
-      if (enableOutput) {
-        cout <<"find pathseg to pure ext horz" <<endl;
-      }
-    }
-  } else {
-    cout <<"wtf" <<endl;
+  // An outside piece that touches a cut belongs to the worker route as well.
+  // Append in wire order so downstream net construction sees the same segments.
+  if (start < low) {
+    addPiece(start, min(stop, low), stop < low ? netExtObjs : netRouteObjs);
+  }
+  if (start < high && stop > low) {
+    addPiece(max(start, low), min(stop, high), netRouteObjs);
+  }
+  if (stop > high) {
+    addPiece(max(start, high), stop, start > high ? netExtObjs : netRouteObjs);
   }
 }
 
