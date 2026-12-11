@@ -46,7 +46,7 @@ namespace fr {
   class frTechObject {
   public:
     // constructors
-    frTechObject() = default;
+    frTechObject() {}
 
     void setProcessNode(const std::string& name) {
       processNode = name;
