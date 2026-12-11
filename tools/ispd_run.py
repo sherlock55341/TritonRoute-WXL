@@ -15,30 +15,80 @@ import time
 from ispd_inputs import REPO_ROOT, extract_inputs, hash_file, load_case
 
 
-def run_router(command, directory, timeout):
-    """Reap this child directly so its RSS excludes input preparation and DEF checks."""
-    def expired(signum, frame):
-        raise TimeoutError(f"router exceeded {timeout} seconds")
+def live_peak_kib(pid):
+    # A zombie has no VmHWM entry. Its final rusage is still available to wait4.
+    for line in Path(f'/proc/{pid}/status').read_text().splitlines():
+        if line.startswith('VmHWM:'):
+            return int(line.split()[1])
+    return 0
 
+
+def run_router(command, directory, timeout, rss_limit_kib=0):
+    """Measure wall time and the Linux wait4 high-water mark for the child's lifetime."""
+    termination_requested = False
+
+    def request_termination(signum, frame):
+        nonlocal termination_requested
+        termination_requested = True
+
+    # The handler can run during launch and cleanup without interrupting either.
     with (directory / 'router.log').open('wb') as log:
-        start = time.monotonic_ns()
-        child = subprocess.Popen(command, cwd=directory, stdout=log, stderr=subprocess.STDOUT)
-        previous = signal.signal(signal.SIGALRM, expired)
+        previous = signal.signal(signal.SIGTERM, request_termination)
         try:
-            signal.setitimer(signal.ITIMER_REAL, timeout)
-            _, status, usage = os.wait4(child.pid, 0)
-            elapsed = time.monotonic_ns() - start
-            child.returncode = os.waitstatus_to_exitcode(status)
+            start = time.monotonic_ns()
+            deadline = start + timeout * 10**9 if timeout else None
+            child = subprocess.Popen(command, cwd=directory, stdout=log, stderr=subprocess.STDOUT)
+            wake_signals = {signal.SIGCHLD, signal.SIGTERM}
+            old_mask = signal.pthread_sigmask(signal.SIG_BLOCK, wake_signals)
+            error = None
+            exited = False
+            try:
+                while not termination_requested:
+                    if os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG):
+                        exited = True
+                        break
+                    remaining = None if deadline is None else (deadline - time.monotonic_ns()) / 10**9
+                    if remaining is not None and remaining <= 0:
+                        error = f'router exceeded {timeout} seconds'
+                        break
+                    if rss_limit_kib:
+                        peak = live_peak_kib(child.pid)
+                        if peak > rss_limit_kib:
+                            error = f'router peak RSS {peak} KiB exceeded {rss_limit_kib} KiB'
+                            break
+                        remaining = min(remaining, 0.1) if remaining is not None else 0.1
+                    if remaining is None:
+                        signum = signal.sigwait(wake_signals)
+                    else:
+                        event = signal.sigtimedwait(wake_signals, remaining)
+                        signum = event.si_signo if event else None
+                    if signum == signal.SIGTERM:
+                        termination_requested = True
+            finally:
+                try:
+                    # WNOWAIT keeps the child's PID reserved until this single reap.
+                    if not exited:
+                        os.kill(child.pid, signal.SIGKILL)
+                    _, status, usage = os.wait4(child.pid, 0)
+                    child.returncode = os.waitstatus_to_exitcode(status)
+                    elapsed = time.monotonic_ns() - start
+                finally:
+                    signal.pthread_sigmask(signal.SIG_SETMASK, old_mask)
         finally:
-            signal.setitimer(signal.ITIMER_REAL, 0)
-            signal.signal(signal.SIGALRM, previous)
-            if child.returncode is None:
-                child.kill()
-                child.wait()
-    return dict(exit_code=child.returncode, elapsed_ns=elapsed, peak_rss_kib=usage.ru_maxrss)
+            signal.signal(signal.SIGTERM, previous)
+    result = dict(exit_code=child.returncode, elapsed_ns=elapsed, peak_rss_kib=usage.ru_maxrss)
+    if termination_requested:
+        result['error'] = 'runner received SIGTERM'
+    elif error:
+        result['error'] = error
+    elif timeout and elapsed >= timeout * 10**9:
+        result['error'] = f'router exceeded {timeout} seconds'
+    elif rss_limit_kib and usage.ru_maxrss > rss_limit_kib:
+        result['error'] = f'router child lifetime peak RSS {usage.ru_maxrss} KiB exceeded {rss_limit_kib} KiB'
+    return result
 
 
-def run(args, result):
+def run(args, result, cancelled=lambda: False):
     directory = args.run_dir
     case = load_case(args.case)
     paths = extract_inputs(case, directory)
@@ -74,9 +124,17 @@ def run(args, result):
                                       inputs={k: hash_file(paths[k]) for k in ('lef','def','guide')},
                                       tables=tables, threads=args.threads, seed=args.seed,
                                       or_k=args.or_k, parameters='compiled defaults'))
-    result.update(run_router(command, directory, args.timeout))
+    if args.rss_limit_kib:
+        result['rss_limit_kib'] = args.rss_limit_kib
+    if cancelled():
+        raise RuntimeError('runner received SIGTERM')
+    result.update(run_router(command, directory, args.timeout, args.rss_limit_kib))
+    if 'error' in result:
+        raise RuntimeError(result['error'])
     if result['exit_code']:
         raise RuntimeError(f"router exited with {result['exit_code']}")
+    if cancelled():
+        raise RuntimeError('runner received SIGTERM')
     with (directory / 'router.log').open('rb') as log:
         log.seek(max(0, log.seek(0, os.SEEK_END) - 512))
         if not re.search(rb'^Runtime taken \(hrt\): [0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?\s*\Z',
@@ -106,23 +164,39 @@ def main():
     parser.add_argument('--seed', type=int, default=-1)
     parser.add_argument('--or-k', type=float, default=0.)
     parser.add_argument('--timeout', type=int, default=0, help='router time limit in seconds')
+    parser.add_argument('--rss-limit-kib', type=int, default=0,
+                        help='limit the router child lifetime peak RSS reported by wait4, in KiB (0 disables)')
     args = parser.parse_args()
-    if args.threads < 1 or args.timeout < 0:
-        parser.error('threads must be positive and timeout nonnegative')
+    if args.threads < 1 or args.timeout < 0 or args.rss_limit_kib < 0:
+        parser.error('threads must be positive and resource limits nonnegative')
     if not math.isfinite(args.or_k):
         parser.error('OR_K must be finite')
     if args.entry == 'cli' and (args.seed != -1 or args.or_k != 0):
         parser.error('seed and OR_K overrides require --entry params')
     args.run_dir = args.run_dir.resolve()
-    args.run_dir.mkdir(parents=True, exist_ok=False)
     result = dict(status='failed')
+    cancelled = False
+
+    def request_termination(signum, frame):
+        nonlocal cancelled
+        cancelled = True
+
+    previous = signal.signal(signal.SIGTERM, request_termination)
     try:
-        run(args, result)
-    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
-        result['error'] = str(exc)
-        print(exc, file=sys.stderr)
+        args.run_dir.mkdir(parents=True, exist_ok=False)
+        try:
+            run(args, result, lambda: cancelled)
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            result['error'] = str(exc)
+            print(exc, file=sys.stderr)
+        finally:
+            if cancelled:
+                result.update(status='failed', error='runner received SIGTERM')
+            temporary = args.run_dir / 'result.json.tmp'
+            temporary.write_text(json.dumps(result, indent=2) + '\n')
+            temporary.replace(args.run_dir / 'result.json')
     finally:
-        (args.run_dir / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+        signal.signal(signal.SIGTERM, previous)
     return int(result['status'] != 'routed')
 
 

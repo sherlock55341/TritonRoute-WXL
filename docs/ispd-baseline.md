@@ -41,6 +41,10 @@ The reference executable on amax has SHA-256 `6608f835739d09226e329d83e8738f6ad1
 
 P0 uses T=8 physical cores on a NUMA node. The sample and test1 functional runs use core 0 or cores 0–7. Other formal designs use core 8 or cores 8–15, local memory allocation and a 160 GiB address-space guard. The latter runs store their inputs, DEF and raw reports on the larger filesystem at `/data/cyzhao/tritonroute-wxl/cdca66c/p0`. Concurrent functional runs provide provisional resource measurements. The performance gate uses exclusive, warmed, alternating runs and calibrated per-case resource limits.
 
+For a resource-pressure replay, set `--rss-limit-kib` to the original run's peak RSS multiplied by 1.5 and rounded up, and set `--timeout` from its elapsed seconds using the same rule. The runner checks Linux `VmHWM` at 100 ms intervals and checks the final `wait4` peak even for short-lived children. That final value covers the full child lifetime, including memory inherited before exec, using the same accounting as the original baseline. The periodic check can stop sustained excess after it occurs. A threshold breach, deadline or SIGTERM during routing records the child exit code or signal, elapsed time and measured peak. Zero disables the corresponding threshold. Input staging, DEF validation and scoring remain outside the router measurement.
+
+The runner snapshots the verdict after validation and publishes a complete `result.json` by atomic rename. A termination request during publication lets that snapshot finish. Run `python3 tools/tests/ispd_run_limits_test.py` to check the startup deadline, a memory peak between samples and SIGTERM during child creation.
+
 ## Initial resource budget for the two real-design representatives
 
 The following cdca66c Release measurements cover the default seed, compiled costs and iteration cap. Each row is one functional run on amax. Router time excludes input extraction, DEF validation and scoring. The raw command, affinity, binary hash and measurements are in `build/p0/runs/CASE-MODE-THREADS/result.json`.
