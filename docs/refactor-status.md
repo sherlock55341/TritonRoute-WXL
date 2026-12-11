@@ -9,7 +9,7 @@
 | P2 | [Instance placement, net ownership and spatial index updates](geometry-refactor.md). |
 | P3 | [Pin access](pin-access-refactor.md) and [rule preparation, track assignment and global guides](routing-stage-refactor.md). |
 | P4 | [Detailed-routing connectivity, grid traversal, priority, cost, worker queue and corner checks](detailed-routing-refactor.md). |
-| Integration candidate | `68b848b` also removes a process-global debug counter written by PA workers and synchronizes per-design no-access counts. The counter was read only inside disabled diagnostic output. |
+| Integration candidates | `68b848b` removes a process-global debug counter written by PA workers and synchronizes per-design no-access counts. The counter was read only inside disabled diagnostic output. `43f9aeb` makes the five-pattern row limit immutable. Parallel row workers previously wrote the same value to a shared member. |
 
 ## Qualification
 
@@ -23,7 +23,8 @@ The original reference is `cdca66c`. The phase records link individual results t
 | 95fee64 | ASan/UBSan and leak checking. All five CTest fixtures and both years’ first sample through both routing modes at one thread. | build/sanitizers/95fee64/ctest.log, build/sanitizers/runs/95fee64 | author | passed for these checks |
 | 68b848b / 95fee64 | Staged Release executable, both ispd18_sample guide modes. Both DEFs and the generated guide matched the predecessor. | build/p5/qualified/{primary-ctest.log,install.status} | author | passed for these checks |
 | 68b848b / 95fee64 | Real ispd18_sample guided at 8 threads under partial PA TSan instrumentation. The original counter had 16 matching TSan reports; the candidate had zero for that counter. All 2372 GC calls remained and the DEF was byte-identical. The no-AP counter fixture produced both expected counts of 150000 under parallel updates after the fix. Other TSan reports require separate attribution. | build/p5/review-pa-count-eGNidt/{tsan-target-summary.txt,no-ap-status.txt,def-hashes.txt} | C++ maintainability | passed for the reported counter races, process-wide TSan unverified |
-| 68b848b / cdca66c | Real-design quality, repeated runs at 1/2/4/8 threads, fixed seeds 17/31/53 with OR_K=0.5, formal alternating wall time and RSS, full 27-case release matrix. | /data/cyzhao/tritonroute-wxl/68b848b, build/p5/qualified | pending | unverified |
+| 43f9aeb / cdca66c | ispd18_sample guided, eight threads, parameters. All official metrics and penalties matched. Score 281.85, wire length 154280 DBU, 44 vias, zero open nets and zero DRC. Release CTest passed 5/5 and the installed binary matched 68b848b on both guide modes at one thread. | build/p5/row-pattern/{test1-sample-8/original-quality.json,primary-ctest.log,install.status} | author | passed for these checks |
+| 43f9aeb / cdca66c | Real-design quality, repeated runs at 1/2/4/8 threads, fixed seeds 17/31/53 with OR_K=0.5, formal alternating wall time and RSS, full 27-case release matrix. | /data/cyzhao/tritonroute-wxl/43f9aeb, build/p5/row-pattern | pending | unverified |
 
 The measured original baseline can be regenerated from retained run directories:
 
