@@ -35,6 +35,7 @@
 namespace fr {
   class frDesign;
   class frRPin;
+  class frPathSeg;
   class grBlockObject;
   class grShape;
   class grVia;
@@ -54,6 +55,10 @@ namespace fr {
     void add(frInstBlockage* in);
     void addGuide(frGuide* in);
     //void addGRPin(frBlockObject* in);
+    // The net owns routed segments. The detail-routing index borrows their
+    // addresses and must release them before the net destroys the segments.
+    void addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segment);
+    void removeRoutedSegment(frPathSeg& segment);
     void addDRObj(frShape* in);
     void addDRObj(frVia* in);
     void addMarker(frMarker* in);

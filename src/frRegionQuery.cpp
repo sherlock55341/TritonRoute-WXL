@@ -57,6 +57,23 @@ inline void frRegionQuery::add(frShape* shape, vector<vector<rq_rptr_value_t<frB
   }
 }
 
+void frRegionQuery::addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segment) {
+  auto* indexed = segment.get();
+  std::unique_ptr<frShape> shape(std::move(segment));
+  net.addShape(shape);
+  try {
+    addDRObj(indexed);
+  } catch (...) {
+    net.removeShape(indexed);
+    throw;
+  }
+}
+
+void frRegionQuery::removeRoutedSegment(frPathSeg& segment) {
+  removeDRObj(&segment);
+  segment.getNet()->removeShape(&segment);
+}
+
 void frRegionQuery::addDRObj(frShape* shape) {
   frBox frb;
   box_t boostb;

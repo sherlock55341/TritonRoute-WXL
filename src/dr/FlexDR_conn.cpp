@@ -664,8 +664,7 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
         // victimPathSeg->getBBox(bbox);
         // checkConnectivity_addMarker(net, victimPathSeg->getLayerNum(), bbox);
 
-        regionQuery->removeDRObj(static_cast<frShape*>(netRouteObjs[i]));
-        net->removeShape(static_cast<frShape*>(netRouteObjs[i]));
+        regionQuery->removeRoutedSegment(*static_cast<frPathSeg*>(netRouteObjs[i]));
         if (enableOutput) {
           cout <<"net " <<net->getName() <<" deleting pathseg" <<endl;
         }
@@ -1165,8 +1164,7 @@ void FlexDR::checkConnectivity_merge_commit(frNet *net,
   int victimCnt = 0;
   for (auto &victim: victims) {
     if (victimCnt >= cnt) {
-      regionQuery->removeDRObj(static_cast<frShape*>(netRouteObjs[victim]));
-      net->removeShape(static_cast<frShape*>(netRouteObjs[victim]));
+      regionQuery->removeRoutedSegment(*static_cast<frPathSeg*>(netRouteObjs[victim]));
       netRouteObjs[victim] = nullptr;
     }
     victimCnt++;

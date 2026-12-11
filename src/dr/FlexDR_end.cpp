@@ -82,13 +82,8 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
           ps->setStyle(style);
         }
 
-        unique_ptr<frShape> uShape(std::move(uPathSeg));
-        auto sptr = uShape.get();
-        net->addShape(uShape);
-        regionQuery->addDRObj(sptr);
-        // add cutSegs
-        auto lNum = sptr->getLayerNum();
-        //cutSegs[make_pair(boundPt, lNum)].insert(sptr);
+        const auto lNum = uPathSeg->getLayerNum();
+        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
         
         // only insert true boundary point
         if (end.y() >= routeBox.bottom()) {
@@ -112,13 +107,8 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
           ps->setStyle(style);
         }
 
-        unique_ptr<frShape> uShape(std::move(uPathSeg));
-        auto sptr = uShape.get();
-        net->addShape(uShape);
-        regionQuery->addDRObj(sptr);
-        // add cutSegs
-        auto lNum = sptr->getLayerNum();
-        //cutSegs[make_pair(boundPt, lNum)].insert(sptr);
+        const auto lNum = uPathSeg->getLayerNum();
+        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
 
         // only insert true boundary piont
         if (condition2) {
@@ -130,8 +120,7 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
       }
       //std::cout << "  removingPathSeg " << &(*pathSeg) << " (" << begin.x() << ", " << begin.y() 
       //          << ") -- (" << end.x() << ", " << end.y() << ") " << drNet->getName() <<  "\n" << std::flush;
-      regionQuery->removeDRObj(pathSeg); // delete rq
-      net->removeShape(pathSeg); // delete segment
+      regionQuery->removeRoutedSegment(*pathSeg);
     }
   // horizontal seg
   } else if (begin.y() == end.y()) {
@@ -155,13 +144,8 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
           ps->setStyle(style);
         }
 
-        unique_ptr<frShape> uShape(std::move(uPathSeg));
-        auto sptr = uShape.get();
-        net->addShape(uShape);
-        regionQuery->addDRObj(sptr);
-        // add cutSegs
-        auto lNum = sptr->getLayerNum();
-        //cutSegs[make_pair(boundPt, lNum)].insert(sptr);
+        const auto lNum = uPathSeg->getLayerNum();
+        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
 
         // only insert true boundary point
         if (end.x() >= routeBox.left()) {
@@ -185,13 +169,8 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
           ps->setStyle(style);
         }
 
-        unique_ptr<frShape> uShape(std::move(uPathSeg));
-        auto sptr = uShape.get();
-        net->addShape(uShape);
-        regionQuery->addDRObj(sptr);
-        // add cutSegs
-        auto lNum = sptr->getLayerNum();
-        //cutSegs[make_pair(boundPt, lNum)].insert(sptr);
+        const auto lNum = uPathSeg->getLayerNum();
+        regionQuery->addRoutedSegment(*net, std::move(uPathSeg));
 
         // only insert true boundary point
         if (condition2) {
@@ -201,8 +180,7 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
           cout <<"trim pathseg to ext right" <<endl;
         }
       }
-      regionQuery->removeDRObj(pathSeg); // delete rq
-      net->removeShape(pathSeg); // delete segment
+      regionQuery->removeRoutedSegment(*pathSeg);
     }
   }
 }
@@ -421,10 +399,7 @@ void FlexDRWorker::endAddNets_pathSeg(drPathSeg* pathSeg/*, map<pair<frPoint, fr
   //   }
   // }
 
-  unique_ptr<frShape> uShape = make_unique<frPathSeg>(*pathSeg);
-  auto rptr = uShape.get();
-  net->addShape(uShape);
-  getRegionQuery()->addDRObj(rptr);
+  getRegionQuery()->addRoutedSegment(*net, make_unique<frPathSeg>(*pathSeg));
 }
 
 void FlexDRWorker::endAddNets_via(drVia* via) {
@@ -531,8 +506,8 @@ void FlexDRWorker::endAddNets_merge(frNet* net, set<pair<frPoint, frLayerNum> > 
     }
     // merge horz pathseg
     if ((int)horzPathSegs.size() == 2 && vertPathSegs.empty() && !hasPatchMetal) {
-      unique_ptr<frShape> uShape = make_unique<frPathSeg>(*horzPathSegs[0]);
-      auto rptr = static_cast<frPathSeg*>(uShape.get());
+      auto segment = make_unique<frPathSeg>(*horzPathSegs[0]);
+      auto rptr = segment.get();
       frPoint bp1, ep1, bp2, ep2;
       horzPathSegs[0]->getPoints(bp1, ep1);
       horzPathSegs[1]->getPoints(bp2, ep2);
@@ -555,12 +530,11 @@ void FlexDRWorker::endAddNets_merge(frNet* net, set<pair<frPoint, frLayerNum> > 
       net->removeShape(horzPathSegs[0]);
       net->removeShape(horzPathSegs[1]);
 
-      net->addShape(uShape);
-      regionQuery->addDRObj(rptr);
+      regionQuery->addRoutedSegment(*net, std::move(segment));
     }
     if ((int)vertPathSegs.size() == 2 && horzPathSegs.empty() && !hasPatchMetal) {
-      unique_ptr<frShape> uShape = make_unique<frPathSeg>(*vertPathSegs[0]);
-      auto rptr = static_cast<frPathSeg*>(uShape.get());
+      auto segment = make_unique<frPathSeg>(*vertPathSegs[0]);
+      auto rptr = segment.get();
       frPoint bp1, ep1, bp2, ep2;
       vertPathSegs[0]->getPoints(bp1, ep1);
       vertPathSegs[1]->getPoints(bp2, ep2);
@@ -583,8 +557,7 @@ void FlexDRWorker::endAddNets_merge(frNet* net, set<pair<frPoint, frLayerNum> > 
       net->removeShape(vertPathSegs[0]);
       net->removeShape(vertPathSegs[1]);
 
-      net->addShape(uShape);
-      regionQuery->addDRObj(rptr);
+      regionQuery->addRoutedSegment(*net, std::move(segment));
     }
   }
 }
