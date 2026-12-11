@@ -1,6 +1,21 @@
 # Router refactor qualification
 
-## Runnable handoff
+## Detailed-routing schedule handoff
+
+The Release router on `refactor` now expresses the detailed-routing schedule as three guide-following passes, eight sweeps over seven tile offsets, and six full-ripup passes interleaved with those sweeps. The order matters because each pass edits the design used by the next. Independent routing and C++ reviews checked the schedule against `e2c61e6`. A capture test of both function bodies matched all 65 calls and all 13 arguments across 882 configurations. See `build/p5/review-dr-rounds/README.md`.
+
+The Release executable has SHA-256 `c4151ead007741ce94d5e222ce9a368413861600cbab2e790d7158b811dd2619`. All 14 CTests passed. Fresh single-thread runs of all seven guided samples and the first unguided sample from each year reproduced the previously scored DEFs and both generated guides byte for byte. Eight configurations have original annual metrics. For guided ISPD19 sample4 the evaluator requires the via-writer repair before it can score the original output.
+
+| Reference | Single-thread sample | Alternating pairs | Median wall ratio | Median peak RSS ratio |
+| --- | --- | ---: | ---: | ---: |
+| Original `cdca66c` | ISPD18 sample2 guided | 9 | 0.345794 | 0.034878 |
+| Original `cdca66c` | ISPD19 sample unguided | 9 | 0.364107 | 0.047071 |
+| Previous `e2c61e6` | ISPD18 sample2 guided | 18 | 0.992845 | 1.000000 |
+| Previous `e2c61e6` | ISPD19 sample unguided | 9 | 0.992018 | 1.000000 |
+
+Both metrics passed in all four comparisons. The first ISPD18 comparison with the previous version was sensitive to run order. The table includes its second batch in reverse order. Commands, CPU selection, noise measurements, and run receipts are in `build/repair-schedule-check/`. Larger designs and the full release matrix remain unverified for this executable.
+
+## Previous runnable handoff
 
 The delivered code is on `refactor` at `9ae5f14`. The CLI and parameter-file entries share configuration parsing, the geometry index has explicit ownership and update rules, and the TA panel driver and DR repair queue show their execution order. The release executable is `build/TritonRoute`. Rebuild with `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON` and `cmake --build build -j`.
 

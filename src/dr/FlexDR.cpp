@@ -2314,200 +2314,54 @@ void FlexDR::reportDRC() {
 
 int FlexDR::main() {
   init();
-  //exit(1);
   frTime t;
   if (config.settings.verbose > 0) {
-    cout <<endl <<endl <<"start detail routing ...";
+    cout << endl << endl << "start detail routing ...";
   }
-  // initDR: enableDRC
-  // initDR(7, true);
-  //cout   <<endl
-  //       <<"time (INIT/ROUTE/POST) " <<time_span_init.count() <<" " 
-  //                                   <<time_span_route.count() <<" "
-  //                                   <<time_span_end.count() <<" "
-  //                                   <<endl;
-  //io::Writer writer(getDesign());
-  //writer.writeFromDR("_init");
-  // search and repair: iter, size, offset, mazeEndIter, workerDRCCost, workerMarkerCost, 
-  //                    markerBloatWidth, markerBloatDepth, enableDRC, ripupMode, followGuide, fixMode, TEST
-  // fixMode:
-  //   0 - general fix
-  //   1 - fat via short, spc to wire fix (keep via net), no permutation, increasing DRCCOST
-  //   2 - fat via short, spc to wire fix (ripup via net), no permutation, increasing DRCCOST
-  //   3 - general fix, ripup everything (bloat)
-  //   4 - general fix, ripup left/bottom net (touching), currently DISABLED
-  //   5 - general fix, ripup right/top net (touching), currently DISABLED
-  //   6 - two-net viol
-  //   9 - search-and-repair queue
-  // assume only mazeEndIter > 1 if enableDRC and ripupMode == 0 (partial ripup)
-  //end();
-  //searchRepair(1,  7, -4,  1, DRCCOST, 0,          0, 0, true, 1, false, 0, true); // test mode
 
-  // need three different offsets to resolve boundary corner issues
+  // Start on three shifted grids so that a tile boundary does not persist.
+  int iteration = 0;
+  auto guidedPass = [&](int offset, frUInt4 markerCost) {
+    searchRepair(iteration++, 7, offset, 3, DRCCOST, markerCost, 0, 0,
+                 /*enableDRC=*/true, /*ripupMode=*/2, /*followGuide=*/true,
+                 /*fixMode=*/9);
+  };
+  guidedPass(0, 0);
+  guidedPass(-2, DRCCOST);
+  guidedPass(-5, DRCCOST);
 
-  int iterNum = 0;
-  searchRepair(iterNum++/*  0 */,  7,  0, 3, DRCCOST, 0/*MAARKERCOST*/,  0, 0, true, 2, true, 9); // true search and repair
-  searchRepair(iterNum++/*  1 */,  7, -2, 3, DRCCOST, DRCCOST/*MAARKERCOST*/,  0, 0, true, 2, true, 9); // true search and repair
-  searchRepair(iterNum++/*  1 */,  7, -5, 3, DRCCOST, DRCCOST/*MAARKERCOST*/,  0, 0, true, 2, true, 9); // true search and repair
-  searchRepair(iterNum++/*  3 */,  7,  0, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/*  4 */,  7, -1, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/*  5 */,  7, -2, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/*  6 */,  7, -3, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/*  7 */,  7, -4, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/*  8 */,  7, -5, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/*  9 */,  7, -6, 8, DRCCOST, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 10 */,  7,  0, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 11 */,  7, -1, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 12 */,  7, -2, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 13 */,  7, -3, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 14 */,  7, -4, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 15 */,  7, -5, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 16 */,  7, -6, 8, DRCCOST*2, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* ra'*/,  7, -3, 8, DRCCOST, MARKERCOST,  0, 0, true, 1, false, 9); // true search and repair
-  searchRepair(iterNum++/* 17 */,  7,  0, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 18 */,  7, -1, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 19 */,  7, -2, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 20 */,  7, -3, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 21 */,  7, -4, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 22 */,  7, -5, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 23 */,  7, -6, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* ra'*/,  5, -2, 8, DRCCOST, MARKERCOST,  0, 0, true, 1, false, 9); // true search and repair
-  searchRepair(iterNum++/* 24 */,  7,  0, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 25 */,  7, -1, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 26 */,  7, -2, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 27 */,  7, -3, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 28 */,  7, -4, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 29 */,  7, -5, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 30 */,  7, -6, 8, DRCCOST*8, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  //
-  //searchRepair(iterNum++/*  0 */,  7,  0, 3, DRCCOST, DRCCOST/*MAARKERCOST*/,  0, 0, true, 2, false, 9); // true search and repair
-  //searchRepair(iterNum++/*  1 */,  7, -2, 3, DRCCOST, DRCCOST/*MAARKERCOST*/,  0, 0, true, 2, false, 9); // true search and repair
-  //searchRepair(iterNum++/*  1 */,  7, -5, 3, DRCCOST, DRCCOST/*MAARKERCOST*/,  0, 0, true, 2, false, 9); // true search and repair
-  searchRepair(iterNum++/* ra'*/,  3, -1, 8, DRCCOST, DRCCOST,  0, 0, true, 1, false, 9); // true search and repair
-  searchRepair(iterNum++/* 31 */,  7,  0, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 32 */,  7, -1, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 33 */,  7, -2, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 34 */,  7, -3, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 35 */,  7, -4, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 36 */,  7, -5, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 37 */,  7, -6, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* ra'*/,  3, -2, 8, DRCCOST, MARKERCOST,  0, 0, true, 1, false, 9); // true search and repair
-  searchRepair(iterNum++/* 38 */,  7,  0, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 39 */,  7, -1, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 40 */,  7, -2, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 41 */,  7, -3, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 42 */,  7, -4, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 43 */,  7, -5, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 44 */,  7, -6, 16, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* ra'*/,  3, -0, 8, DRCCOST, MARKERCOST,  0, 0, true, 1, false, 9); // true search and repair
-  searchRepair(iterNum++/* 45 */,  7,  0, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 46 */,  7, -1, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 47 */,  7, -2, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 48 */,  7, -3, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 49 */,  7, -4, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 50 */,  7, -5, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 51 */,  7, -6, 32, DRCCOST*32, MARKERCOST*8,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* ra'*/,  3, -1, 8, DRCCOST, MARKERCOST,  0, 0, true, 1, false, 9); // true search and repair
-  searchRepair(iterNum++/* 52 */,  7,  0, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 53 */,  7, -1, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 54 */,  7, -2, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 55 */,  7, -3, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 56 */,  7, -4, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 57 */,  7, -5, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  searchRepair(iterNum++/* 58 */,  7, -6, 64, DRCCOST*64, MARKERCOST*16,  0, 0, true, 0, false, 9); // true search and repair
-  
+  // Each partial-ripup sweep visits all seven tile offsets in order.
+  auto sweep = [&](int mazeEndIter, frUInt4 drcScale, frUInt4 markerScale) {
+    for (int offset = 0; offset > -7; --offset) {
+      searchRepair(iteration++, 7, offset, mazeEndIter, DRCCOST * drcScale,
+                   MARKERCOST * markerScale, 0, 0, /*enableDRC=*/true,
+                   /*ripupMode=*/0, /*followGuide=*/false, /*fixMode=*/9);
+    }
+  };
+  auto fullRipupPass = [&](int tileSize, int offset, frUInt4 markerCost) {
+    searchRepair(iteration++, tileSize, offset, 8, DRCCOST, markerCost, 0, 0,
+                 /*enableDRC=*/true, /*ripupMode=*/1, /*followGuide=*/false,
+                 /*fixMode=*/9);
+  };
 
-
-  // int iterNum = 0;
-  // // int iterNum = 1;
-  // // end();
-  // searchRepair(iterNum++/*  0 */,  7,  0, 3, DRCCOST, 0/*MAARKERCOST*/,  0, 0, true, 1, false, 9); // true search and repair
-  // // initDR(7, true);
-  // // end();
-  // searchRepair(iterNum++/*  1 */,  7, -3, 3, DRCCOST, DRCCOST/*MAARKERCOST*/,  0, 0, true, 1, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  2 */,  7, -6, 8, DRCCOST*1, MARKERCOST / 2,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  3 */,  7, -2, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  4 */,  7, -5, 8, DRCCOST*8, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  5 */,  7, -1, 8, DRCCOST*16, MARKERCOST,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  6 */,  7, -4, 8, DRCCOST*16, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  7 */,  7,  0, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  8 */,  7, -3, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/*  9 */,  7, -6, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 10 */,  7, -2, 8, DRCCOST*16, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 11 */,  7, -5, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 12 */,  7, -1, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 13 */,  7, -4, 8, DRCCOST*16, MARKERCOST*4,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 14 */,  7,  0, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 15 */,  7, -3, 8, DRCCOST*16, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 16 */,  7, -6, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 17 */,  7, -2, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 18 */,  7, -5, 8, DRCCOST*16, MARKERCOST*2,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 19 */,  7, -1, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-  // // end();
-  // searchRepair(iterNum++/* 20 */,  7, -4, 8, DRCCOST*16, MARKERCOST*1,  0, 0, true, 0, false, 9); // true search and repair
-
-
-
-  // for (; iterNum <= 40; iterNum++) {
-  //   if (numViols.back() == 0) {
-  //     break;
-  //   }
-  //   end();
-  //   int offset = (iterNum % 2) ? -4 : 0;
-  //   searchRepair(iterNum,  7,  offset, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 3); // true search and repair
-  //   if ((double)numViols.back() / numViols[numViols.size() - 5] > 0.95) {
-  //     break;
-  //   }
-  // }
-  // for (; iterNum <= 80; iterNum++) {
-  //   if (numViols.back() == 0) {
-  //     break;
-  //   }
-  //   end();
-  //   int offset = (iterNum % 2) ? -4 : 0;
-  //   searchRepair(iterNum,  7,  offset, 8, DRCCOST*4, MARKERCOST,  60, 4, true, 0, false, 3); // true search and repair
-  //   if ((double)numViols.back() / numViols[numViols.size() - 5] > 0.95) {
-  //     break;
-  //   }
-  // }
-  // searchRepair(6,  7,  0, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 3); // true search and repair
-  // end();
-  // searchRepair(7,  7, -4, 8, DRCCOST*4, MARKERCOST,  0, 0, true, 0, false, 3); // true search and repair
-  // end();
-  // searchRepair(8,  7,  0, 8, DRCCOST*4, MARKERCOST,  60, 4, true, 0, false, 3); // true search and repair
-  // end();
-  // searchRepair(9,  7, -4, 8, DRCCOST*4, MARKERCOST,  60, 4, true, 0, false, 3); // true search and repair
-  
+  sweep(8, 1, 1);
+  sweep(8, 2, 1);
+  fullRipupPass(7, -3, MARKERCOST);
+  sweep(8, 4, 1);
+  fullRipupPass(5, -2, MARKERCOST);
+  sweep(8, 8, 2);
+  fullRipupPass(3, -1, DRCCOST);
+  sweep(8, 16, 4);
+  fullRipupPass(3, -2, MARKERCOST);
+  sweep(16, 16, 4);
+  fullRipupPass(3, 0, MARKERCOST);
+  sweep(32, 32, 8);
+  fullRipupPass(3, -1, MARKERCOST);
+  sweep(64, 64, 16);
 
   if (!config.drcReportFile.empty()) {
     reportDRC();
   }
-  //time_span_init  = std::chrono::duration<double>(0);
-  //time_span_route = std::chrono::duration<double>(0);
-  //time_span_end   = std::chrono::duration<double>(0);
-  //cout   <<endl 
-  //       <<"time (INIT/ROUTE/POST) " <<time_span_init.count() <<" " 
-  //                                   <<time_span_route.count() <<" "
-  //                                   <<time_span_end.count() <<" "
-  //                                   <<endl;
   if (config.settings.verbose > 0) {
     cout <<endl <<"complete detail routing";
     end();
