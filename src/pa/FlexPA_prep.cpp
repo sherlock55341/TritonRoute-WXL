@@ -421,11 +421,8 @@ void FlexPA::prepPoint_pin_genPoints_layerShapes(vector<unique_ptr<frAccessPoint
         instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIEHIGH ||
         instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_TIELOW ||
         instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::CORE_ANTENNACELL) {
-      if ((layerNum >= VIAINPIN_BOTTOMLAYERNUM && layerNum <= VIAINPIN_TOPLAYERNUM) || 
-          layerNum <= VIA_ACCESS_LAYERNUM) {
-        // if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
-          allowPlanar = false;
-        // }
+      if (isViaInPinLayer(layerNum) || layerNum <= VIA_ACCESS_LAYERNUM) {
+        allowPlanar = false;
       }
     } else if (instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK ||
                instTerm->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD ||
@@ -821,7 +818,7 @@ void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
   }
 
   bool viainpin = false;
-  if (layerNum >= VIAINPIN_BOTTOMLAYERNUM && layerNum <= VIAINPIN_TOPLAYERNUM) {
+  if (isViaInPinLayer(layerNum)) {
     viainpin = true;
   } else if (ap->getType(true) == frAccessPointEnum::frcEncOptAP || ap->getType(false) == frAccessPointEnum::frcEncOptAP) {
     viainpin = true;

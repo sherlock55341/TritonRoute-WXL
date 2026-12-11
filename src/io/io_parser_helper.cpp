@@ -744,8 +744,6 @@ void io::Parser::writeRefDef(ReferenceDef& reference) {
 
 void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
   if (tech->isGF14()) {
-    VIAINPIN_BOTTOMLAYERNUM = 2;
-    VIAINPIN_TOPLAYERNUM = 2;
     USENONPREFTRACKS = false;
     BOTTOM_ROUTING_LAYER = 4;
     TOP_ROUTING_LAYER = 18;

@@ -30,6 +30,7 @@
 #define _FR_FLEXPA_H_
 
 #include "frDesign.h"
+#include "RouterConfig.h"
 namespace gtl = boost::polygon;
 
 namespace fr {
@@ -41,8 +42,10 @@ namespace fr {
   class FlexPA {
   public:
     // constructor
-    FlexPA(frDesign* in, int threadCount): design(in), threads(threadCount), stdCellPinGenApCnt(0), stdCellPinValidPlanarApCnt(0), stdCellPinValidViaApCnt(0), stdCellPinNoApCnt(0),
-                          macroCellPinGenApCnt(0), macroCellPinValidPlanarApCnt(0), macroCellPinValidViaApCnt(0), macroCellPinNoApCnt(0) {}
+    FlexPA(frDesign* in, const RouterSettings& settings)
+        : design(in), threads(settings.threads),
+          viaInPinBottomLayer(in->getTech()->isGF14() ? 2 : settings.viaInPinBottomLayer),
+          viaInPinTopLayer(in->getTech()->isGF14() ? 2 : settings.viaInPinTopLayer) {}
     // getters
     frDesign* getDesign() const {
       return design;
@@ -51,17 +54,23 @@ namespace fr {
     int main();
   protected:
     frDesign* design;
-    int threads;
+    const int threads;
+    const frLayerNum viaInPinBottomLayer;
+    const frLayerNum viaInPinTopLayer;
 
-    int stdCellPinGenApCnt;
-    int stdCellPinValidPlanarApCnt;
-    int stdCellPinValidViaApCnt;
-    int stdCellPinNoApCnt;
+    bool isViaInPinLayer(frLayerNum layer) const {
+      return viaInPinBottomLayer <= layer && layer <= viaInPinTopLayer;
+    }
+
+    int stdCellPinGenApCnt = 0;
+    int stdCellPinValidPlanarApCnt = 0;
+    int stdCellPinValidViaApCnt = 0;
+    int stdCellPinNoApCnt = 0;
     int instTermValidViaApCnt = 0;
-    int macroCellPinGenApCnt;
-    int macroCellPinValidPlanarApCnt;
-    int macroCellPinValidViaApCnt;
-    int macroCellPinNoApCnt;
+    int macroCellPinGenApCnt = 0;
+    int macroCellPinValidPlanarApCnt = 0;
+    int macroCellPinValidViaApCnt = 0;
+    int macroCellPinNoApCnt = 0;
 
     //std::map<frBlock*, 
     //         std::map<frOrient, std::map<std::vector<frCoord>, std::set<frInst*, frBlockObjectComp> > >,

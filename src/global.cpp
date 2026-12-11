@@ -53,10 +53,6 @@ bool   USEMINSPACING_OBS = true;
 bool   RESERVE_VIA_ACCESS = true;
 bool   ENABLE_BOUNDARY_MAR_FIX = true;
 
-frLayerNum VIAINPIN_BOTTOMLAYERNUM             = defaults.viaInPinBottomLayer;
-frLayerNum VIAINPIN_TOPLAYERNUM                = defaults.viaInPinTopLayer;
-// frLayerNum VIAINPIN_BOTTOMLAYERNUM             = 2;
-// frLayerNum VIAINPIN_TOPLAYERNUM                = 2;
 frLayerNum VIAONLY_MACROCELLPIN_BOTTOMLAYERNUM = std::numeric_limits<frLayerNum>::max();
 frLayerNum VIAONLY_MACROCELLPIN_TOPLAYERNUM    = std::numeric_limits<frLayerNum>::max();
 //frLayerNum VIAONLY_STDCELLPIN_BOTTOMLAYERNUM   = std::numeric_limits<frLayerNum>::max();

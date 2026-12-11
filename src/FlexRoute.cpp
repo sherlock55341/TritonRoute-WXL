@@ -47,10 +47,7 @@ namespace {
 void configureRouter(const fr::RouterConfig& config) {
   DRC_RPT_FILE = config.drcReportFile;
   CMAP_FILE = config.cmapFile;
-  const auto& settings = config.settings;
-  VERBOSE = settings.verbose;
-  VIAINPIN_BOTTOMLAYERNUM = settings.viaInPinBottomLayer;
-  VIAINPIN_TOPLAYERNUM = settings.viaInPinTopLayer;
+  VERBOSE = config.settings.verbose;
 }
 
 } // namespace
@@ -63,7 +60,7 @@ void FlexRoute::init(const RouterConfig& config, io::ReferenceDef& reference) {
     parser.readGuide(config.guideFile);
   }
   parser.postProcess(hasInputGuide, reference);
-  FlexPA pa(getDesign(), config.settings.threads);
+  FlexPA pa(getDesign(), config.settings);
   pa.main();
   if (hasInputGuide) {
     parser.postProcessGuide(config.guideOutputFile);
