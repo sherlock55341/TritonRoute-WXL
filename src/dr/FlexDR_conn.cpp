@@ -675,8 +675,7 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
         // victimVia->getLayer1BBox(bbox);
         // checkConnectivity_addMarker(net, victimVia->getViaDef()->getLayer1Num(), bbox);
 
-        regionQuery->removeDRObj(static_cast<frVia*>(netRouteObjs[i]));
-        net->removeVia(static_cast<frVia*>(netRouteObjs[i]));
+        regionQuery->removeRoutedVia(*static_cast<frVia*>(netRouteObjs[i]));
         if (enableOutput) {
           cout <<"net " <<net->getName() <<" deleting via" <<endl;
         }
@@ -894,8 +893,7 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
       // obj->getBBox(bbox);
       // checkConnectivity_addMarker(net, obj->getLayerNum(), bbox);
 
-      regionQuery->removeDRObj(obj);
-      net->removePatchWire(obj);
+      regionQuery->removeRoutedPatchWire(*obj);
       if (enableOutput) {
         cout <<"net " <<net->getName() <<" deleting pwire" <<endl;
       }

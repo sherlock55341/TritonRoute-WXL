@@ -36,6 +36,7 @@ namespace fr {
   class frDesign;
   class frRPin;
   class frPathSeg;
+  class frPatchWire;
   class frSegStyle;
   class grBlockObject;
   class grShape;
@@ -65,6 +66,10 @@ namespace fr {
     void removeRoutedSegment(frPathSeg& segment);
     void updateRoutedSegment(frPathSeg& segment, const frPoint& begin, const frPoint& end,
                              const frSegStyle* style = nullptr);
+    void addRoutedVia(frNet& net, std::unique_ptr<frVia> via);
+    void removeRoutedVia(frVia& via);
+    void addRoutedPatchWire(frNet& net, std::unique_ptr<frPatchWire> patch);
+    void removeRoutedPatchWire(frPatchWire& patch);
     void addDRObj(frShape* in);
     void addDRObj(frVia* in);
     void addMarker(frMarker* in);

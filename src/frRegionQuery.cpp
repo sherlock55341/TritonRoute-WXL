@@ -60,17 +60,17 @@ inline void frRegionQuery::add(frShape* shape, vector<vector<rq_rptr_value_t<frB
 
 namespace {
 
-rq_rptr_value_t<frBlockObject> indexedShape(frShape& shape) {
+rq_rptr_value_t<frBlockObject> indexedFigure(frFig& figure) {
   frBox bounds;
-  shape.getBBox(bounds);
-  return {box_t(point_t(bounds.left(), bounds.bottom()), point_t(bounds.right(), bounds.top())), &shape};
+  figure.getBBox(bounds);
+  return {box_t(point_t(bounds.left(), bounds.bottom()), point_t(bounds.right(), bounds.top())), &figure};
 }
 
 } // namespace
 
 void frRegionQuery::addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segment) {
   auto& tree = drObjs.at(segment->getLayerNum());
-  const auto entry = indexedShape(*segment);
+  const auto entry = indexedFigure(*segment);
   std::unique_ptr<frShape> shape(std::move(segment));
   net.addShape(shape);
   tree.insert(entry);
@@ -78,7 +78,7 @@ void frRegionQuery::addRoutedSegment(frNet& net, std::unique_ptr<frPathSeg> segm
 
 void frRegionQuery::unindexRoutedSegment(frPathSeg& segment) {
   auto& tree = drObjs.at(segment.getLayerNum());
-  if (tree.remove(indexedShape(segment)) != 1) {
+  if (tree.remove(indexedFigure(segment)) != 1) {
     throw std::runtime_error("Cannot remove routed segment: its current bounds are missing from the index");
   }
 }
@@ -100,7 +100,7 @@ void frRegionQuery::updateRoutedSegment(frPathSeg& segment, const frPoint& begin
 
 void frRegionQuery::addDRObj(frShape* shape) {
   if (shape->typeId() == frcPathSeg || shape->typeId() == frcRect || shape->typeId() == frcPatchWire) {
-    drObjs.at(shape->getLayerNum()).insert(indexedShape(*shape));
+    drObjs.at(shape->getLayerNum()).insert(indexedFigure(*shape));
   } else {
     cout <<"Error: unsupported region query add" <<endl;
   }
@@ -116,7 +116,7 @@ void frRegionQuery::addMarker(frMarker* in) {
 
 inline void frRegionQuery::addDRObj(frShape* shape, vector<vector<rq_rptr_value_t<frBlockObject> > > &allShapes) {
   if (shape->typeId() == frcPathSeg || shape->typeId() == frcRect || shape->typeId() == frcPatchWire) {
-    allShapes.at(shape->getLayerNum()).push_back(indexedShape(*shape));
+    allShapes.at(shape->getLayerNum()).push_back(indexedFigure(*shape));
   } else {
     cout <<"Error: unsupported region query add" <<endl;
   }
@@ -124,7 +124,7 @@ inline void frRegionQuery::addDRObj(frShape* shape, vector<vector<rq_rptr_value_
 
 void frRegionQuery::removeDRObj(frShape* shape) {
   if (shape->typeId() == frcPathSeg || shape->typeId() == frcRect || shape->typeId() == frcPatchWire) {
-    drObjs.at(shape->getLayerNum()).remove(indexedShape(*shape));
+    drObjs.at(shape->getLayerNum()).remove(indexedFigure(*shape));
   } else {
     cout <<"Error: unsupported region query add" <<endl;
   }
@@ -258,25 +258,48 @@ inline void frRegionQuery::add(frVia* via, vector<vector<rq_rptr_value_t<frBlock
   }
 }
 
+// DR indexes a via's full bounding box on its cut layer.
+void frRegionQuery::addRoutedVia(frNet& net, std::unique_ptr<frVia> via) {
+  auto& tree = drObjs.at(via->getViaDef()->getCutLayerNum());
+  const auto entry = indexedFigure(*via);
+  net.addVia(via);
+  tree.insert(entry);
+}
+
+void frRegionQuery::removeRoutedVia(frVia& via) {
+  auto& tree = drObjs.at(via.getViaDef()->getCutLayerNum());
+  if (tree.remove(indexedFigure(via)) != 1) {
+    throw std::runtime_error("Cannot remove routed via: its current bounds are missing from the index");
+  }
+  via.getNet()->removeVia(&via);
+}
+
+void frRegionQuery::addRoutedPatchWire(frNet& net, std::unique_ptr<frPatchWire> patch) {
+  auto& tree = drObjs.at(patch->getLayerNum());
+  const auto entry = indexedFigure(*patch);
+  std::unique_ptr<frShape> owner(std::move(patch));
+  net.addPatchWire(owner);
+  tree.insert(entry);
+}
+
+void frRegionQuery::removeRoutedPatchWire(frPatchWire& patch) {
+  auto& tree = drObjs.at(patch.getLayerNum());
+  if (tree.remove(indexedFigure(patch)) != 1) {
+    throw std::runtime_error("Cannot remove routed patch wire: its current bounds are missing from the index");
+  }
+  patch.getNet()->removePatchWire(&patch);
+}
+
 void frRegionQuery::addDRObj(frVia* via) {
-  frBox frb;
-  via->getBBox(frb);
-  box_t boostb(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
-  drObjs.at(via->getViaDef()->getCutLayerNum()).insert(make_pair(boostb, via));
+  drObjs.at(via->getViaDef()->getCutLayerNum()).insert(indexedFigure(*via));
 }
 
 inline void frRegionQuery::addDRObj(frVia* via, vector<vector<rq_rptr_value_t<frBlockObject> > > &allShapes) {
-  frBox frb;
-  via->getBBox(frb);
-  box_t boostb(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
-  allShapes.at(via->getViaDef()->getCutLayerNum()).push_back(make_pair(boostb, via));
+  allShapes.at(via->getViaDef()->getCutLayerNum()).push_back(indexedFigure(*via));
 }
 
 void frRegionQuery::removeDRObj(frVia* via) {
-  frBox frb;
-  via->getBBox(frb);
-  box_t boostb(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
-  drObjs.at(via->getViaDef()->getCutLayerNum()).remove(make_pair(boostb, via));
+  drObjs.at(via->getViaDef()->getCutLayerNum()).remove(indexedFigure(*via));
 }
 
 void frRegionQuery::addGRObj(grVia* via) {

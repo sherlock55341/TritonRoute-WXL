@@ -190,15 +190,13 @@ void FlexDRWorker::endRemoveNets_via(frVia* via) {
   bool enableOutput = false;
   auto gridBBox = getRouteBox();
   auto regionQuery = getRegionQuery();
-  auto net = via->getNet();
   frPoint viaPoint;
   via->getOrigin(viaPoint);
   bool condition1 = isInitDR() ? 
                     (viaPoint.x() <  gridBBox.right() && viaPoint.y() <  gridBBox.top()) : 
                     (viaPoint.x() <= gridBBox.right() && viaPoint.y() <= gridBBox.top());
   if (viaPoint.x() >= gridBBox.left() && viaPoint.y() >= gridBBox.bottom() && condition1) {
-    regionQuery->removeDRObj(via); // delete rq
-    net->removeVia(via);
+    regionQuery->removeRoutedVia(*via);
     if (enableOutput) {
       cout <<"delete via in route" <<endl;
     }
@@ -210,15 +208,13 @@ void FlexDRWorker::endRemoveNets_patchWire(frPatchWire* pwire) {
   bool enableOutput = false;
   auto gridBBox = getRouteBox();
   auto regionQuery = getRegionQuery();
-  auto net = pwire->getNet();
   frPoint origin;
   pwire->getOrigin(origin);
   bool condition1 = isInitDR() ? 
                     (origin.x() <  gridBBox.right() && origin.y() <  gridBBox.top()) : 
                     (origin.x() <= gridBBox.right() && origin.y() <= gridBBox.top());
   if (origin.x() >= gridBBox.left() && origin.y() >= gridBBox.bottom() && condition1) {
-    regionQuery->removeDRObj(pwire); // delete rq
-    net->removePatchWire(pwire);
+    regionQuery->removeRoutedPatchWire(*pwire);
     if (enableOutput) {
       cout <<"delete pwire in route" <<endl;
     }
@@ -404,33 +400,12 @@ void FlexDRWorker::endAddNets_pathSeg(drPathSeg* pathSeg/*, map<pair<frPoint, fr
 
 void FlexDRWorker::endAddNets_via(drVia* via) {
   auto net = via->getNet()->getFrNet();
-  unique_ptr<frVia> uVia = make_unique<frVia>(*via);
-  auto rptr = uVia.get();
-  net->addVia(uVia);
-  //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-  //if (getDRIter() == 2 &&
-  //    rptr->getNet()->getName() == string("net221") &&
-  //    getRouteBox().left()    == 63     * dbu && 
-  //    getRouteBox().right()   == 84     * dbu && 
-  //    getRouteBox().bottom()  == 139.65 * dbu && 
-  //    getRouteBox().top()     == 159.6  * dbu) { 
-  //  auto obj = rptr;
-  //  frPoint pt;
-  //  obj->getOrigin(pt);
-  //  cout <<"write back via (" 
-  //       <<pt.x() / dbu <<", " <<pt.y() / dbu <<") "
-  //       <<obj->getViaDef()->getName() 
-  //       <<endl;
-  //}
-  getRegionQuery()->addDRObj(rptr);
+  getRegionQuery()->addRoutedVia(*net, make_unique<frVia>(*via));
 }
 
 void FlexDRWorker::endAddNets_patchWire(drPatchWire* pwire) {
   auto net = pwire->getNet()->getFrNet();
-  unique_ptr<frShape> uShape = make_unique<frPatchWire>(*pwire);
-  auto rptr = uShape.get();
-  net->addPatchWire(uShape);
-  getRegionQuery()->addDRObj(rptr);
+  getRegionQuery()->addRoutedPatchWire(*net, make_unique<frPatchWire>(*pwire));
 }
 
 void FlexDRWorker::endAddNets_merge(frNet* net, set<pair<frPoint, frLayerNum> > &boundPts) {
