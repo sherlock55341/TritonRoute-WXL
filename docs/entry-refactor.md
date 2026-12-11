@@ -55,3 +55,12 @@ Commit `5cf8cd4` retains the 131072-net batch limit and allocates temporary stor
 | 5cf8cd4 / c7b08a4 | ispd18_sample, guided 1 thread, parameters, CPU 43 | Identical routed DEF SHA-256 41cd39befcb5f94820a81b22043f28205b3cadcced6a74b9d7bc7660a4fa2aa0. Single functional run RSS 18432 vs 528384 KiB. Wall time 0.394 vs 1.045 seconds under concurrent host load. | build/p1/partial-batch/{connectivity-batch,logging}/result.json | author | passed for DEF, provisional resource observation |
 | 5cf8cd4 / c7b08a4 | ispd18_sample, guided 1 thread, Valgrind Massif | Peak useful heap 2036248 vs 524821416 bytes. Both instrumented processes reproduced the same DEF. | build/p1/allocation-profile/{5cf8cd4,c7b08a4}/heap.out and routed.def | author, independent reviewer traced original allocations | passed for allocation on this sample |
 | 5cf8cd4 / original and predecessor | Annual case matrix, stress, sanitizer, failed connectivity diagnostic and paired performance | All required cases and controls must pass before accepting the optimization. | /data/cyzhao/tritonroute-wxl/5cf8cd4/functional, build/p1/perf-operations | pending | unverified |
+
+## Additional verification
+
+| Candidate / reference | Case and outcome | Evidence | Reviewer | Verdict |
+| --- | --- | --- | --- | --- |
+| c7b08a4 / 21a8e47 | Guided levels -1 through 3 and unguided explicit guide/cmap matched across the two binaries. The nonempty synthetic Short marker report written to a path containing spaces was byte-identical. | build/p0/review-logging-c7b08a4-djxr8O/status.json and marker-result.txt | C++ maintainability | passed |
+| 21a8e47 | One process parsed three LEF configurations and checked independent technology state, inclusive PA bounds and GF14 precedence. | build/p0/review-tech-isolation-21a8e47-TS6Wgc/status.txt and run.log | C++ maintainability | passed for fixture |
+| cdca66c, c7b08a4, 5cf8cd4 | ASan/UBSan, ispd18_sample and ispd19_sample guided and unguided, parameters, one thread. In all four original runs UBSan reported an invalid boolean read at frViaDef.h:159. All eight candidate runs completed. | build/sanitizers/runs/{cdca66c,c7b08a4,5cf8cd4} | author | failed on original, passed on candidates for these cases |
+| 5cf8cd4 / c7b08a4 | The independent connectivity probe exercised empty, single-net, full (131072) and trailing partial batches (131073). Two injected disconnected nets preserved diagnostic order, exit code and diagnostic DEF. | build/p0/review-connectivity-5cf8cd4-XaQcb7/verdict.txt | C++ maintainability | passed |
