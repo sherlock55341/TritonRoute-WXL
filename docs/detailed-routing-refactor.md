@@ -24,6 +24,7 @@ Each implementation row can be reverted separately. The fixture follow-up `e6ba1
 
 | Revision / reference | Check | Evidence | Reviewer | Verdict |
 | --- | --- | --- | --- | --- |
+| 165e684 / 9623e63 | An independent UBSan replay ran both production pin-density implementations. All 36 reported subnet boxes and counts matched, including tied zero-cost patterns, all nonzero costs, shared coordinates across layers, boundary points, and pinless nets with regular and degenerate worker boxes. | `/data/cyzhao/tritonroute-wxl/pin-density-readability/independent-density-DOalyE/replay.log` | routing correctness | passed |
 | e6ba1cf, b9daadf | Release, five CTest fixtures including queue priority and exact ties. | build/p3/primary-wavefront-ctest.log, build/p4/edge-cost-ctest.log | author | passed |
 | e6ba1cf / cdca66c | Alternating one-thread guided ispd18_test1 perf screen, frozen executable and SHA-256 | build/p4/e6ba1cf | performance and validation | unverified |
 | e6ba1cf / 916f560 | Stepping, exact priority ties, reverse paths and pop sequence agreed. 524288 small-grid queries agreed with all-pairs shortest paths. This fixture substitutes edge weights and adjacency. | build/p3/review-dr-e6ba1cf-l8ExyG | C++ maintainability | passed |
