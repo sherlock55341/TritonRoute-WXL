@@ -2048,8 +2048,21 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
 }
 
 void FlexDRWorker::initNet_addNet(unique_ptr<drNet> &in) {
-  owner2nets[in->getFrNet()].push_back(in.get());
-  nets.push_back(std::move(in));
+  auto [owner, inserted] = owner2nets.try_emplace(in->getFrNet());
+  auto& subnets = owner->second;
+  const auto previousSize = subnets.size();
+  try {
+    subnets.push_back(in.get());
+    nets.push_back(std::move(in));
+  } catch (...) {
+    // Keep the lookup in step with the owning vector if either append fails.
+    if (inserted) {
+      owner2nets.erase(owner);
+    } else {
+      subnets.resize(previousSize);
+    }
+    throw;
+  }
 }
 
 void FlexDRWorker::initNet(frNet* net, 
