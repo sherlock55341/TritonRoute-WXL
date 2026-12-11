@@ -43,7 +43,8 @@ namespace fr {
   class FlexDR {
   public:
     // constructors
-    FlexDR(frDesign* designIn): design(designIn) {}
+    FlexDR(frDesign* designIn, const std::string& reference, const std::string& output)
+        : design(designIn), referencePath(reference), outputPath(output) {}
     // getters
     frTechObject* getTech() const {
       return design->getTech();
@@ -70,6 +71,8 @@ namespace fr {
     }
   protected:
     frDesign*          design;
+    const std::string& referencePath;
+    const std::string& outputPath;
     std::vector<std::vector<std::map<frNet*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> > > gcell2BoundaryPin;
 
     std::vector<std::pair<frCoord, frCoord> >  halfViaEncArea; // std::pair<layer1area, layer2area>

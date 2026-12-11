@@ -35,6 +35,7 @@
 
 namespace fr {
   struct RouterConfig;
+  namespace io { class ReferenceDef; }
 
   class FlexRoute {
   public:
@@ -46,12 +47,10 @@ namespace fr {
   protected:
     std::unique_ptr<frDesign> design;
   
-    void init(const RouterConfig& config);
+    void init(const RouterConfig& config, io::ReferenceDef& reference);
     void prep();
-    void generateGuide(const RouterConfig& config);
-    void ta();
-    void dr();
-    void endFR();
+    void generateGuide(const RouterConfig& config, io::ReferenceDef& reference);
+    void ta(const std::string& referencePath, const std::string& outputPath);
   };
 }
 #endif

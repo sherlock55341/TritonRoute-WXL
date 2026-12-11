@@ -5809,32 +5809,20 @@ void io::Writer::fillConnFigs(bool isTA) {
   }
 }
 
-void io::Writer::writeFromTA() {
-  if (OUTTA_FILE == string("")) {
+void io::Writer::writeFromTA(const string& referencePath, const string& outputPath) {
+  if (outputPath.empty()) {
     if (VERBOSE > 0) {
-      cout <<"Waring: no output def specified, skipped writing track assignment def" <<endl;
+      cout << "Waring: no output def specified, skipped writing track assignment def" << endl;
     }
-  } else {
-    //if (VERBOSE > 0) {
-    //  cout <<endl <<"start writing track assignment def" <<endl;
-    //}
-    fillConnFigs(true);
-    fillViaDefs();
-    writeDef(true);
+    return;
   }
+  fillConnFigs(true);
+  fillViaDefs();
+  writeDef(referencePath, outputPath);
 }
 
-void io::Writer::writeFromDR(const string &str) {
-  if (OUT_FILE == string("")) {
-    if (VERBOSE > 0) {
-      cout <<"Waring: no output def specified, skipped writing routed def" <<endl;
-    }
-  } else {
-    //if (VERBOSE > 0) {
-    //  cout <<endl <<"start writing routed def" <<endl;
-    //}
-  }
+void io::Writer::writeFromDR(const string& referencePath, const string& outputPath) {
   fillConnFigs(false);
   fillViaDefs();
-  writeDef(false, str);
+  writeDef(referencePath, outputPath);
 }

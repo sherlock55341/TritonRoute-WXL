@@ -3017,7 +3017,7 @@ void printWarning(const char *str)
     fprintf(stderr, "%s\n", str);
 }
 
-int io::Writer::writeDef(bool isTA, const std::string &str) {
+int io::Writer::writeDef(const std::string& referencePath, const std::string& outputPath) {
   //int num = 99;
   char* inFile[6];
   //char* outFile;
@@ -3044,17 +3044,13 @@ int io::Writer::writeDef(bool isTA, const std::string &str) {
   // inFile[0] = defaultName;
   // char *cstr = new char[DEF_FILE.length() + 1];
   // strcpy(cstr, DEF_FILE.c_str());
-  char *cstr = new char[REF_OUT_FILE.length() + 1];
-  strcpy(cstr, REF_OUT_FILE.c_str());
+  char *cstr = new char[referencePath.length() + 1];
+  strcpy(cstr, referencePath.c_str());
   inFile[numInFile++] = cstr;
   // std::cout << inFile[0] << std::endl;
   //outFile = defaultOut;
   // fout = stdout;
-  if (isTA) {
-    fout = fopen(OUTTA_FILE.c_str(), "w");
-  } else {
-    fout = fopen((OUT_FILE+str).c_str(), "w");
-  }
+  fout = fopen(outputPath.c_str(), "w");
   userData = this;
 
   // while (argc--) {

@@ -31,6 +31,7 @@
 #include "FlexRoute.h"
 #include "RouterConfig.h"
 #include "io/io.h"
+#include "io/ReferenceDef.h"
 #include "pa/FlexPA.h"
 #include "ta/FlexTA.h"
 #include "dr/FlexDR.h"
@@ -44,10 +45,6 @@ namespace {
 
 // Copy startup settings once while routing stages still read the legacy globals.
 void configureRouter(const fr::RouterConfig& config) {
-  DEF_FILE = config.defFile;
-  REF_OUT_FILE = config.defFile;
-  OUT_FILE = config.outputFile;
-  OUTTA_FILE = config.taOutputFile;
   OUT_MAZE_FILE = config.mazeOutputFile;
   DRC_RPT_FILE = config.drcReportFile;
   CMAP_FILE = config.cmapFile;
@@ -70,14 +67,14 @@ void configureRouter(const fr::RouterConfig& config) {
 
 } // namespace
 
-void FlexRoute::init(const RouterConfig& config) {
+void FlexRoute::init(const RouterConfig& config, io::ReferenceDef& reference) {
   io::Parser parser(getDesign());
   parser.readLefDef(config.lefFile, config.defFile);
   const bool hasInputGuide = !config.guideFile.empty();
   if (hasInputGuide) {
     parser.readGuide(config.guideFile);
   }
-  parser.postProcess(hasInputGuide);
+  parser.postProcess(hasInputGuide, reference);
   FlexPA pa(getDesign());
   pa.main();
   if (hasInputGuide) {
@@ -92,7 +89,7 @@ void FlexRoute::prep() {
   rp.main();
 }
 
-void FlexRoute::generateGuide(const RouterConfig& config) {
+void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& reference) {
   const string guidePath = config.guideOutputFile.empty() ? "./route.guide" : config.guideOutputFile;
   {
     FlexGR globalRouter(getDesign());
@@ -102,39 +99,31 @@ void FlexRoute::generateGuide(const RouterConfig& config) {
   io::Parser parser(getDesign());
   parser.readGuide(guidePath);
   parser.initDefaultVias(/*generateVias=*/true);
-  parser.writeRefDef();
+  parser.writeRefDef(reference);
   parser.postProcessGuide(guidePath);
 }
 
-void FlexRoute::ta() {
+void FlexRoute::ta(const string& referencePath, const string& outputPath) {
   FlexTA ta(getDesign());
   ta.main();
   io::Writer writer(getDesign());
-  writer.writeFromTA();
-}
-
-void FlexRoute::dr() {
-  FlexDR dr(getDesign());
-  dr.main();
-}
-
-void FlexRoute::endFR() {
-  io::Writer writer(getDesign());
-  writer.writeFromDR();
-  if (REF_OUT_FILE != DEF_FILE) {
-    remove(REF_OUT_FILE.c_str());
-  }
+  writer.writeFromTA(referencePath, outputPath);
 }
 
 int FlexRoute::main(const RouterConfig& config) {
   configureRouter(config);
-  init(config);
+  io::ReferenceDef reference(config.defFile, config.outputFile);
+  init(config, reference);
   if (config.guideFile.empty()) {
-    generateGuide(config);
+    generateGuide(config, reference);
   }
   prep();
-  ta();
-  dr();
-  endFR();
+  ta(reference.path(), config.taOutputFile);
+  {
+    FlexDR dr(getDesign(), reference.path(), config.outputFile);
+    dr.main();
+  }
+  io::Writer writer(getDesign());
+  writer.writeFromDR(reference.path(), config.outputFile);
   return 0;
 }

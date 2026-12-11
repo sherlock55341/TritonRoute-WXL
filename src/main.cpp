@@ -45,6 +45,9 @@ int main(int argc, char** argv) {
       std::cout << "\nRuntime taken (hrt): " << elapsed.count() << std::endl;
     }
     return status;
+  } catch (const std::runtime_error& error) {
+    std::cerr << "Error: " << error.what() << std::endl;
+    return 2;
   } catch (const std::invalid_argument& error) {
     std::cout << error.what() << std::endl;
     return 2;

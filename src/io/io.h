@@ -43,6 +43,8 @@ namespace fr {
     // not default via, upperWidth, lowerWidth, not align upper, upperArea, lowerArea, not align lower
     typedef std::tuple<bool, frCoord, frCoord, bool, frCoord, frCoord, bool> viaRawPriorityTuple;
     
+    class ReferenceDef;
+
     class Parser {
     public:
       // constructors
@@ -52,10 +54,10 @@ namespace fr {
       // others
       void readLefDef(const std::string& lefPath, const std::string& defPath);
       void readGuide(const std::string& guidePath);
-      void postProcess(bool generateVias);
+      void postProcess(bool generateVias, ReferenceDef& reference);
       void postProcessGuide(const std::string& outputPath);
       void initDefaultVias(bool generateVias);
-      void writeRefDef();
+      void writeRefDef(ReferenceDef& reference);
       void initRPin();
       // rtree init
       //void buildRtree4Routes();
@@ -207,8 +209,8 @@ namespace fr {
         return design;
       }
       // others
-      void writeFromTA();
-      void writeFromDR(const std::string &str = "");
+      void writeFromTA(const std::string& referencePath, const std::string& outputPath);
+      void writeFromDR(const std::string& referencePath, const std::string& outputPath);
       std::map< frString, std::list<std::shared_ptr<frConnFig> > > connFigs; // all connFigs ready to def
       std::vector<frViaDef*> viaDefs;
     protected:
@@ -222,7 +224,7 @@ namespace fr {
       void mergeSplitConnFigs(std::list<std::shared_ptr<frConnFig> > &connFigs);
       void splitVia_helper(frLayerNum layerNum, int isH, frCoord trackLoc, frCoord x, frCoord y, 
                            std::vector< std::vector< std::map<frCoord, std::vector<std::shared_ptr<frPathSeg> > > > > &mergedPathSegs);
-      int writeDef(bool isTA, const std::string &str = "");
+      int writeDef(const std::string& referencePath, const std::string& outputPath);
     };
   }
 }

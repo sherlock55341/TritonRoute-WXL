@@ -89,6 +89,7 @@ set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/db/obj/frNode.cpp
   ${FLEXROUTE_HOME}/src/frRegionQuery.cpp
   ${FLEXROUTE_HOME}/src/io/io_pin.cpp
+  ${FLEXROUTE_HOME}/src/io/ReferenceDef.cpp
   ${FLEXROUTE_HOME}/src/io/io.cpp
   ${FLEXROUTE_HOME}/src/io/io_guide.cpp
   ${FLEXROUTE_HOME}/src/io/io_parser_helper.cpp
