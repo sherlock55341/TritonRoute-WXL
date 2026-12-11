@@ -1,0 +1,98 @@
+#include "dr/FlexDR.h"
+#include "gc/FlexGC.h"
+#include "io/ReferenceDef.h"
+
+#include <memory>
+#include <set>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+using namespace fr;
+
+class ClipWorker : public FlexDRWorker {
+ public:
+  using FlexDRWorker::FlexDRWorker;
+  using FlexDRWorker::endRemoveNets_pathSeg;
+};
+
+void require(bool value, const char* message) {
+  if (!value) throw std::runtime_error(message);
+}
+
+// Put the wire on the high track edge of a square clip. Initial routing
+// excludes this track. Repair includes it.
+void checkHighEdge(bool vertical, bool justTouches) {
+  frDesign design;
+  auto layer = std::make_unique<frLayer>(0, "metal");
+  layer->setWidth(10);
+  design.getTech()->addLayer(layer);
+  auto block = std::make_unique<frBlock>();
+  auto owner = std::make_unique<frNet>("net");
+  auto& net = *owner;
+  block->addNet(owner);
+  design.setTopBlock(block);
+  auto& index = *design.getRegionQuery();
+  index.initDRObj(1);
+
+  auto point = [vertical](int along) {
+    return vertical ? frPoint(40, along) : frPoint(along, 40);
+  };
+  auto path = std::make_unique<frPathSeg>();
+  path->setLayerNum(0);
+  path->setPoints(point(-20), point(justTouches ? 0 : 60));
+  frSegStyle style;
+  style.setWidth(4);
+  style.setBeginStyle(frcVariableEndStyle, 1);
+  style.setEndStyle(frcVariableEndStyle, 2);
+  path->setStyle(style);
+  auto original = path.get();
+  index.addRoutedSegment(net, std::move(path));
+
+  RouterConfig config;
+  io::ReferenceDef reference("input.def", "output.def");
+  FlexDR router(&design, reference, config);
+  ClipWorker worker(&router);
+  worker.setRouteBox({0, 0, 40, 40});
+  std::set<std::pair<frPoint, frLayerNum>> boundaries;
+  worker.endRemoveNets_pathSeg(original, boundaries);
+  require(boundaries.empty() && net.getShapes().size() == 1 &&
+          net.getShapes().front().get() == original, "initial routing changed the high edge");
+
+  worker.setDRIter(1);
+  worker.endRemoveNets_pathSeg(original, boundaries);
+  std::set<std::pair<frPoint, frLayerNum>> expected{{point(0), 0}};
+  if (!justTouches) expected.emplace(point(40), 0);
+  require(boundaries == expected && net.getShapes().size() == expected.size(),
+          "repair boundary points or retained piece count changed");
+
+  for (const auto& shape : net.getShapes()) {
+    auto* piece = static_cast<frPathSeg*>(shape.get());
+    frPoint begin, end;
+    piece->getPoints(begin, end);
+    piece->getStyle(style);
+    const bool lower = begin == point(-20);
+    require((lower && end == point(0)) ||
+            (!justTouches && begin == point(40) && end == point(60)), "wrong retained endpoints");
+    require(style.getWidth() == 4 && style.getBeginExt() == (lower ? 1 : 5) &&
+            style.getEndExt() == (lower && !justTouches ? 5 : 2), "wrong extension length");
+    require(style.getBeginStyle() == (lower ? frcVariableEndStyle : frcExtendEndStyle) &&
+            style.getEndStyle() == (lower && !justTouches ? frcExtendEndStyle : frcVariableEndStyle),
+            "wrong endpoint style");
+    const auto probe = point(lower ? -10 : 50);
+    std::vector<frBlockObject*> hits;
+    index.queryDRObj(frBox(probe, probe), 0, hits);
+    require(hits.size() == 1 && hits.front() == piece, "retained piece missing or duplicated in index");
+  }
+  std::vector<frBlockObject*> interior;
+  index.queryDRObj(frBox(point(20), point(20)), 0, interior);
+  require(interior.empty(), "old segment remains indexed inside the clip");
+}
+} // namespace
+
+int main() {
+  for (bool vertical : {false, true}) {
+    checkHighEdge(vertical, false);
+    checkHighEdge(vertical, true);
+  }
+}

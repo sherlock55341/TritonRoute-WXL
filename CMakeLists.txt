@@ -233,7 +233,7 @@ option(BUILD_TESTING "Build routing regression tests" OFF)
 if(BUILD_TESTING)
   enable_testing()
   foreach(test_name router_config_test geometry_transform_test region_query_shape_test region_query_figures_test
-                    wavefront_priority_test maze_traceback_test def_via_pattern_test flute_reload_test)
+                    wavefront_priority_test maze_traceback_test clip_segment_test def_via_pattern_test flute_reload_test)
     add_executable(${test_name} tools/tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE flexroutelib)
     add_test(NAME ${test_name} COMMAND ${test_name})
