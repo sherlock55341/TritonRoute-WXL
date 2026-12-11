@@ -1,0 +1,33 @@
+# P1 entry and configuration
+
+`fr::readRouterConfig` produces an owning value. `FlexRoute::main(config)` applies the settings used by legacy readers before invoking the routing stages. The caller owns the configuration throughout routing. Layer settings index the technology layer table. Source paths come from the invocation's working directory.
+
+## Implementation
+
+| Commits | Production callers and behavior | Counterexample or rollback boundary |
+| --- | --- | --- |
+| `a633c50`, `a3b5c47`, `5251c4d` | CLI and parameter-file entry parse the same common options. Parameter files count repeated recognized fields, excluding verbose. `RouterConfig.h` is installed and its parser is linked into flexroutelib. | An invalid repeated CLI thread count keeps the preceding value, whereas the file form uses atoi. A dangling CLI operand now returns 2. Read-only parameter files work. Revert the parser group to restore the old entry. |
+| `958a13a`, `f408e01`, `e24bcc3` | FlexRoute passes input and output paths to the LEF/DEF reader, guide parser, and GR writer. The GR object releases its maps before the parser reads its output. Pin access generates vias on the guided path. Unguided routing defers generation until after GR. | Empty guide path plus explicit outputguide, or a literal colon in that path. The GF14 preset disables initial via generation. |
+| `d959689`, `9414d4b`, `efb0093`, `fe2d347` | One ReferenceDef owns the stream that TA, DR and the connectivity dump read. The writer checks parser status, write errors and close. Generated guide writers check completion before the next stage reads the file. | A failing guide stage can exit the process directly. The generated reference is unlinked before a borrowed stream is returned, so this exit also releases its storage. |
+| `565bcef`, `d06d9d7` | Initialize via provenance and create the augmented reference only when the current stage added a via. | Before these fixes an imported via could be mistaken for a generated via. On ispd19_sample4 an intermediate candidate wrote 452 via definitions in place of 248. |
+| `d878a6f`, `888a08e`, `d0aeaee` | When the requested DEF destination aliases the original layout or its open stream, stage the replacement in the destination directory. Publish it after the read, callbacks and output close succeed. | TA replaces the input path and DR subsequently targets a hard link to its previous inode. On an explicit in-place write, failure must preserve the prior file. |
+| `1d386fa`, `ea37fa2`, `5bc879f` | Workers borrow the active DR settings for the iteration cap, reroute seed, shuffle factor and maze dump. Stage constructors carry the requested thread count. The historical six on-grid parameters are retained in the parsed value. | Compare the first repair round with a finite iteration cap and a nondefault seed. Preserve the existing 8-thread caps in GR and TA. |
+
+## Acceptance
+
+Paths below identify local raw evidence. Detailed numeric comparisons are in each case's `*-quality.json` files, including every applicable penalty and DRC category.
+
+| Candidate / reference | Case and configuration | Observation | Evidence | Reviewer | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| a633c50 / cdca66c | CLI and parameter files, 14 fixtures | All routing values and exit codes matched apart from newly readable read-only files. Standalone checks exercise every parameter name and default. | build/p0/review-entry-pmNioD, build/p0/review-config-a633c50-wI8MJy | routing correctness, C++ maintainability | passed |
+| f408e01 / cdca66c | ispd18_sample and ispd19_sample, 1 thread, guided and unguided, explicit and implicit paths | Six matched output DEFs and guides, byte for byte. Explicit names include spaces and colons. | build/p1/review-paths-bKp5s2 | routing correctness | passed |
+| d06d9d7 / 079972c | ispd19_sample4, guided 1 thread with TA and DRC output | TA DEF, DR DEF and DRC report byte-identical. 248 via definitions and three original cut patterns retained. | build/p1/review-qualified-io-PcJWLo | routing correctness | passed |
+| d06d9d7 / 079972c | ispd18_sample, guided 1 thread | Raw annual score report byte-identical, 281.85 total, 154280 DBU, 44 vias, 0 open and 0 DRC. The strict DEF comparator flags removed redundant definitions. Independent reconstruction verified their geometry against the LEF and reproduced the new DEF by removing only those records. | build/p1/review-qualified-io-PcJWLo/effective-vias.json, score-original and score-candidate alongside it | routing correctness | passed for effective geometry and score |
+| d06d9d7 / fresh process | ispd18_sample, failed DR write followed by retry within the process | Writer rejected /dev/full. Retry produced the same DEF and three generated definitions as the fresh run. Empty-guide exit left no scratch file. | build/p0/review-reference-qualified-io-USRi9W | C++ maintainability | passed |
+| d06d9d7 / original failure | ispd18_sample, injected isolated via on net1237 | Connectivity check wrote a readable _conn DEF and returned status 1. No reference file remained. | build/p1/review-io-TWxFRG/debug-run.KYeM6Y | routing correctness | passed |
+| 888a08e / separate output | ispd19_sample4, same-path, symlink and hardlink outputs | Successful writes reread and matched the control. Late writes rejected under RLIMIT_FSIZE preserved inputs and links. | build/p0/review-inplace-888a08e-Zm1gLN/result.json | C++ maintainability | passed |
+| d0aeaee / 888a08e | TA in-place replacement followed by DR to a hard link | Previous candidate returned 2. New candidate returned 0, produced readable outputs and matched the DR control. | build/p0/review-inplace-888a08e-Zm1gLN/multiple-status.txt | C++ maintainability | passed |
+| d06d9d7 / cdca66c | ispd18_test1, guided, 1 thread | Paired wall time and RSS require completed A/A and A/B batches. | build/p1/perf-operations/d06d9d7-vs-cdca66c-test1-1t | performance and validation | unverified |
+| latest / original and latest accepted | remaining functional, stress, quality and performance checks | P0 and P1 qualification are open. Candidate-specific successes apply to the revisions named above. | build/p0/status.csv, build/p1/entry-runs, /data/cyzhao/tritonroute-wxl/d06d9d7/functional | pending | unverified |
+
+The first configuration patch can be tested without a router build using the compile-and-run commands at the top of `tools/tests/router_config_test.cpp`. For the seven invalid-CLI probes, run `python tools/ispd_cli_failures.py --binary BINARY NEW_DIRECTORY`. The comparable routing cases use the runner and scorer commands in `docs/ispd-baseline.md`.
