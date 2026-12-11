@@ -30,6 +30,7 @@
 //#include "drc/frDRC.h"
 #include "gc/FlexGC.h"
 #include <chrono>
+#include <boost/multiprecision/cpp_int.hpp>
 #include <algorithm>
 #include <random>
 
@@ -1695,10 +1696,13 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
 
 namespace {
 
-frCoord pinBoxArea(drNet* net) {
+boost::multiprecision::int128_t pinBoxArea(drNet* net) {
   frBox box;
   net->getPinBox(box);
-  return (box.right() - box.left()) * (box.top() - box.bottom());
+  using boost::multiprecision::int128_t;
+  const auto width = int128_t(box.right()) - box.left();
+  const auto height = int128_t(box.top()) - box.bottom();
+  return width * height;
 }
 
 bool byPinDensity(drNet* a, drNet* b) {
