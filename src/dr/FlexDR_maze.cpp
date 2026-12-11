@@ -3516,66 +3516,42 @@ void FlexDRWorker::routeNet_prepAreaMap(drNet* net, map<FlexMazeIdx, frCoord> &a
 }
 
 bool FlexDRWorker::routeNet(drNet* net) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
   if (net->getPins().size() <= 1) {
     return true;
   }
-  
-  if (TEST || enableOutput) {
+  if (TEST) {
     cout <<"route " <<net->getFrNet()->getName() <<endl;
   }
 
-  set<drPin*, frBlockObjectComp> unConnPins;
-  map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > mazeIdx2unConnPins;
-  set<FlexMazeIdx> apMazeIdx;
-  set<FlexMazeIdx> realPinAPMazeIdx; // 
-  //map<FlexMazeIdx, frViaDef*> apSVia;
-  routeNet_prep(net, unConnPins, mazeIdx2unConnPins, apMazeIdx, realPinAPMazeIdx/*, apSVia*/);
-  // prep for area map
-  map<FlexMazeIdx, frCoord> areaMap;
+  set<drPin*, frBlockObjectComp> unconnectedPins;
+  map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > pinsAtDestination;
+  set<FlexMazeIdx> accessPoints;
+  set<FlexMazeIdx> terminalAccessPoints;
+  routeNet_prep(net, unconnectedPins, pinsAtDestination, accessPoints, terminalAccessPoints);
+
+  map<FlexMazeIdx, frCoord> pinArea;
   if (ENABLE_BOUNDARY_MAR_FIX) {
-    routeNet_prepAreaMap(net, areaMap);
+    routeNet_prepAreaMap(net, pinArea);
   }
 
-  FlexMazeIdx ccMazeIdx1, ccMazeIdx2; // connComps ll, ur flexmazeidx
-  frPoint centerPt;
-  vector<FlexMazeIdx> connComps;
-  routeNet_setSrc(unConnPins, mazeIdx2unConnPins, connComps, ccMazeIdx1, ccMazeIdx2, centerPt);
+  FlexMazeIdx lowerBound, upperBound;
+  frPoint center;
+  vector<FlexMazeIdx> connectedPoints;
+  routeNet_setSrc(unconnectedPins, pinsAtDestination, connectedPoints, lowerBound, upperBound, center);
 
-  vector<FlexMazeIdx> path; // astar must return with >= 1 idx
-  bool isFirstConn = true;
-  while(!unConnPins.empty()) {
+  vector<FlexMazeIdx> path;
+  bool firstConnection = true;
+  while (!unconnectedPins.empty()) {
     mazePinInit();
-    auto nextPin = routeNet_getNextDst(ccMazeIdx1, ccMazeIdx2, mazeIdx2unConnPins);
+    auto nextPin = routeNet_getNextDst(lowerBound, upperBound, pinsAtDestination);
     path.clear();
-    // if (nextPin->hasFrTerm()) {
-    //   if (nextPin->getFrTerm()->typeId() == frcTerm) {
-    //     cout << "next pin (frTermName) = " << ((frTerm*)nextPin->getFrTerm())->getName() << "\n";
-    //   } else {
-    //     cout << "next pin (frTermName) = " << ((frInstTerm*)nextPin->getFrTerm())->getInst()->getName() << "/" << ((frInstTerm*)nextPin->getFrTerm())->getTerm()->getName() << "\n";
-    //   }
-    // } else {
-    //   cout << "next pin is boundary pin\n";
-    // }    
-    if (gridGraph.search(connComps, nextPin, path, ccMazeIdx1, ccMazeIdx2, centerPt)) {
-      routeNet_postAstarUpdate(path, connComps, unConnPins, mazeIdx2unConnPins, isFirstConn);
-      routeNet_postAstarWritePath(net, path, realPinAPMazeIdx/*, apSVia*/);
-      routeNet_postAstarPatchMinAreaVio(net, path, areaMap);
-      isFirstConn = false;
-    } else {
-      //int apCnt = 0;
-      //for (auto &ap: nextPin->getAccessPatterns()) {
-      //  auto apPtr = ap.get();
-      //  auto mazeIdx = apPtr->getMazeIdx();
-      //  frPoint bp;
-      //  apPtr->getPoint(bp);
-      //  // cout << "  ap" << apCnt << " has MazeIdx (" << mazeIdx.x() << ", " << mazeIdx.y() << ", " << mazeIdx.z() << "), real coord = ("
-      //  //      << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << ")\n";
-      //  ++apCnt;
-      //}
+    if (!gridGraph.search(connectedPoints, nextPin, path, lowerBound, upperBound, center)) {
       return false;
     }
+    routeNet_postAstarUpdate(path, connectedPoints, unconnectedPins, pinsAtDestination, firstConnection);
+    routeNet_postAstarWritePath(net, path, terminalAccessPoints);
+    routeNet_postAstarPatchMinAreaVio(net, path, pinArea);
+    firstConnection = false;
   }
   routeNet_postRouteAddPathCost(net);
   return true;
