@@ -50,7 +50,7 @@ namespace fr {
     void init(const RouterConfig& config, io::ReferenceDef& reference);
     void prep();
     void generateGuide(const RouterConfig& config, io::ReferenceDef& reference);
-    void ta(io::ReferenceDef& reference, const std::string& outputPath);
+    void ta(io::ReferenceDef& reference, const RouterConfig& config);
   };
 }
 #endif

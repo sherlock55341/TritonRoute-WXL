@@ -90,7 +90,7 @@ namespace fr {
   public:
     // constructors
     //FlexTA(): tech(std::make_shared<frTechObject>()), design(std::make_shared<frDesign>()) {};
-    FlexTA(frDesign* in): tech(in->getTech()), design(in) {};
+    FlexTA(frDesign* in, int threadCount): tech(in->getTech()), design(in), threads(threadCount) {}
     // getters
     frTechObject* getTech() const {
       return tech;
@@ -103,6 +103,7 @@ namespace fr {
   protected:
     frTechObject*   tech;
     frDesign*       design;
+    int             threads;
     // others
     void main_helper(frLayerNum lNum, int maxOffsetIter, int panelWidth);
     void initTA(int size);

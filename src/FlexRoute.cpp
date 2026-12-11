@@ -49,7 +49,6 @@ void configureRouter(const fr::RouterConfig& config) {
   CMAP_FILE = config.cmapFile;
   DBPROCESSNODE = config.processNode;
   const auto& settings = config.settings;
-  MAX_THREADS = settings.threads;
   VERBOSE = settings.verbose;
   ONGRIDONLY_WIRE_PREF_BOTTOMLAYERNUM = settings.prefWireBottomLayer;
   ONGRIDONLY_WIRE_PREF_TOPLAYERNUM = settings.prefWireTopLayer;
@@ -71,7 +70,7 @@ void FlexRoute::init(const RouterConfig& config, io::ReferenceDef& reference) {
     parser.readGuide(config.guideFile);
   }
   parser.postProcess(hasInputGuide, reference);
-  FlexPA pa(getDesign());
+  FlexPA pa(getDesign(), config.settings.threads);
   pa.main();
   if (hasInputGuide) {
     parser.postProcessGuide(config.guideOutputFile);
@@ -88,7 +87,7 @@ void FlexRoute::prep() {
 void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& reference) {
   const string guidePath = config.guideOutputFile.empty() ? "./route.guide" : config.guideOutputFile;
   {
-    FlexGR globalRouter(getDesign());
+    FlexGR globalRouter(getDesign(), config.settings.threads);
     globalRouter.main(guidePath);
   }
 
@@ -100,11 +99,11 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
   parser.postProcessGuide(guidePath);
 }
 
-void FlexRoute::ta(io::ReferenceDef& reference, const string& outputPath) {
-  FlexTA ta(getDesign());
+void FlexRoute::ta(io::ReferenceDef& reference, const RouterConfig& config) {
+  FlexTA ta(getDesign(), config.settings.threads);
   ta.main();
   io::Writer writer(getDesign());
-  writer.writeFromTA(reference, outputPath);
+  writer.writeFromTA(reference, config.taOutputFile);
 }
 
 int FlexRoute::main(const RouterConfig& config) {
@@ -115,7 +114,7 @@ int FlexRoute::main(const RouterConfig& config) {
     generateGuide(config, reference);
   }
   prep();
-  ta(reference, config.taOutputFile);
+  ta(reference, config);
   {
     FlexDR dr(getDesign(), reference, config);
     dr.main();

@@ -39,7 +39,6 @@ extern std::string DBPROCESSNODE;
 extern std::string DRC_RPT_FILE;
 extern std::string CMAP_FILE;
 
-extern int MAX_THREADS ;
 extern int BATCHSIZE ;
 extern int BATCHSIZETA;
 extern int MTSAFEDIST ;

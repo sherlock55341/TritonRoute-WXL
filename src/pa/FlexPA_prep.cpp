@@ -1376,7 +1376,7 @@ void FlexPA::prepPoint() {
   }
   int cnt = 0;
 
-  omp_set_num_threads(MAX_THREADS);
+  omp_set_num_threads(threads);
   #pragma omp parallel for schedule(dynamic)
   for (int i = 0; i < (int)uniqueInstances.size(); i++) {
     auto &inst = uniqueInstances[i];
@@ -1434,7 +1434,7 @@ void FlexPA::prepPoint() {
   //cout << "PA for IO terms\n" << flush;
 
   // PA for IO terms
-  omp_set_num_threads(MAX_THREADS);
+  omp_set_num_threads(threads);
   #pragma omp parallel for schedule(dynamic)
   for (unsigned i = 0; i < getDesign()->getTopBlock()->getTerms().size(); i++) {
     //for (auto &term: getDesign()->getTopBlock()->getTerms()) { // only gcc 9  support this
@@ -1475,7 +1475,7 @@ void FlexPA::prepPattern() {
   // currUniqueInstIdx = 0;
   int cnt = 0;
 
-  omp_set_num_threads(MAX_THREADS);
+  omp_set_num_threads(threads);
   #pragma omp parallel for schedule(dynamic)
   for (int currUniqueInstIdx = 0; currUniqueInstIdx < (int)uniqueInstances.size(); currUniqueInstIdx++) {
     auto &inst = uniqueInstances[currUniqueInstIdx];
@@ -1565,7 +1565,7 @@ void FlexPA::prepPattern() {
   int rowIdx = 0;
   cnt = 0;
   // for (auto &instRow: instRows) {
-  omp_set_num_threads(MAX_THREADS);
+  omp_set_num_threads(threads);
   #pragma omp parallel for schedule(dynamic)
   for (int i = 0; i < (int)instRows.size(); i++) {
     auto &instRow = instRows[i];

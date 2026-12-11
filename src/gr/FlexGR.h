@@ -43,7 +43,7 @@ namespace fr {
   class FlexGR {
   public:
     // constructors
-    FlexGR(frDesign* designIn): design(designIn), cmap(nullptr), cmap2D(nullptr) {}
+    FlexGR(frDesign* designIn, int threadCount): design(designIn), threads(threadCount) {}
 
     // getters
     frTechObject* getTech() const {
@@ -68,6 +68,7 @@ namespace fr {
 
   protected:
     frDesign *design;
+    int threads;
     std::unique_ptr<FlexGRCMap> cmap;
     std::unique_ptr<FlexGRCMap> cmap2D;
     std::map<frNet*, std::map<std::pair<int, int>, std::vector<frNode*> >, frBlockObjectComp> net2GCellIdx2Nodes;

@@ -1575,7 +1575,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
     cout <<"done"  <<endl <<flush;
     }
     */
-  /*} else if (MAX_THREADS == 1) {
+  /*} else if (config.settings.threads == 1) {
     //vector<FlexDRWorker> workers;
     int cnt = 0;
     //int tot = (int)xgp.getCount() * (int)ygp.getCount();
@@ -1699,7 +1699,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
       xIdx++;
     }
 
-    omp_set_num_threads(MAX_THREADS);
+    omp_set_num_threads(config.settings.threads);
 
     // parallel execution
     for (auto &workerBatch: workers) {
@@ -1870,7 +1870,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     worker.main_mt();
     numQuickMarkers += worker.getNumQuickMarkers();
     cout <<"done"  <<endl <<flush;
-  /*} else if (MAX_THREADS == 1) {
+  /*} else if (config.settings.threads == 1) {
     //vector<FlexDRWorker> workers;
     int clipSize = size;
     int cnt = 0;
@@ -2011,7 +2011,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     }
 
 
-    omp_set_num_threads(MAX_THREADS);
+    omp_set_num_threads(config.settings.threads);
     // if (iter >= 2) {
     //   omp_set_num_threads(1);
     // }

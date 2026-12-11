@@ -41,7 +41,7 @@ namespace fr {
   class FlexPA {
   public:
     // constructor
-    FlexPA(frDesign* in): design(in), stdCellPinGenApCnt(0), stdCellPinValidPlanarApCnt(0), stdCellPinValidViaApCnt(0), stdCellPinNoApCnt(0),
+    FlexPA(frDesign* in, int threadCount): design(in), threads(threadCount), stdCellPinGenApCnt(0), stdCellPinValidPlanarApCnt(0), stdCellPinValidViaApCnt(0), stdCellPinNoApCnt(0),
                           macroCellPinGenApCnt(0), macroCellPinValidPlanarApCnt(0), macroCellPinValidViaApCnt(0), macroCellPinNoApCnt(0) {}
     // getters
     frDesign* getDesign() const {
@@ -51,6 +51,7 @@ namespace fr {
     int main();
   protected:
     frDesign* design;
+    int threads;
 
     int stdCellPinGenApCnt;
     int stdCellPinValidPlanarApCnt;

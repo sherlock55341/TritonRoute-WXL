@@ -42,7 +42,6 @@ string CMAP_FILE;
 
 //string DBPROCESSNODE = "N16_11m_2xa1xd3xe2y2r_utrdl";
 string DBPROCESSNODE = "";
-int    MAX_THREADS   = defaults.threads;
 int    BATCHSIZE     = 1024;
 int    BATCHSIZETA   = 8;
 int    MTSAFEDIST    = 2000;

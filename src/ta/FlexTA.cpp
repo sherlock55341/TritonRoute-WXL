@@ -142,7 +142,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
   auto &ygp = gCellPatterns.at(1);
   int sol = 0;
   numPanels = 0;
-  if (MAX_THREADS == 1) {
+  if (threads == 1) {
     if (isH) {
       for (int i = offset; i < (int)ygp.getCount(); i += size) {
         FlexTAWorker worker(getDesign());
@@ -239,7 +239,7 @@ int FlexTA::initTA_helper(int iter, int size, int offset, bool isH, int &numPane
     } 
 
 
-    omp_set_num_threads(min(8, MAX_THREADS));
+    omp_set_num_threads(min(8, threads));
     // parallel execution
     // multi thread
     for (auto &workerBatch: workers) {

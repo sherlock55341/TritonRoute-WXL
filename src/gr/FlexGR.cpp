@@ -297,7 +297,7 @@ void FlexGR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     }
 
 
-    omp_set_num_threads(min(8, MAX_THREADS));
+    omp_set_num_threads(min(8, threads));
     // omp_set_num_threads(1);
 
     // parallel execution
