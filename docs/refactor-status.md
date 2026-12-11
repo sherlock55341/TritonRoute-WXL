@@ -11,6 +11,8 @@
 | P4 | [Detailed-routing connectivity, grid traversal, priority, cost, worker queue and corner checks](detailed-routing-refactor.md). |
 | Integration candidates | `68b848b` removes a process-global debug counter written by PA workers and synchronizes per-design no-access counts. The counter was read only inside disabled diagnostic output. `43f9aeb` makes the five-pattern row limit immutable. Parallel row workers previously wrote the same value to a shared member. |
 
+The integration at `2b4ed13` includes the FLUTE lifetime repair and the fixed-block allocator from `4c55e9a`. The Release executable from the primary workspace and the independent `4c55e9a` build both have SHA-256 `97d318df83a2f4ddfbcb4d2c3d2fd49232fe3e7e5e4d6ed633f959599c86d222`. Both builds passed seven CTest fixtures. Installed guided and unguided ISPD19 sample runs produced the same two routed DEFs and generated guide as `43f9aeb`. The new functional matrix compares this binary against both the original and `43f9aeb`. Its raw evidence is in `/data/cyzhao/tritonroute-wxl/4c55e9a/{functional,qualification-GDVgwE,stress-NmEFrF,pairs-r8ydx6mb}`. New paired timings are scheduled between complete predecessor batches. See [FLUTE implementation and measurements](routing-stage-refactor.md#flute-lookup-table-lifetime).
+
 ## Qualification
 
 The original reference is `cdca66c`. The phase records link individual results to their exact revisions. Full phase acceptance and release-wide performance remain open. A successful result on an earlier candidate applies to that binary.
@@ -60,7 +62,7 @@ ctest --test-dir build --output-on-failure
 
 The project owner permits measurement on relatively quiet physical cores while other users work. Each case uses the same cores and NUMA policy for both binaries. Record activity on both SMT siblings, warm both versions, run paired A/A and alternating candidate/reference batches, and retain every ratio. Interpret order-sensitive results alongside measured A/A noise. Other jobs can affect memory bandwidth and wall time even when the selected cores are idle.
 
-The current candidate and original are pinned by executable digest. The first nine-pair measurement covers guided ISPD18 test1 at one and eight threads. The remaining schedule advances through small unguided designs, both years’ test1 cases and increasing formal test numbers as functional outputs become available. Its schedule and raw data reside under the path in `build/p5/row-pattern/performance/matrix-directory.txt`. The final unguided scale stress selection still depends on P0 resource observations.
+The `43f9aeb` candidate and original are pinned by executable digest. Its first nine-pair measurement covers guided ISPD18 test1 at one and eight threads. The remaining schedule advances through small unguided designs, both years’ test1 cases and increasing formal test numbers as functional outputs become available. Its schedule and raw data reside under the path in `build/p5/row-pattern/performance/matrix-directory.txt`. The final unguided scale stress selection still depends on P0 resource observations.
 
 In the DR connectivity check the temporary vectors formerly constructed storage for 131072 nets in every batch. They now use the actual batch length with the same cap and processing order. This accounts for fewer constructed per-net maps and lists in short batches. A full batch uses the original number of slots, so this change alone predicts no storage reduction for that batch. Whole-router timing and peak RSS also include other stages.
 
