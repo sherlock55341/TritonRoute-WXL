@@ -15,6 +15,7 @@ class ClipWorker : public FlexDRWorker {
   using FlexDRWorker::FlexDRWorker;
   using FlexDRWorker::endRemoveNets_pathSeg;
   using FlexDRWorker::initNetObjs_pathSeg;
+  using FlexDRWorker::initNets_searchRepair;
 };
 
 void require(bool value, const char* message) {
@@ -117,9 +118,61 @@ void checkHighEdge(bool vertical, bool justTouches) {
   index.queryDRObj(frBox(point(20), point(20)), 0, interior);
   require(interior.empty(), "old segment remains indexed inside the clip");
 }
+
+// Two disconnected tracks of one design net cross both clip boundaries.
+void checkRepairSubnets() {
+  frDesign design;
+  auto layer = std::make_unique<frLayer>(0, "metal");
+  layer->setWidth(10);
+  design.getTech()->addLayer(layer);
+  frNet net("signal");
+  RouterConfig config;
+  io::ReferenceDef reference("input.def", "output.def");
+  FlexDR router(&design, reference, config);
+  ClipWorker worker(&router);
+  worker.setRouteBox({0, 0, 40, 40});
+  worker.setDRIter(1);
+  worker.setRipupMode(0);
+
+  std::set<frNet*, frBlockObjectComp> nets;
+  std::map<frNet*, std::vector<std::unique_ptr<drConnFig>>, frBlockObjectComp> routes, external;
+  std::map<frNet*, std::vector<frRect>, frBlockObjectComp> guides;
+  for (int track : {10, 30}) {
+    frPathSeg wire;
+    wire.addToNet(&net);
+    wire.setLayerNum(0);
+    wire.setPoints({-20, track}, {60, track});
+    frSegStyle style;
+    style.setWidth(10);
+    style.setBeginStyle(frcExtendEndStyle, 5);
+    style.setEndStyle(frcExtendEndStyle, 5);
+    wire.setStyle(style);
+    worker.initNetObjs_pathSeg(&wire, nets, routes, external);
+  }
+  worker.initNets_searchRepair(nets, routes, external, guides);
+  const auto* subnets = worker.getDRNets(&net);
+  require(subnets && subnets->size() == 2, "disconnected tracks must form two subnets");
+  auto checkPiece = [](const drNet* owner, const auto& piece, frPoint first, frPoint last) {
+    require(piece->typeId() == drcPathSeg && piece->getNet() == owner, "wrong subnet owner");
+    frPoint begin, end;
+    static_cast<const drPathSeg&>(*piece).getPoints(begin, end);
+    require(begin == first && end == last, "wrong subnet geometry or piece order");
+  };
+  for (size_t i = 0; i < subnets->size(); ++i) {
+    const auto* subnet = (*subnets)[i];
+    const int track = i == 0 ? 10 : 30;
+    const auto& route = subnet->getRouteConnFigs();
+    const auto& stubs = subnet->getExtConnFigs();
+    require(route.size() == 1 && stubs.size() == 2, "boundary stubs assigned to wrong subnet");
+    checkPiece(subnet, route[0], {0, track}, {40, track});
+    checkPiece(subnet, stubs[0], {-20, track}, {0, track});
+    checkPiece(subnet, stubs[1], {40, track}, {60, track});
+  }
+}
 } // namespace
 
 int main() {
+  checkRepairSubnets();
   for (bool vertical : {false, true}) {
     checkHighEdge(vertical, false);
     checkHighEdge(vertical, true);
