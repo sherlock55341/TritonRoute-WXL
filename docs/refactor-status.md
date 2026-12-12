@@ -1,5 +1,30 @@
 # Router refactor qualification
 
+## Inactive C++ cleanup and additional sample checks
+
+[Cleanup goals and independent review criteria](source-cleanup.md) cover 186 project-owned C++ files. The baseline is `bdfcaa3`. The cleanup removes the retired global-routing `isEdgeInBox` and its old guard, disabled worker loops, obsolete declarations and temporary logging. The live detailed-routing edge check remains in `src/dr/FlexGridGraph.h`.
+
+### Verification
+
+The Release executable used for these additional cases at `e61a35c` has SHA-256 `19f6cb0d88f1ea964f748a57a95e2f397af838a3de1bf5a9272f60e69567e5d2`. Each output DEF and both generated guides matched the previous binary from `1bf53dc` byte for byte. Across the six comparisons to `cdca66c`, 213 reported quality metrics had zero delta. No case had open or unrouted nets. The three ISPD19 runs still have DRC violations. The original DEFs also include redundant declarations for two vias defined in LEF. Normalized net records match.
+
+| Design | Guide | Threads | DRC | Vias | Score |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ISPD18 sample | supplied | 8 | 0 | 44 | 281.85 |
+| ISPD18 sample2 | generated | 1 | 0 | 63 | 580.84 |
+| ISPD18 sample3 | supplied | 8 | 0 | 35 | 43141.33 |
+| ISPD19 sample2 | supplied | 8 | 30 | 59 | 15519.01 |
+| ISPD19 sample2 | generated | 1 | 30 | 63 | 15706.84 |
+| ISPD19 sample3 | supplied | 8 | 303 | 35 | 1828211.33 |
+
+Local results and exact commands are under `build/extra-e61a35c-R3BC/` in `summary.tsv`, `route.log`, `unguided.log`, `score.log` and `score-extra.log`. These were functional runs. No new performance ratio was measured.
+
+### Cleanup verification and review
+
+The first pass (`1550fdd`) changed 142 files. Comparing preprocessed sources with comments removed and punctuation whitespace normalized found no active code differences. The independent reviewer found an empty global-grid branch and excess indentation in the wavefront update. Commit `3a0947c` fixed both, removing nine empty `else` branches in total and one empty diagnostic guard. The follow-up comparison checked these deletions separately.
+
+`cmake --build build -j14` and `ctest --test-dir build --output-on-failure` passed after the fixes (16 tests). The rebuilt executable matched the tested binary byte for byte. Local evidence is under `build/comment-review/` in `review-build.log`, `review-ctest.log`, `review-verified.log`, `review-hashes` and `independent.md`. The same independent reviewer (`cleanup_audit`) verified both fixes and passed the revised change.
+
 ## Routing decisions and LEF58 line ends at `370593a`
 
 ### Code changes since `1bf53dc`
