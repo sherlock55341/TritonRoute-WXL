@@ -90,22 +90,27 @@ void FlexGR::initLayerPitch() {
     frCoord line2ViaPitchDown = -1, line2ViaPitchUp = -1;
     frCoord minLine2ViaPitch = -1;
 
-    if (downVia) {
+    auto updateLine2ViaPitch = [&](frViaDef* viaDef, bool isDownVia) {
+      if (viaDef == nullptr) {
+        return;
+      }
+
       frBox viaBox;
-      frVia via(downVia);
-      via.getLayer2BBox(viaBox);
+      frVia via(viaDef);
+      if (isDownVia) {
+        via.getLayer2BBox(viaBox);
+      } else {
+        via.getLayer1BBox(viaBox);
+      }
       frCoord enclosureWidth = viaBox.width();
       frCoord prl = isLayerHorz ? (viaBox.right() - viaBox.left()) : (viaBox.top() - viaBox.bottom());
-      // calculate minNonOvlpDist
       frCoord minNonOvlpDist = defaultWidth / 2;
       if (isLayerHorz) {
         minNonOvlpDist += (viaBox.top() - viaBox.bottom()) / 2;
       } else {
         minNonOvlpDist += (viaBox.right() - viaBox.left()) / 2;
       }
-      // calculate minSpc required val
       frCoord minReqDist = INT_MIN;
-
       auto con = layer->getMinSpacing();
       if (con) {
         if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
@@ -118,8 +123,11 @@ void FlexGR::initLayerPitch() {
       }
       if (minReqDist != INT_MIN) {
         minReqDist += minNonOvlpDist;
-        // cout << layer->getName() << " line-2-via (down) pitch = " << minReqDist / (double)(design->getTopBlock()->getDBUPerUU()) << endl;
-        line2ViaPitchDown = minReqDist;
+        if (isDownVia) {
+          line2ViaPitchDown = minReqDist;
+        } else {
+          line2ViaPitchUp = minReqDist;
+        }
         if (line2ViaPitches[zIdx] == -1 || minReqDist > line2ViaPitches[zIdx]) {
           line2ViaPitches[zIdx] = minReqDist;
         }
@@ -127,46 +135,10 @@ void FlexGR::initLayerPitch() {
           minLine2ViaPitch = minReqDist;
         }
       }
-    }
+    };
 
-    if (upVia) {
-      frBox viaBox;
-      frVia via(upVia);
-      via.getLayer1BBox(viaBox);
-      frCoord enclosureWidth = viaBox.width();
-      frCoord prl = isLayerHorz ? (viaBox.right() - viaBox.left()) : (viaBox.top() - viaBox.bottom());
-      // calculate minNonOvlpDist
-      frCoord minNonOvlpDist = defaultWidth / 2;
-      if (isLayerHorz) {
-        minNonOvlpDist += (viaBox.top() - viaBox.bottom()) / 2;
-      } else {
-        minNonOvlpDist += (viaBox.right() - viaBox.left()) / 2;
-      }
-      // calculate minSpc required val
-      frCoord minReqDist = INT_MIN;
-
-      auto con = layer->getMinSpacing();
-      if (con) {
-        if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-          minReqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-          minReqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(enclosureWidth, defaultWidth), prl);
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-          minReqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(enclosureWidth, defaultWidth, prl);
-        }
-      }
-      if (minReqDist != INT_MIN) {
-        minReqDist += minNonOvlpDist;
-        // cout << layer->getName() << " line-2-via (up) pitch = " << minReqDist / (double)(design->getTopBlock()->getDBUPerUU()) << endl;
-        line2ViaPitchUp = minReqDist;
-        if (line2ViaPitches[zIdx] == -1 || minReqDist > line2ViaPitches[zIdx]) {
-          line2ViaPitches[zIdx] = minReqDist;
-        }
-        if (minLine2ViaPitch == -1 || minReqDist < minLine2ViaPitch) {
-          minLine2ViaPitch = minReqDist;
-        }
-      }
-    }
+    updateLine2ViaPitch(downVia, true);
+    updateLine2ViaPitch(upVia, false);
 
     
     if (minLine2ViaPitch > trackPitches[zIdx]) {
