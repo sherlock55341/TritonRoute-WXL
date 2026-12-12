@@ -101,6 +101,11 @@ namespace flute {
     void printtree(Tree t);
     void plottree(Tree t);
     
+    void releaseLUT()
+    {
+        lookupTables = LookupTables{};
+    }
+
     void readLUT()
     {
         unsigned char charnum[256], line[32], *linep, c;

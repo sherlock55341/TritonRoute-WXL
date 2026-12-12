@@ -86,6 +86,8 @@ namespace flute {
     
     // User-Callable Functions
     void readLUT();
+    // Call only after all tree searches have finished. Reload before the next search.
+    void releaseLUT();
     DTYPE flute_wl(int d, DTYPE x[], DTYPE y[], int acc);
     // DTYPE flutes_wl(int d, DTYPE xs[], DTYPE ys[], int s[], int acc);
     Tree flute(int d, DTYPE x[], DTYPE y[], int acc);

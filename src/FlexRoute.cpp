@@ -36,6 +36,7 @@
 #include "ta/FlexTA.h"
 #include "dr/FlexDR.h"
 #include "gr/FlexGR.h"
+#include "gr/flute/flute.h"
 #include "rp/FlexRP.h"
 
 using namespace std;
@@ -69,6 +70,8 @@ void FlexRoute::generateGuide(const RouterConfig& config, io::ReferenceDef& refe
     FlexGR globalRouter(getDesign(), config.settings);
     globalRouter.main(guidePath);
   }
+  // The generated guide owns its geometry. Later stages never query FLUTE.
+  flute::releaseLUT();
 
   io::Parser parser(getDesign(), config.settings.verbose);
   parser.readGuide(guidePath);
