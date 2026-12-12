@@ -406,21 +406,24 @@ bool FlexDR::checkConnectivity_astar(frNet* net, vector<bool> &adjVisited, vecto
   adjPrevIdx.clear();
   adjVisited.resize(nCnt, false);
   adjPrevIdx.resize(nCnt, -1);
-  for (auto &[pr, idxS]: nodeMap) {
-    //auto &[pt, lNum] = pr;
-    for (auto it1 = idxS.begin(); it1 != idxS.end(); it1++) {
-      auto it2 = it1;
-      it2++;
-      auto idx1 = *it1;
-      for (; it2 != idxS.end(); it2++) {
-        auto idx2 = *it2;
-        adjVec[idx1].push_back(idx2);
-        adjVec[idx2].push_back(idx1);
-        //cout <<"add edge #" <<idx1 <<" -- #" <<idx2 <<endl;
-        // one pin, one gcell
+  const auto connectSharedEndpoints = [&]() {
+    for (auto &[pr, idxS]: nodeMap) {
+      //auto &[pt, lNum] = pr;
+      for (auto it1 = idxS.begin(); it1 != idxS.end(); it1++) {
+        auto it2 = it1;
+        it2++;
+        auto idx1 = *it1;
+        for (; it2 != idxS.end(); it2++) {
+          auto idx2 = *it2;
+          adjVec[idx1].push_back(idx2);
+          adjVec[idx2].push_back(idx1);
+          //cout <<"add edge #" <<idx1 <<" -- #" <<idx2 <<endl;
+          // one pin, one gcell
+        }
       }
     }
-  }
+  };
+  connectSharedEndpoints();
 
   struct wf {
     int nodeIdx;
@@ -434,13 +437,7 @@ bool FlexDR::checkConnectivity_astar(frNet* net, vector<bool> &adjVisited, vecto
       }
     }
   };
-  for (int findNode = gCnt; findNode < nCnt - 1; findNode++) {
-    //adjVisited = onPathIdx;
-    //cout <<"finished " <<findNode <<" nodes" <<endl;
-    priority_queue<wf> pq;
-    if (enableOutput) {
-      //cout <<"visit";
-    }
+  const auto seedSearchFrontier = [&](int findNode, priority_queue<wf> &pq) {
     if (findNode == gCnt) {
       // push only first pin into pq
       pq.push({gCnt, -1, 0});
@@ -458,6 +455,31 @@ bool FlexDR::checkConnectivity_astar(frNet* net, vector<bool> &adjVisited, vecto
         }
       }
     }
+  };
+  const auto traceBackToExistingTree = [&](int lastNodeIdx) {
+    if (enableOutput) {
+      cout <<"trace back id";
+    }
+    while ((lastNodeIdx != -1) && (!onPathIdx[lastNodeIdx])) {
+      onPathIdx[lastNodeIdx] = true;
+      if (enableOutput) {
+        cout <<" " <<lastNodeIdx <<" (" <<adjPrevIdx[lastNodeIdx] <<")";
+      }
+      lastNodeIdx = adjPrevIdx[lastNodeIdx];
+    }
+    if (enableOutput) {
+      cout <<endl;
+    }
+    adjVisited = onPathIdx;
+  };
+  for (int findNode = gCnt; findNode < nCnt - 1; findNode++) {
+    //adjVisited = onPathIdx;
+    //cout <<"finished " <<findNode <<" nodes" <<endl;
+    priority_queue<wf> pq;
+    if (enableOutput) {
+      //cout <<"visit";
+    }
+    seedSearchFrontier(findNode, pq);
     int lastNodeIdx = -1;
     while (!pq.empty()) {
       auto wfront = pq.top();
@@ -491,21 +513,7 @@ bool FlexDR::checkConnectivity_astar(frNet* net, vector<bool> &adjVisited, vecto
         }
       }
     }
-    // trace back path
-    if (enableOutput) {
-      cout <<"trace back id";
-    }
-    while ((lastNodeIdx != -1) && (!onPathIdx[lastNodeIdx])) {
-      onPathIdx[lastNodeIdx] = true;
-      if (enableOutput) {
-        cout <<" " <<lastNodeIdx <<" (" <<adjPrevIdx[lastNodeIdx] <<")";
-      }
-      lastNodeIdx = adjPrevIdx[lastNodeIdx];
-    }
-    if (enableOutput) {
-      cout <<endl;
-    }
-    adjVisited = onPathIdx;
+    traceBackToExistingTree(lastNodeIdx);
   }
   if (enableOutput) {
   cout <<"stat: " <<net->getName() <<" #guide/#pin/#unused = " <<gCnt <<"/" <<nCnt - gCnt <<"/" 
