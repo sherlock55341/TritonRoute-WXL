@@ -26,24 +26,9 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <stdio.h>
-#include <string.h>
-// #include <fstream>
-#ifndef WIN32
-#   include <unistd.h>
-#endif /* not WIN32 */
-#include "defrReader.hpp"
-#include "defwWriterCalls.hpp"
-#include "global.h"
-#include "frBaseTypes.h"
-#include "db/obj/frShape.h"
-#include "db/obj/frVia.h"
 #include "io/defw_internal.h"
 
-//using namespace std;
 using namespace fr;
-
-#include "io/defw_internal.h"
 
 int snetpath(defrCallbackType_e c, defiNet* ppath, defiUserData ud) {
   int         i, j, x, y, z, count, newLayer;
@@ -907,7 +892,3 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
   //    fprintf(fout, "END SPECIALNETS\n");
   return 0;
 }
-
-
-
-#pragma GCC diagnostic pop

@@ -9,9 +9,6 @@
 extern FILE* fout;
 extern fr::io::Writer* userData;
 extern int numObjs;
-extern int isSumSet;
-extern int isProp;
-extern int begOperand;
 extern int testDebugPrint;
 extern int ignoreViaNames;
 extern int ignoreRowNames;
