@@ -433,37 +433,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
             if (!boost::polygon::intersect(pinRect, routeRect)) {
               continue;
             }
-            // pinRect now equals intersection of pinRect and routeRect
-
-            // auto currPrefRouteDir = getTech()->getLayer(currLayerNum)->getDir();
-            // // get intersecting tracks if any
-            // if (currPrefRouteDir == frcHorzPrefRoutingDir) {
-            //   getTrackLocs(true, currLayerNum, yl(pinRect), yh(pinRect), yLocs);
-            //   if (currLayerNum + 2 <= getDesign()->getTech()->getTopLayerNum()) {
-            //     getTrackLocs(false, currLayerNum + 2, xl(pinRect), xh(pinRect), xLocs);
-            //   } else if (currLayerNum - 2 >= getDesign()->getTech()->getBottomLayerNum()) {
-            //     getTrackLocs(false, currLayerNum - 2, xl(pinRect), xh(pinRect), xLocs);
-            //   } else {
-            //     getTrackLocs(false, currLayerNum, xl(pinRect), xh(pinRect), xLocs);
-            //   }
-            // } else {
-            //   getTrackLocs(false, currLayerNum, xl(pinRect), xh(pinRect), xLocs);
-            //   if (currLayerNum + 2 <= getDesign()->getTech()->getTopLayerNum()) {
-            //     getTrackLocs(false, currLayerNum + 2, yl(pinRect), yh(pinRect), yLocs);
-            //   } else if (currLayerNum - 2 >= getDesign()->getTech()->getBottomLayerNum()) {
-            //     getTrackLocs(false, currLayerNum - 2, yl(pinRect), yh(pinRect), yLocs);
-            //   } else {
-            //     getTrackLocs(false, currLayerNum, yl(pinRect), yh(pinRect), yLocs);
-            //   }
-            // }
-            // // gen new temp on-track access point if any
-            // frCoord xLoc, yLoc;
-            // // xLoc
-            // if (!xLocs.empty()) {
-            //   xLoc = *(xLocs.begin());
-            // } else {
-            //   xLoc = (xl(pinRect) + xh(pinRect)) / 2;
-            // }
 
             frCoord xLoc, yLoc;
             auto instPinCenterX = (instPinRectBBox.left() + instPinRectBBox.right()) / 2;
@@ -495,22 +464,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
                 auto reqArea = minAreaConstraint->getMinArea();
                 uap->setBeginArea(reqArea);
               }
-              // if (dPinTerm->typeId() == frcTerm) {
-              //   // io pin pref direction setting
-              //   Point pinCenter;
-              //   center(pinCenter, pinRect);
-              //   vector<bool> validAccess(6, true);
-              //   validAccess[4] = false;
-              //   validAccess[5] = false;
-              //   if (getDesign()->getTech()->getLayer(currLayerNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir) {
-              //     validAccess[1] = false;
-              //     validAccess[3] = false;
-              //   } else {
-              //     validAccess[0] = false;
-              //     validAccess[2] = false;
-              //   }
-              //   uap->setValidAccess(validAccess);
-              // }
 
               dPin->addAccessPattern(uap);
               break;
@@ -704,24 +657,7 @@ void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) 
           }
           cout <<endl;
         }
-        // if (dNet->getFrNet()->getName() == string("iopin242")) {
-        //   cout <<"@@@@@debug ";
-        //   if (term->typeId() == frcInstTerm) {
-        //     auto inst = static_cast<frInstTerm*>(term)->getInst();
-        //     auto trueTerm = static_cast<frInstTerm*>(term)->getTerm();
-        //     name = inst->getName() + string("/") + trueTerm->getName();
-        //   } else if (term->typeId() == frcTerm) {
-        //     trueTerm = static_cast<frTerm*>(term);
-        //     name = string("PIN/") + trueTerm->getName();
-        //   }
-        //   for (auto &ap: dPin->getAccessPatterns()) {
-        //     frPoint bp;
-        //     ap->getPoint(bp);
-        //       cout <<" (" <<bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", "
-        //                   <<bp.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") ";
-        //   }
-        //   cout <<endl;
-        // }
+
       }
     }
     dPin->setId(pinCnt);

@@ -293,37 +293,10 @@ void FlexDRWorker::mazeNetEnd(drNet* net) {
 }
 
 void FlexDRWorker::route_drc() {
-  //DRCWorker drcWorker(getDesign(), fixedObjs);
-  //drcWorker.addDRNets(nets);
+
+
   using namespace std::chrono;
-  //high_resolution_clock::time_point t0 = high_resolution_clock::now();
-  //drcWorker.init();
-  //high_resolution_clock::time_point t1 = high_resolution_clock::now();
-  //drcWorker.setup();
-  //high_resolution_clock::time_point t2 = high_resolution_clock::now();
-  //// drcWorker.main();
-  //drcWorker.check();
-  ////setMarkers(drcWorker.getViolations());
-  //high_resolution_clock::time_point t3 = high_resolution_clock::now();
-  ////drcWorker.report();
-  //
-  //duration<double> time_span0 = duration_cast<duration<double>>(t1 - t0);
 
-  //duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
-
-  //duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
-  //if (getDR()->getConfig().settings.verbose > 1) {
-  //  stringstream ss;
-  //  ss   <<"DRC  (INIT/SETUP/MAIN) " <<time_span0.count() <<" "
-  //                                  <<time_span1.count() <<" "
-  //                                  <<time_span2.count() <<" "
-  //                                  <<endl;
-  //  //ss <<"#viol = " <<markers.size() <<endl;
-  //  ss <<"#viol(DRC) = " <<drcWorker.getViolations().size() <<endl;
-  //  cout <<ss.str() <<flush;
-  //}
-
-  // new gcWorker
   FlexGCWorker gcWorker(getDesign(), this);
   gcWorker.setExtBox(getExtBox());
   gcWorker.setDrcBox(getDrcBox());
@@ -357,11 +330,10 @@ void FlexDRWorker::route_drc() {
     net->addRoute(tmp);
   }
 
-  // drcWorker.main();
   gcWorker.end();
   setMarkers(gcWorker.getMarkers());
   high_resolution_clock::time_point t3x = high_resolution_clock::now();
-  //drcWorker.report();
+
 
   duration<double> time_span0x = duration_cast<duration<double>>(t1x - t0x);
 
@@ -491,22 +463,6 @@ void FlexDRWorker::route_postRouteViaSwap_PA() {
     bestNumVios = gcWorker->getMarkers().size();
 
     via->getOrigin(bp);
-    // cout << "@@@ attemping via at (" << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << ")\n";
-    // for (int i = 0; i < ap->getNumAccessViaDef(); i++) {
-    //   if (ap->nextAccessViaDef()) {
-    //     auto newViaDef = ap->getAccessViaDef();
-    //     workerRegionQuery.remove(via);
-    //     via->setViaDef(newViaDef);
-    //     workerRegionQuery.add(via);
-    //     gcWorker->updateDRNet(via->getNet());
-    //     gcWorker->main();
-    //     if ((int)gcWorker->getMarkers().size() < bestNumVios) {
-    //       bestNumVios = gcWorker->getMarkers().size();
-    //       bestAccessViaDef = newViaDef;
-    //     }
-    //     // cout << "@@@   trying " << newViaDef->getName() << "\n";
-    //   }
-    // }
 
     for (auto newViaDef: getDesign()->getTech()->getLayer(cutLayerNum)->getViaDefs()) {
       if (newViaDef->getNumCut() != 1) {
@@ -899,7 +855,6 @@ void FlexDRWorker::route() {
   if (DRCTEST) {
     using namespace std::chrono;
 
-
     FlexGCWorker gcWorker(getDesign(), this);
     gcWorker.setExtBox(getExtBox());
     gcWorker.setDrcBox(getDrcBox());
@@ -929,7 +884,6 @@ void FlexDRWorker::route() {
 
   } else {
 
-
     vector<drNet*> rerouteNets;
     for (int i = 0; i < mazeEndIter; ++i) {
       if (!mazeIterInit(i, rerouteNets)) {
@@ -955,7 +909,6 @@ void FlexDRWorker::route() {
         for (auto &net: nets) {
           net->setBestRouteConnFigs();
         }
-
 
         setBestMarkers();
         if (getDR()->getConfig().settings.verbose > 1 && i > 0) {

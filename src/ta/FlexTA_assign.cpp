@@ -201,23 +201,6 @@ void FlexTAWorker::modMinSpacingCostVia(const frBox &box, frLayerNum lNum, taPin
     cout <<"Warning: no min spacing rule" <<endl;
     return;
   }
-  // other obj eol spc to curr obj
-  // no need to bloat eolWithin because eolWithin always < minSpacing
-  //frCoord bloatDistEolX = 0;
-  //frCoord bloatDistEolY = 0;
-  //for (auto con: getDesign()->getTech()->getLayer(lNum)->getEolSpacing()) {
-  //  auto eolSpace  = con->getMinSpacing();
-  //  auto eolWidth  = con->getEolWidth();
-  //  // eol up and down
-  //  if (viaBox.right() - viaBox.left() < eolWidth) {
-  //    bloatDistEolY = max(bloatDistEolY, eolSpace);
-  //  } 
-  //  // eol left and right
-  //  if (viaBox.top() - viaBox.bottom() < eolWidth) {
-  //    bloatDistEolX = max(bloatDistEolX, eolSpace);
-  //  }
-  //}
-  //frCoord bloatDistSquare = bloatDist * bloatDist;
 
   int idx1, idx2;
   if (isH) {

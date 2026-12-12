@@ -36,7 +36,6 @@
 #include "db/tech/frConstraint.h"
 #include "db/obj/frNode.h"
 
-
 using namespace std;
 using namespace fr;
 
@@ -174,23 +173,6 @@ int io::Parser::getLef58SpacingTable_parallelRunLength(void *data, frLayer* tmpL
   ((io::Parser*)data)->tech->addConstraint(spacingTableConstraint);
   tmpLayer->addConstraint(spacingTableConstraint);
 
-  //if (enableOutput) {
-  //  cout <<endl;
-  //}
-
-  //cout <<"tblVals " <<endl;
-  //for (auto &v1: tblVals) {
-  //  for (auto &v2: v1) {
-  //    cout <<" " <<v2;
-  //  }
-  //  cout <<endl;
-  //}
-  //cout <<"ewVals " <<endl;
-  //for (auto &it: ewVals) {
-  //  cout <<"idx = " <<it.first <<", " <<"l/h = " <<it.second.first <<"/" <<it.second.second <<endl;
-  //}
-
-  //cout <<sIn <<endl;
   return 0;
 }
 

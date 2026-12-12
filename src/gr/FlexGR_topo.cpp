@@ -51,18 +51,6 @@ void FlexGR::genSTTopology_FLUTE(vector<frNode*> &pinGCellNodes, vector<frNode*>
   int accuracy = 3;
   auto fluteTree = flute::flute(degree, xs, ys, accuracy);
 
-  // if (net->getName() == "net3138") {
-  //   cout << "@@@ debug\n";
-  //   cout << "degree = " << degree << endl;
-  //   for (int i = 0; i < (int)pinGCellNodes.size(); i++) {
-  //     auto gcellNode = pinGCellNodes[i];
-  //     gcellNode->getLoc(loc);
-  //     cout << "  loc: (" << loc.x() << ", " << loc.y() << ")\n";
-  //   }
-  //   cout << "@@@ fluteTree @@@\n";
-  //   flute::printtree(fluteTree);
-  // }
-
   map<frPoint, frNode*> pinGCell2Nodes, steinerGCell2Nodes;
   map<frNode*, set<frNode*, frBlockObjectComp>, frBlockObjectComp> adjacencyList;
 
@@ -130,72 +118,7 @@ void FlexGR::genSTTopology_FLUTE(vector<frNode*> &pinGCellNodes, vector<frNode*>
 
       adjacencyList[bpNode].insert(epNode);
       adjacencyList[epNode].insert(bpNode);
-    // } else {
-    //   frPoint mp(bp.x(), ep.y());
-    //   frNode *bpNode = nullptr;
-    //   frNode *mpNode = nullptr;
-    //   frNode *epNode = nullptr;
 
-    //   if (pinGCell2Nodes.find(bp) == pinGCell2Nodes.end()) {
-    //     if (steinerGCell2Nodes.find(bp) == steinerGCell2Nodes.end()) {
-    //       // add steiner
-    //       auto steinerNode = make_unique<frNode>();
-    //       bpNode = steinerNode.get();
-    //       steinerNode->setType(frNodeTypeEnum::frcSteiner);
-    //       steinerNode->setLoc(bp);
-    //       steinerGCell2Nodes[bp] = steinerNode.get();
-    //       steinerNodes.push_back(steinerNode.get());
-    //       net->addNode(steinerNode);
-    //     } else {
-    //       bpNode = steinerGCell2Nodes[bp];
-    //     }
-    //   } else {
-    //     bpNode = pinGCell2Nodes[bp];
-    //   }
-
-    //   if (pinGCell2Nodes.find(mp) == pinGCell2Nodes.end()) {
-    //     if (steinerGCell2Nodes.find(mp) == steinerGCell2Nodes.end()) {
-    //       // add steiner
-    //       auto steinerNode = make_unique<frNode>();
-    //       mpNode = steinerNode.get();
-    //       steinerNode->setType(frNodeTypeEnum::frcSteiner);
-    //       steinerNode->setLoc(mp);
-    //       steinerGCell2Nodes[mp] = steinerNode.get();
-    //       steinerNodes.push_back(steinerNode.get());
-    //       net->addNode(steinerNode);
-    //     } else {
-    //       mpNode = steinerGCell2Nodes[mp];
-    //     }
-    //   } else {
-    //     mpNode = pinGCell2Nodes[mp];
-    //   }
-
-    //   if (pinGCell2Nodes.find(ep) == pinGCell2Nodes.end()) {
-    //     if (steinerGCell2Nodes.find(ep) == steinerGCell2Nodes.end()) {
-    //       // add steiner
-    //       auto steinerNode = make_unique<frNode>();
-    //       epNode = steinerNode.get();
-    //       steinerNode->setType(frNodeTypeEnum::frcSteiner);
-    //       steinerNode->setLoc(ep);
-    //       steinerGCell2Nodes[ep] = steinerNode.get();
-    //       steinerNodes.push_back(steinerNode.get());
-    //       net->addNode(steinerNode);
-    //     } else {
-    //       epNode = steinerGCell2Nodes[ep];
-    //     }
-    //   } else {
-    //     epNode = pinGCell2Nodes[ep];
-    //   }
-
-    //   if (bpNode == nullptr || epNode == nullptr || mpNode == nullptr) {
-    //     cout << "Error: bpNode or mpNode or epNode is void\n";
-    //   }
-
-    //   adjacencyList[bpNode].insert(mpNode);
-    //   adjacencyList[mpNode].insert(bpNode);
-    //   adjacencyList[mpNode].insert(epNode);
-    //   adjacencyList[epNode].insert(mpNode);
-    // }
   }
 
   flute::freetree(fluteTree);
@@ -374,16 +297,6 @@ void FlexGR::genSTTopology_HVW_compute(frNode *currNode,
   // commit for current level
   overlapL[currNodeIdx] = currMaxOverlap;
   bestCombL[currNodeIdx] = bestComb;
-  // unsigned combIdx = 0;
-  // for (auto child: currNode->getChildren()) {
-  //   int nodeIdx = distance(nodes[0]->getIter(), child->getIter());
-  //   if ((bestComb >> combIdx) & 1) {
-  //     isU[nodeIdx] = true;
-  //   } else {
-  //     isU[nodeIdx] = false;
-  //   }
-  //   combIdx++;
-  // }
 
   currMaxOverlap = 0;
   // curr overlapU = min(comb(children) + R)
@@ -407,16 +320,7 @@ void FlexGR::genSTTopology_HVW_compute(frNode *currNode,
   // commit for current level
   overlapU[currNodeIdx] = currMaxOverlap;
   bestCombU[currNodeIdx] = bestComb;
-  // combIdx = 0;
-  // for (auto child: currNode->getChildren()) {
-  //   int nodeIdx = distance(nodes[0]->getIter(), child->getIter());
-  //   if ((bestComb >> combIdx) & 1) {
-  //     isU[nodeIdx] = true;
-  //   } else {
-  //     isU[nodeIdx] = false;
-  //   }
-  //   combIdx++;
-  // }
+
 }
 
 unsigned FlexGR::genSTTopology_HVW_levelOvlp(frNode *currNode,
@@ -514,7 +418,6 @@ void FlexGR::genSTTopology_HVW_levelOvlp_helper(frNode *parent, frNode *child, b
   }
 }
 
-
 void FlexGR::genSTTopology_HVW_commit(frNode *currNode,
                                       bool isCurrU,
                                       vector<frNode*> &nodes,
@@ -557,21 +460,6 @@ void FlexGR::genSTTopology_build_tree(vector<frNode*> &pinNodes,
     pinNode->getLoc(pinGCellLoc);
     pinGCell2Nodes[pinGCellLoc] = pinNode;
   }
-
-  // for (auto &[trackIdx, intvs]: horzIntvs) {
-  //   for (auto it = intvs.begin(); it != intvs.end(); it++) {
-  //     auto beginIdx = it->lower();
-  //     auto endIdx = it->upper();
-  //     cout << "horz intv: (" << beginIdx << ", " << trackIdx << ") - (" << endIdx << ", " << trackIdx << ")\n";
-  //   }
-  // }
-  // for (auto &[trackIdx, intvs]: vertIntvs) {
-  //   for (auto it = intvs.begin(); it != intvs.end(); it++) {
-  //     auto beginIdx = it->lower();
-  //     auto endIdx = it->upper();
-  //     cout << "vert intv: (" << trackIdx << ", " << beginIdx << ") - (" << trackIdx << ", " << endIdx << ")\n";
-  //   }
-  // }
 
   // split seg and build tree
   genSTTopology_build_tree_splitSeg(pinNodes, pinGCell2Nodes, horzIntvs, vertIntvs, steinerGCell2Nodes, steinerNodes);
@@ -838,26 +726,6 @@ void FlexGR::genSTTopology_build_tree_splitSeg(vector<frNode*> &pinNodes,
   }
 
   // build node based tree
-  /*
-  set<frNode*> visitedNodes;
-  deque<frNode*> nodeQueue;
-
-  nodeQueue.push_front(root);
-
-  while (!nodeQueue.empty()) {
-    auto currNode = nodeQueue.back();
-    visitedNodes.insert(currNode);
-    nodeQueue.pop_back();
-
-    for (auto adjNode: adjacencyList[currNode]) {
-      if (visitedNodes.find(adjNode) == visitedNodes.end()) {
-        currNode->addChild2(adjNode);
-        adjNode->setParent(currNode);
-        nodeQueue.push_front(adjNode);
-      }
-    }
-  }
-  */
 
   set<frNode*, frBlockObjectComp> visitedNodes;
   deque<frNode*> nodeQueue;

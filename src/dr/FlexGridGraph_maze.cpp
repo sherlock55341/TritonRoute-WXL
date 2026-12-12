@@ -106,17 +106,6 @@ using namespace fr;
     nextTLength = std::numeric_limits<frCoord>::max();
   }
 
-  // preTurn calculation for planar turn
-  // auto currGridLastDir = currGrid.getLastDir();
-  // auto nextPreTurnDir = currGrid.getPreTurnDir();
-  // if (dir == frDirEnum::U || dir == frDirEnum::D) {
-  //   nextPreTurnDir = frDirEnum::UNKNOWN;
-  // } else if (currGridLastDir != frDirEnum::UNKNOWN && currGridLastDir != dir && 
-  //     dir != frDirEnum::U && dir != frDirEnum::D &&
-  //     currGridLastDir != frDirEnum::U && currGridLastDir != frDirEnum::D) {
-  //   nextPreTurnDir = currGridLastDir;
-  // }
-
   FlexWavefrontGrid nextWavefrontGrid(gridX, gridY, gridZ, 
                                       currGrid.getLayerPathArea() + getEdgeLength(currGrid.x(), currGrid.y(), currGrid.z(), dir) * pathWidth, 
                                       nextVLengthX, nextVLengthY, nextIsPrevViaUp,
@@ -175,49 +164,7 @@ using namespace fr;
   if (enableOutput) {
     cout << "start expand from (" << currGrid.x() << ", " << currGrid.y() << ", " << currGrid.z() << ")\n";
   }
-  //if (currGrid.y() == 19 && currGrid.z() == 0) {
-  //  cout <<"is expandable (" <<currGrid.x() <<", " <<currGrid.y() <<", " <<currGrid.z() <<") NESWUD "
-  //       <<isExpandable(currGrid, frDirEnum::N)
-  //       <<isExpandable(currGrid, frDirEnum::E)
-  //       <<isExpandable(currGrid, frDirEnum::S)
-  //       <<isExpandable(currGrid, frDirEnum::W)
-  //       <<isExpandable(currGrid, frDirEnum::U)
-  //       <<isExpandable(currGrid, frDirEnum::D)
-  //       <<endl;
-  //  cout <<"has edge " 
-  //       <<gridGraph.hasEdge(currGrid.x(), currGrid.y(), currGrid.z(), frDirEnum::N)
-  //       <<gridGraph.hasEdge(currGrid.x(), currGrid.y(), currGrid.z(), frDirEnum::E)
-  //       <<gridGraph.hasEdge(currGrid.x(), currGrid.y(), currGrid.z(), frDirEnum::S)
-  //       <<gridGraph.hasEdge(currGrid.x(), currGrid.y(), currGrid.z(), frDirEnum::W)
-  //       <<gridGraph.hasEdge(currGrid.x(), currGrid.y(), currGrid.z(), frDirEnum::U)
-  //       <<gridGraph.hasEdge(currGrid.x(), currGrid.y(), currGrid.z(), frDirEnum::D)
-  //       <<endl;
-  //  int gridX = currGrid.x();
-  //  int gridY = currGrid.y();
-  //  int gridZ = currGrid.z();
-  //  if (!gridGraph.hasEdge(gridX, gridY, gridZ, frDirEnum::E)) {
-  //    ;
-  //  } else {
-  //    getNextGrid(gridX, gridY, gridZ, frDirEnum::E);
-  //    if (gridGraph.isBlocked(gridX, gridY, gridZ)) {
-  //      cout <<"blocked" <<endl;
-  //    } else if (gridGraph.isSrc(gridX, gridY, gridZ)) {
-  //      cout <<"src" <<endl;
-  //    } else if (gridGraph.getPrevAstarNodeDir(gridX, gridY, gridZ) != frDirEnum::UNKNOWN) {
-  //      cout <<"visited" <<endl;
-  //    } else {
-  //      ;
-  //    }
-  //  }
-  //}
-  //auto tmpGrid = currWavefrontGrid;
-  //// commit grid prev direction if needed
-  //auto tailIdx = getTailIdx(nextIdx, nextWavefrontGrid);
-  //if (tailDir != frDirEnum::UNKNOWN) {
-  //  if (getPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z()) == frDirEnum::UNKNOWN) {
-  //    ;
-  //  }
-  //}
+
   // N
   if (isExpandable(currGrid, frDirEnum::N)) {
     expand(currGrid, frDirEnum::N, dstMazeIdx1, dstMazeIdx2, centerPt);
@@ -599,4 +546,3 @@ bool FlexGridGraph::search(vector<FlexMazeIdx> &connComps, drPin* nextPin, vecto
   }
   return false;
 }
-

@@ -149,8 +149,6 @@ namespace fr {
     void reportCong3D();
 
     // temp
-    void initGR_patternRoute_layerAssignment();
-    void initGR_patternRoute_layerAssignment_net(frNet* net);
 
     // search and repair
 

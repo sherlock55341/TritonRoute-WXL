@@ -31,32 +31,6 @@
 using namespace std;
 using namespace fr;
 
-// void FlexGRWorker::route_queue() {
-//   bool enableOutput = true;
-
-//   if (enableOutput) {
-//     cout << "start Maze route #nets = " << nets.size() << endl;
-//   }
-
-//   deque<pair<grNet*, pair<bool, int> > > rerouteQueue; // <grNet*, <isRoute, #reroute cnt> >
-  
-//   // init net status
-//   route_queue_resetRipup();
-//   // init reroute queue
-//   route_queue_init_queue(rerouteQueue);
-// }
-
-// void FlexGRWorker::route_queue_resetRipup() {
-//   for (auto &net: nets) {
-//     net->resetNumReroutes();
-//   }
-// }
-
-// void FlexGRWorker::route_queue_init_queue(deque<pair<grNet*, pair<bool, int> > > &rerouteQueue) {
-
-// }
-
-
 void FlexGRWorker::route() {
   bool enableOutput = false;
   if (enableOutput) {
@@ -587,8 +561,6 @@ void FlexGRWorker::routeNet_setSrc(grNet* net,
   totZ /= totPinCnt;
   centerPt.set(centerPt.x() / totPinCnt, centerPt.y() / totPinCnt);
 
-
-
   // currently use root gcell
   auto rootPinGCellNode = net->getPinGCellNodes()[0];
   unConnPinGCellNodes.erase(rootPinGCellNode);
@@ -1021,7 +993,6 @@ grNode* FlexGRWorker::routeNet_postAstarWritePath_splitPathSeg(grNode* child, gr
   breakNode->addChild(child);
   breakNode->setParent(parent);
   parent->addChild(breakNode);
-
 
   // shrink child - parent pathSeg to child - breakPt (modified from initBoundary_splitPathSeg_split)
   auto pathSeg1 = pathSeg;

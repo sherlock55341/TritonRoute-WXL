@@ -36,7 +36,6 @@
 #include "db/tech/frConstraint.h"
 #include "db/obj/frNode.h"
 
-
 using namespace std;
 using namespace fr;
 
@@ -342,39 +341,7 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
             break;
         }
       }
-      //for (int j = 0; j < via->numPolygons(i); ++j) {
-      //  if (enableOutput) {
-      //    cout <<"    POLYGON";
-      //  }
-      //  vector<frPoint> tmpPoints;
-      //  for (int k = 0; k < via->getPolygon(i, j).numPoints; k++) {
-      //    frCoord x = round(via->getPolygon(i, j).x[k] * parser.tech->getDBUPerUU());
-      //    frCoord y = round(via->getPolygon(i, j).y[k] * parser.tech->getDBUPerUU());
-      //    tmpPoints.push_back(frPoint(x, y));
-      //    if (enableOutput) {
-      //       cout <<" " <<x * 1.0 / parser.tech->getDBUPerUU() <<" "
-      //                  <<y * 1.0 / parser.tech->getDBUPerUU();
-      //    }
-      //  }
-      //  unique_ptr<frPolygon> pinFig = make_unique<frPolygon>();
-      //  pinFig->setPoints(tmpPoints);
-      //  pinFig->setLayerNum(layerNum);
-      //  unique_ptr<frShape> tmp(std::move(pinFig));
-      //  if (enableOutput) {
-      //    cout <<" ;" <<endl;
-      //  }
-      //  switch(cnt) {
-      //    case 0 :
-      //      viaDef->addLayer1Fig(tmp);
-      //      break;
-      //    case 1 :
-      //      viaDef->addCutFig(tmp);
-      //      break;
-      //    default:
-      //      viaDef->addLayer2Fig(tmp);
-      //      break;
-      //  }
-      //}
+
       cnt++;
     }
     if (enableOutput) {
@@ -508,22 +475,6 @@ int io::Parser::getDefDieArea(defrCallbackType_e type, defiBox* box, defiUserDat
   }
   return 0;
 }
-
-//int FlexRoute::getDefInteger(defrCallbackType_e type, int number, defiUserData data) {
-//  if (type == defrComponentStartCbkType) {
-//    ((FlexRoute*)data)->comps = vector<Component>(((FlexRoute*)data)->numComps);
-//  }
-//  if (type == defrNetStartCbkType) {
-//    ((FlexRoute*)data)->numNets = number;
-//    ((FlexRoute*)data)->nets = vector<Net>(((FlexRoute*)data)->numNets);
-//  }
-//  if (type == defrSNetStartCbkType) {
-//    cout << "special net count = " << number << endl;
-//    ((FlexRoute*)data)->numSNets = number;
-//    // ((FlexRoute*)data)->snets = vector<SNet>(number);
-//  }
-//  return 0;
-//}
 
 int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);

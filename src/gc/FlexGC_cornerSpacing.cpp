@@ -366,31 +366,7 @@ void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner, gcSegment* seg
       // if (corner->isFixed() && seg->isFixed()) {
         continue;
       }
-      // no violation if width is not contributed by route obj
-      // bool hasRoute = false;
-      // if (!hasRoute) {
-      //   // marker enlarged by width
-      //   auto width = objPtr->width();
-      //   gtl::rectangle_data<frCoord> enlargedMarkerRect(markerRect);
-      //   gtl::bloat(enlargedMarkerRect, width);
-      //   // widthrect
-      //   gtl::polygon_90_set_data<frCoord> tmpPoly;
-      //   using namespace boost::polygon::operators;
-      //   tmpPoly += enlargedMarkerRect;
-      //   tmpPoly &= *objPtr; // tmpPoly now is widthrect
-      //   auto targetArea = gtl::area(tmpPoly);
-      //   // get fixed shapes
-      //   tmpPoly &= net->getPolygons(layerNum, true);
-      //   if (gtl::area(tmpPoly) < targetArea) {
-      //     hasRoute = true;
-      //   }
-      // }
 
-      // if (!hasRoute) {
-      //   continue;
-      // }
-
-      // real violation
       auto marker = make_unique<frMarker>();
       frBox box(gtl::xl(markerRect), gtl::yl(markerRect), gtl::xh(markerRect), gtl::yh(markerRect));
       marker->setBBox(box);

@@ -348,28 +348,7 @@ void FlexDRWorker::routeNet_postAstarWritePath(drNet* net, vector<FlexMazeIdx> &
       unique_ptr<drConnFig> tmp(std::move(currPathSeg));
       workerRegionQuery.add(tmp.get());
       net->addRoute(tmp);
-      // if (/*startLoc.x() == 1834400 && */startLoc.y() == 2095500 && currLayerNum == 6 && net->getFrNet()->getName() == string("net74729")) {
-      //   if (currStyle.getBeginStyle() == frEndStyle(frcTruncateEndStyle)) {
-      //     cout << "@@@ DEBUG: begin point has 0 ext at x = " << startLoc.x() / 2000.0 << "\n";
-      //   } else {
-      //     cout << "@@@ DEBUG: begin point has non-0 ext at x = " << startLoc.x() / 2000.0 << "\n";
-      //   }
-      //   auto routeBox = getRouteBox();
-      //   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //   std::cout <<"routeBox (" <<routeBox.left() / dbu <<", " <<routeBox.bottom() / dbu <<") ("
-      //                            <<routeBox.right()/ dbu <<", " <<routeBox.top()    / dbu <<")" <<std::endl;
-      // }
-      // if (/*endLoc.x() == 1834400 && */endLoc.y() == 2095500 && currLayerNum == 6 && net->getFrNet()->getName() == string("net74729")) {
-      //   if (currStyle.getEndStyle() == frEndStyle(frcTruncateEndStyle)) {
-      //     cout << "@@@ DEBUG: end point has 0 ext at x = " << endLoc.x() / 2000.0 << "\n";
-      //   } else {
-      //     cout << "@@@ DEBUG: end point has non-0 ext at x = " << endLoc.x() / 2000.0 << "\n";
-      //   }
-      //   auto routeBox = getRouteBox();
-      //   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //   std::cout <<"routeBox (" <<routeBox.left() / dbu <<", " <<routeBox.bottom() / dbu <<") ("
-      //                            <<routeBox.right()/ dbu <<", " <<routeBox.top()    / dbu <<")" <<std::endl;
-      // }
+
       // quick drc cnt
       bool prevHasCost = false;
       for (int i = startX; i < endX; i++) {
@@ -415,28 +394,7 @@ void FlexDRWorker::routeNet_postAstarWritePath(drNet* net, vector<FlexMazeIdx> &
       unique_ptr<drConnFig> tmp(std::move(currPathSeg));
       workerRegionQuery.add(tmp.get());
       net->addRoute(tmp);
-      // if (startLoc.x() == 127300 && currLayerNum == 2 && net->getFrNet()->getName() == string("pci_devsel_oe_o")) {
-      //   if (currStyle.getBeginStyle() == frEndStyle(frcTruncateEndStyle)) {
-      //     cout << "@@@ DEBUG: begin point has 0 ext at y = " << startLoc.y() / 1000.0 << "(mazeIdx (x, y) = (" << startX << "," << startY << ")\n";
-      //   } else {
-      //     cout << "@@@ DEBUG: begin point has non-0 ext at y = " << startLoc.y() / 1000.0 << "(mazeIdx (x, y) = (" << startX << "," << startY << ")\n";
-      //   }
-      //   auto routeBox = getRouteBox();
-      //   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //   std::cout <<"routeBox (" <<routeBox.left() / dbu <<", " <<routeBox.bottom() / dbu <<") ("
-      //                            <<routeBox.right()/ dbu <<", " <<routeBox.top()    / dbu <<")" <<std::endl;
-      // }
-      // if (endLoc.x() == 127300 && currLayerNum == 2 && net->getFrNet()->getName() == string("pci_devsel_oe_o")) {
-      //   if (currStyle.getEndStyle() == frEndStyle(frcTruncateEndStyle)) {
-      //     cout << "@@@ DEBUG: end point has 0 ext at y = " << endLoc.y() / 1000.0 << "(mazeIdx (x, y) = (" << endX << "," << endY << ")\n";
-      //   } else {
-      //     cout << "@@@ DEBUG: end point has non-0 ext at x = " << endLoc.y() / 1000.0 << "(mazeIdx (x, y) = (" << endX << "," << endY << ")\n";
-      //   }
-      //   auto routeBox = getRouteBox();
-      //   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //   std::cout <<"routeBox (" <<routeBox.left() / dbu <<", " <<routeBox.bottom() / dbu <<") ("
-      //                            <<routeBox.right()/ dbu <<", " <<routeBox.top()    / dbu <<")" <<std::endl;
-      // }
+
       // quick drc cnt
       bool prevHasCost = false;
       for (int i = startY; i < endY; i++) {

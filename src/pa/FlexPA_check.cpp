@@ -71,31 +71,6 @@ bool FlexPA::prepPoint_pin_checkPoint_planar_ep(frPoint &ep,
     }
   }
 
-  // width enclosure
-  // bool isWidthEnclosed = false;
-  // frCoord widthX1 = bp.x();
-  // frCoord widthX2 = bp.x();
-  // frCoord widthY1 = bp.y();
-  // frCoord widthY2 = bp.y();
-
-  // if (dir == frDirEnum::E || dir == frDirEnum::W) {
-  //   widthY1 += width / 2;
-  //   widthY2 -= width / 2;
-  // } else if (dir == frDirEnum::N || dir == frDirEnum::S) {
-  //   widthX1 += width / 2;
-  //   widthX2 -= width / 2;
-  // }
-  // gtl::point_data<frCoord> widthPt1(widthX1, widthY1);
-  // gtl::point_data<frCoord> widthPt2(widthX2, widthY2);
-  // for (auto &layerPoly: layerPolys) {
-  //   if (gtl::contains(layerPoly, widthPt1) && gtl::contains(layerPoly, widthPt2)) {
-  //     isWidthEnclosed = true;
-  //     break;
-  //   }
-  // }
-
-  // check width
-  // return (outside && isWidthEnclosed);
   return outside;
 }
 
@@ -227,46 +202,7 @@ void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
 
   // old drcWorker
   int typeDRC = -1;
-  // if (compMode) {
-  //   std::vector<frBlockObject*> pinObjs;
-  //   std::set<frBlockObject*> pinObjSet;
-  //   {
-  //     frBox box;
-  //     frInst* inst = nullptr;
-  //     if (instTerm) {
-  //       inst = instTerm->getInst();
-  //       instTerm->getInst()->getBoundaryBBox(box);
-  //     }
-  //     auto regionQuery = design->getRegionQuery();
-  //     std::vector<rq_rptr_value_t<frBlockObject> > queryResult;
-  //     for (auto layerNum = design->getTech()->getBottomLayerNum(); layerNum <= design->getTech()->getTopLayerNum(); ++layerNum) {
-  //       queryResult.clear();
-  //       regionQuery->query(box, layerNum, queryResult);
-  //       for (auto &[objBox, objPtr]: queryResult) {
-  //         auto it = pinObjSet.find(objPtr);
-  //         if (it == pinObjSet.end()) {
-  //           if ((objPtr->typeId() == frcInstTerm && (static_cast<frInstTerm*>(objPtr))->getInst() == inst) ||
-  //               (objPtr->typeId() == frcInstBlockage && (static_cast<frInstBlockage*>(objPtr)->getInst() == inst))) {
-  //             pinObjs.push_back(objPtr);
-  //           }
-  //           pinObjSet.insert(objPtr);
-  //         }
-  //       }
-  //     }
-  //   }
-  //   pinObjs.push_back(ps.get());
-  //   DRCWorker drcWorker(design, pinObjs);
-  //   drcWorker.init();
-  //   drcWorker.setup();
-  //   drcWorker.check();
-  //   if (drcWorker.getViolations().empty()) {
-  //     typeDRC = 1;
-  //   } else {
-  //     typeDRC = 2;
-  //   }
-  // }
 
-  // new gcWorker
   FlexGCWorker gcWorker(getDesign());
   gcWorker.setIgnoreMinArea();
   frBox extBox(bp.x() - 3000, bp.y() - 3000, bp.x() + 3000, bp.y() + 3000);
@@ -298,40 +234,10 @@ void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
   int typeGC  = 0;
   if (gcWorker.getMarkers().empty()) {
     ap->setAccess(dir, true);
-    // if (instTerm->getInst()->getRefBlock()->getName() == string("gf14_1rw_d128_w116_m2_bit_mod") && pin->getTerm()->getName() == string("EMAS")) {
-    //     cout << " @@@ debug @@@ here1" << endl;
-    //     cout << " bp (" << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << ")\n";
-    //     cout << " ep (" << ep.x() / 2000.0 << ", " << ep.y() / 2000.0 << ")\n";
-    // }
-    // if (instTerm->getInst()->getRefBlock()->getName() == string("gf14_1rw_d128_w116_m2_bit_mod") && pin->getTerm()->getName() == string("CEN")) {
-    //     cout << " @@@ debug @@@ here1 CEN" << endl;
-    //     cout << " bp (" << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << ")\n";
-    //     cout << " ep (" << ep.x() / 2000.0 << ", " << ep.y() / 2000.0 << ")\n";
-    // }
+
     typeGC = 1;
   } else {
-    // if (instTerm->getInst()->getRefBlock()->getName() == string("gf14_1rw_d128_w116_m2_bit_mod") && pin->getTerm()->getName() == string("EMAS")) {
-    //   cout << "inst: " << instTerm->getInst()->getName() << ", isStdCellPin = " << isStdCellPin << endl;
-    //   cout << " bp (" << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << ")\n";
-    //   cout << " ep (" << ep.x() / 2000.0 << ", " << ep.y() / 2000.0 << ")\n";
-    //   for (auto &marker: gcWorker.getMarkers()) {
-    //     cout << " @@@ debug @@@ " << (int)marker->getConstraint()->typeId() << endl;
-    //     frBox bbox;
-    //     marker->getBBox(bbox);
-    //     cout << "    (" << bbox.left() / 2000.0 << ", " << bbox.bottom() / 2000.0 << ") - ("
-    //          << bbox.right() / 2000.0 << ", " << bbox.top() / 2000.0 << ")\n";
-    //     for (auto src: marker->getSrcs()) {
-    //       if (src) {
-    //         cout << "      " << (int)src->typeId() << endl;
-    //         if (src->typeId() == frcNet) {
-    //           cout << "        " << static_cast<frNet*>(src)->getName() << endl;
-    //         }
-    //       } else {
-    //         cout << "      nullptr\n";
-    //       }
-    //     }
-    //   }
-    // }
+
     ap->setAccess(dir, false);
     typeGC = 2;
   }
@@ -390,26 +296,7 @@ void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
 
   set<tuple<frCoord, int, frViaDef*> > validViaDefs;
   frBox box;
-  //for (auto &[idx, viaDef]: viaDefs) {
-  //  auto via = make_unique<frVia>(viaDef);
-  //  via->setOrigin(bp);
-  //  via->getLayer1BBox(box);
-  //  gtl::rectangle_data<frCoord> viarect(box.left(), box.bottom(), box.right(), box.top());
-  //  auto viarectArea = gtl::area(viarect);
-  //  using namespace boost::polygon::operators;
-  //  auto intersection = polyset & viarect;
-  //  auto intersectionArea = gtl::area(intersection);
-  //  //cout <<"@@@?????" <<endl;
-  //  if (viainpin && intersectionArea < viarectArea) {
-  //      continue;
-  //  }
-  //  auto nonEnclosedArea = viarectArea - intersectionArea;
-  //  //cout <<"@@@start" <<endl;
-  //  if (prepPoint_pin_checkPoint_via_helper(ap, via.get(), pin, instTerm)) {
-  //    //cout <<"@@@clean" <<endl;
-  //    validViaDefs.insert(make_tuple(nonEnclosedArea, idx, viaDef));
-  //  }
-  //}
+
   for (auto &[idx, viaDef]: viaDefs) {
     auto via = make_unique<frVia>(viaDef);
     via->setOrigin(bp);
@@ -482,47 +369,7 @@ bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, 
 
   // old drcWorker
   int typeDRC = -1;
-  // if (compMode) {
-  //   std::vector<frBlockObject*> pinObjs;
-  //   std::set<frBlockObject*> pinObjSet;
-  //   {
-  //     frBox box;
-  //     frInst* inst = nullptr;
-  //     if (instTerm) {
-  //       inst = instTerm->getInst();
-  //       instTerm->getInst()->getBoundaryBBox(box);
-  //     }
-  //     auto regionQuery = design->getRegionQuery();
-  //     std::vector<rq_rptr_value_t<frBlockObject> > queryResult;
-  //     for (auto layerNum = design->getTech()->getBottomLayerNum(); layerNum <= design->getTech()->getTopLayerNum(); ++layerNum) {
-  //       queryResult.clear();
-  //       regionQuery->query(box, layerNum, queryResult);
-  //       for (auto &[objBox, objPtr]: queryResult) {
-  //         auto it = pinObjSet.find(objPtr);
-  //         if (it == pinObjSet.end()) {
-  //           if ((objPtr->typeId() == frcInstTerm && (static_cast<frInstTerm*>(objPtr))->getInst() == inst) ||
-  //               (objPtr->typeId() == frcInstBlockage && (static_cast<frInstBlockage*>(objPtr)->getInst() == inst))) {
-  //             pinObjs.push_back(objPtr);
-  //           }
-  //           pinObjSet.insert(objPtr);
-  //         }
-  //       }
-  //     }
-  //   }
-  //   pinObjs.push_back(via);
-  //   DRCWorker drcWorker(design, pinObjs);
-  //   drcWorker.addIgnoredConstraintType(frConstraintTypeEnum::frcAreaConstraint);
-  //   drcWorker.init();
-  //   drcWorker.setup();
-  //   drcWorker.check();
-  //   if (drcWorker.getViolations().empty()) {
-  //     typeDRC = 1;
-  //   } else {
-  //     typeDRC = 2;
-  //   }
-  // }
 
-  // new gcWorker
   FlexGCWorker gcWorker(getDesign());
   gcWorker.setIgnoreMinArea();
   frBox extBox(bp.x() - 3000, bp.y() - 3000, bp.x() + 3000, bp.y() + 3000);
@@ -559,16 +406,7 @@ bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, 
   if (enableOutput) {
     // if (instTerm->getInst()->getName() == string("_14797_") && instTerm->getTerm()->getName() == string("Y")) {
       prepPoint_pin_checkPoint_print_helper(ap, pin, instTerm, frDirEnum::U, typeGC, typeDRC, bp, ep, via->getViaDef());
-      //if (typeGC == 2) {
-      //  for (auto &marker: gcWorker.getMarkers()) {
-      //    frBox bbox;
-      //    marker.get()->getBBox(bbox);
-      //    cout << "  violation on layer " << marker.get()->getLayerNum()
-      //         << ", bbox = (" << bbox.left() / 2000.0 << ", " << bbox.bottom() / 2000.0 << ") - (" << bbox.right() / 2000.0 << ", " << bbox.top() / 2000.0 << ")"
-      //         << ", constraint enum = " << int(marker.get()->getConstraint()->typeId()) << "\n";
-      //  }
-      //}
-    // }
+
   }
   return sol;
 }
@@ -590,38 +428,6 @@ void FlexPA::prepPoint_pin_checkPoint(frAccessPoint* ap,
     //  return;
     //}
   }
-  /*
-  frPoint bp, ep;
-  ap->getPoint(bp);
-  bool boundaryPlanrFound = false;
-  if (!prepPoint_pin_checkPoint_planar_ep(ep, polys, bp, ap->getLayerNum(), frDirEnum::W, 1)) {
-    ap->setAccess(frDirEnum::W, false);
-  } else {
-    boundaryPlanrFound = true;
-  }
-  if (!prepPoint_pin_checkPoint_planar_ep(ep, polys, bp, ap->getLayerNum(), frDirEnum::E, 1)) {
-    ap->setAccess(frDirEnum::E, false);
-  } else {
-    boundaryPlanrFound = true;
-  }
-  if (!prepPoint_pin_checkPoint_planar_ep(ep, polys, bp, ap->getLayerNum(), frDirEnum::S, 1)) {
-    ap->setAccess(frDirEnum::S, false);
-  } else {
-    boundaryPlanrFound = true;
-  }
-  if (!prepPoint_pin_checkPoint_planar_ep(ep, polys, bp, ap->getLayerNum(), frDirEnum::N, 1)) {
-    ap->setAccess(frDirEnum::N, false);
-  } else {
-    boundaryPlanrFound = true;
-  }
-
-  if (!boundaryPlanrFound) {
-    ap->setAccess(frDirEnum::W, true);
-    ap->setAccess(frDirEnum::E, true);
-    ap->setAccess(frDirEnum::S, true);
-    ap->setAccess(frDirEnum::N, true);
-  }
-  */
 
   prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::W, pin, instTerm);
   prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::E, pin, instTerm);

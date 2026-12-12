@@ -36,16 +36,6 @@ using namespace fr;
 void io::Parser::genGuides_merge(vector<frRect> &rects, vector<map<frCoord, boost::icl::interval_set<frCoord> > > &intvs) {
   //bool enableOutput = true;
   bool enableOutput = false;
-  //auto &gp = design->getTopBlock()->getGCellPatterns();
-  //auto &xgp = gp[0];
-  //auto &ygp = gp[1];
-  // use frCoord to prevent negative problems
-  //frCoord GCELLGRIDX   = xgp.getSpacing();
-  //frCoord GCELLGRIDY   = ygp.getSpacing();
-  //frCoord GCELLOFFSETX = xgp.getStartCoord();
-  //frCoord GCELLOFFSETY = ygp.getStartCoord();
-  //frCoord GCELLCNTX    = xgp.getCount();
-  //frCoord GCELLCNTY    = ygp.getCount();
 
   for (auto &rect: rects) {
     frBox box;
@@ -67,22 +57,7 @@ void io::Parser::genGuides_merge(vector<frRect> &rects, vector<map<frCoord, boos
       cout << " rect " << rect << " " << x1 << " " << y1 << " " << x2 << " " << y2 << "\n";
     }
     auto layerNum = rect.getLayerNum();
-    //if (x1 > x2 || y1 > y2) {
-    //  cout <<"Error: genGuides start > end" <<endl;
-    //  exit(1);
-    //}
-    //if (x1 >= (int)GCELLCNTX) {
-    //  x1 = (int)GCELLCNTX - 1;
-    //}
-    //if (y1 >= (int)GCELLCNTY) {
-    //  y1 = (int)GCELLCNTY - 1;
-    //}
-    //if (x2 >= (int)GCELLCNTX) {
-    //  x2 = (int)GCELLCNTX - 1;
-    //}
-    //if (y2 >= (int)GCELLCNTY) {
-    //  y2 = (int)GCELLCNTY - 1;
-    //}
+
     if (tech->getLayer(layerNum)->getDir() == frcHorzPrefRoutingDir) {
       for (auto i = y1; i <= y2; i++) {
         intvs[layerNum][i].insert(boost::icl::interval<frCoord>::closed(x1, x2));
@@ -295,22 +270,10 @@ void io::Parser::genGuides_split(vector<frRect> &rects, vector<map<frCoord, boos
   rects.shrink_to_fit();
 }
 
-
 void io::Parser::genGuides_gCell2TermMap(map<pair<frPoint, frLayerNum>, set<frBlockObject*, frBlockObjectComp> > &gCell2PinMap, 
                                          map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2GCellMap, 
                                          frTerm* term, frBlockObject* origTerm) {
   bool enableOutput = false;
-  //bool enableOutput = true;
-  //auto &gp = design->getTopBlock()->getGCellPatterns();
-  //auto &xgp = gp[0];
-  //auto &ygp = gp[1];
-  // frCoord to prevent negative problems
-  //frCoord GCELLGRIDX   = xgp.getSpacing();
-  //frCoord GCELLGRIDY   = ygp.getSpacing();
-  //frCoord GCELLOFFSETX = xgp.getStartCoord();
-  //frCoord GCELLOFFSETY = ygp.getStartCoord();
-  //frCoord GCELLCNTX    = xgp.getCount();
-  //frCoord GCELLCNTY    = ygp.getCount();
 
   for (auto &uPin: term->getPins()) {
     for (auto &uFig: uPin->getFigs()) {
@@ -655,8 +618,6 @@ void io::Parser::genGuides_addCoverGuide(frNet *net, vector<frRect> &rects) {
       pinIdx++;
     }
 
-
-
     // if (dPin->getAccessPatterns().empty()) {
     //   // initNet_termGenAp_new(dPin.get());
     //   if (dPin->getAccessPatterns().empty()) {
@@ -855,17 +816,7 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
     }
   }
   
-  //auto &gp = design->getTopBlock()->getGCellPatterns();
-  //auto &xgp = gp[0];
-  //auto &ygp = gp[1];
-  //// use frCoord to prevent negative problems
-  //frCoord GCELLGRIDX   = xgp.getSpacing();
-  //frCoord GCELLGRIDY   = ygp.getSpacing();
-  //frCoord GCELLOFFSETX = xgp.getStartCoord();
-  //frCoord GCELLOFFSETY = ygp.getStartCoord();
-  //frCoord GCELLCNTX    = xgp.getCount();
-  //frCoord GCELLCNTY    = ygp.getCount();
-   
+
   map<pair<frPoint, frLayerNum>, set<int> > updatedNodeMap;
   // pinIdx2GCellUpdated tells pin residency in gcell
   for (int i = 0; i < nCnt - gCnt; i++) {
@@ -983,8 +934,6 @@ void io::Parser::genGuides_buildNodeMap(map<pair<frPoint, frLayerNum>, set<int> 
   }
   nCnt = nodeIdx; // total node cnt
 }
-
-
 
 bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<int> &adjPrevIdx, 
                                  map<pair<frPoint, frLayerNum>, set<int> > &nodeMap, int &gCnt, int &nCnt,
@@ -1175,17 +1124,7 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
     //  }
     //}
   }
-  // fallback to feedthrough in next iter
-  //if (pinVisited != nCnt - gCnt && !retry) {
-  //  cout <<"Warning: " <<net->getName() <<" " <<nCnt - gCnt - pinVisited <<" pin not visited, fall back to retry mode" <<endl;
-  //  //if (enableOutput) {
-  //  //  for (int i = gCnt; i < nCnt; i++) {
-  //  //    if (!adjVisited[i]) {
-  //  //      cout <<"  pin id = " <<i <<endl;
-  //  //    }
-  //  //  }
-  //  //}
-  //}
+
   if (pinVisited == nCnt - gCnt) {
     return true;
   } else {

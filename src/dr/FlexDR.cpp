@@ -227,19 +227,7 @@ void FlexDR::initGCell2BoundaryPin() {
             int x1 = idx1.x();
             int x2 = idx2.x();
             int y  = idx1.y();
-            //if (x1 < 0 || x2 < 0 || y < 0) {
-            //  cout <<"Warning: initGCell2BoundaryPin < 0";
-            //  exit(1);
-            //}
-            //if (x1 >= (int)GCELLCNTX) {
-            //  x1 = (int)GCELLCNTX - 1;
-            //}
-            //if (x2 >= (int)GCELLCNTX) {
-            //  x2 = (int)GCELLCNTX - 1;
-            //}
-            //if (y >= (int)GCELLCNTY) {
-            //  y = (int)GCELLCNTY - 1;
-            //}
+
             for (auto x = x1; x <= x2; ++x) {
               frBox gcellBox;
               getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), gcellBox);
@@ -291,19 +279,7 @@ void FlexDR::initGCell2BoundaryPin() {
             int x  = idx1.x();
             int y1 = idx1.y();
             int y2 = idx2.y();
-            //if (y1 < 0 || y2 < 0 || x < 0) {
-            //  cout <<"Warning: initGCell2BoundaryPin < 0";
-            //  exit(1);
-            //}
-            //if (x >= (int)GCELLCNTX) {
-            //  x = (int)GCELLCNTX - 1;
-            //}
-            //if (y1 >= (int)GCELLCNTY) {
-            //  y1 = (int)GCELLCNTY - 1;
-            //}
-            //if (y2 >= (int)GCELLCNTY) {
-            //  y2 = (int)GCELLCNTY - 1;
-            //}
+
             for (auto y = y1; y <= y2; ++y) {
               frBox gcellBox;
               getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), gcellBox);
@@ -458,18 +434,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     //FlexDRWorker worker(getDesign());
     FlexDRWorker worker(this);
     frBox routeBox;
-    //frCoord xl = 148.5 * 2000;
-    //frCoord yl = 570 * 2000;
-    //frPoint idx;
-    //getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    //if (config.settings.verbose > 1) {
-    //  cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
-    //}
-    //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
-    //routeBox.set(156*2000, 108.3*2000, 177*2000, 128.25*2000);
-    // routeBox.set(175*2000, 3.5*2000, 185*2000, 13.5*2000);
-    // routeBox.set(0*2000, 0*2000, 200*2000, 200*2000);
-    // routeBox.set(420*1000, 816.1*1000, 441*1000, 837.1*1000);
+
     routeBox.set(441*1000, 816.1*1000, 462*1000, 837.1*1000);
     worker.setRouteBox(routeBox);
     frBox extBox;

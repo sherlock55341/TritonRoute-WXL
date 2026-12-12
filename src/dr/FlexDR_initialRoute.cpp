@@ -39,20 +39,6 @@ using namespace fr;
 
 void FlexDR::initDR(int size, bool enableDRC) {
   bool TEST = false;
-  // bool TEST = true;
-  //cout <<"sizeof listiter   = " <<sizeof(frListIter<frPathSeg>) <<endl;
-  //cout <<"sizeof raw ptr    = " <<sizeof(frPathSeg*) <<endl;
-  //cout <<"sizeof unique ptr = " <<sizeof(unique_ptr<frPathSeg>) <<endl;
-  //cout <<"sizeof shared_ptr = " <<sizeof(shared_ptr<frPathSeg>) <<endl;
-  //exit(0);
-
-  //FlexGridGraph gg(getTech(), getDesign());
-  ////frBox testBBox(225000, 228100, 228000, 231100); // net1702 in ispd19_test1
-  //frBox testBBox(0, 0, 2000, 2000); // net1702 in ispd19_test1
-  ////gg.setBBox(testBBox);
-  //gg.init(testBBox);
-  //gg.print();
-  //exit(1);
 
   frTime t;
 
@@ -115,50 +101,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
     //worker.setTest(true);
     worker.main();
     cout <<"done"  <<endl <<flush;
-    /*
-    {
-    //FlexDRWorker worker(getDesign());
-    FlexDRWorker worker(this);
-    //frBox routeBox;
-    //routeBox.set(0*2000, 0*2000, 1*2000, 1*2000);
-    frCoord xl = 84 * 2000;
-    frCoord yl = 0 * 2000;
-    //frCoord xh = 129 * 2000;
-    //frCoord yh = 94.05 * 2000;
-    frPoint idx;
-    getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    if (config.settings.verbose > 1) {
-      cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
-    }
-    //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
-    frBox routeBox1;
-    getDesign()->getTopBlock()->getGCellBox(frPoint(idx.x(), idx.y()), routeBox1);
-    frBox routeBox2;
-    getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, idx.x() + size-1),
-                                                    min((int)ygp.getCount(), idx.y() + size-1)), routeBox2);
-    frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
-    auto bp = initDR_mergeBoundaryPin(idx.x(), idx.y(), size, routeBox);
-    //routeBox.set(129*2000, 94.05*2000, 132*2000, 96.9*2000);
-    worker.setRouteBox(routeBox);
-    frBox extBox;
-    routeBox.bloat(1000, extBox);
-    frBox drcBox;
-    routeBox.bloat(500, drcBox);
-    worker.setRouteBox(routeBox);
-    worker.setExtBox(extBox);
-    worker.setDrcBox(drcBox);
-    worker.setFollowGuide(false);
-    worker.setCost(DRCCOST, 0, 0, 0);
-    //int i = (129   * 2000 - xgp.getStartCoord()) / xgp.getSpacing();
-    //int j = (94.05 * 2000 - ygp.getStartCoord()) / ygp.getSpacing();
-    //worker.setDRIter(0, gcell2BoundaryPin[idx.x()][idx.y()]);
-    worker.setDRIter(0, bp);
-    worker.setEnableDRC(enableDRC);
-    //worker.setTest(true);
-    worker.main();
-    cout <<"done"  <<endl <<flush;
-    }
-    */
+
   /*} else if (config.settings.threads == 1) {
     //vector<FlexDRWorker> workers;
     int cnt = 0;

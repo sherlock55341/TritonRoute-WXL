@@ -71,7 +71,6 @@ void FlexDR::checkConnectivity_pin2epMap_helper(frNet *net, const frPoint &bp, f
   }
 }
 
-
 void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDRObjs,
                                          map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap) {
   bool enableOutput = false;
@@ -137,58 +136,6 @@ void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDROb
 
 }
 
-
-// void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDRObjs,
-//                                          map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap) {
-//   bool enableOutput = false;
-//   //bool enableOutput = true;
-//   frPoint bp, ep;
-//   for (auto &connFig: netDRObjs) {
-//     if (connFig->typeId() == frcPathSeg) {
-//       auto obj = static_cast<frPathSeg*>(connFig);
-//       obj->getPoints(bp, ep);
-//       auto lNum = obj->getLayerNum();
-//       if (enableOutput) {
-//        cout <<"(bp, ep) (" <<bp.x() / 2000.0 <<" ," <<bp.y() / 2000.0 <<") ("
-//                            <<ep.x() / 2000.0 <<" ," <<ep.y() / 2000.0 <<") " 
-//             <<getTech()->getLayer(lNum)->getName() <<endl;
-//       }
-//       if (enableOutput) {
-//         cout <<"  query bp" <<endl;
-//       }
-//       checkConnectivity_pin2epMap_helper(net, bp, lNum, pin2epMap);
-//       if (enableOutput) {
-//         cout <<"  query ep" <<endl;
-//       }
-//       checkConnectivity_pin2epMap_helper(net, ep, lNum, pin2epMap);
-//     } else if (connFig->typeId() == frcVia) {
-//       auto obj = static_cast<frVia*>(connFig);
-//       obj->getOrigin(bp);
-//       auto l1Num = obj->getViaDef()->getLayer1Num();
-//       auto l2Num = obj->getViaDef()->getLayer2Num();
-//       if (enableOutput) {
-//         cout <<"pt (" <<bp.x() / 2000.0 <<" ," <<bp.y() / 2000.0 <<") "
-//              <<obj->getViaDef()->getName() <<endl;
-//       }
-//       if (enableOutput) {
-//         cout <<"  query pt l1" <<endl;
-//       }
-//       checkConnectivity_pin2epMap_helper(net, bp, l1Num, pin2epMap);
-//       if (enableOutput) {
-//         cout <<"  query pt l2" <<endl;
-//       }
-//       checkConnectivity_pin2epMap_helper(net, bp, l2Num, pin2epMap);
-//     //} else if (connFig->typeId() == frcPatchWire) {
-//     //  ;
-//     } else {
-//       cout <<"Error: checkConnectivity_pin2epMap unsupported type" <<endl;
-//     }
-//   }
-
-// }
-
-
-
 void FlexDR::checkConnectivity_initDRObjs(frNet* net, vector<frConnFig*> &netDRObjs) {
   bool enableOutput = false;
   //bool enableOutput = true;
@@ -227,29 +174,7 @@ void FlexDR::checkConnectivity_initDRObjs(frNet* net, vector<frConnFig*> &netDRO
       cout <<"Error: checkConnectivity_initDRObjs unsupported type" <<endl;
     }
   }
-  //for (auto &uPtr: net->getPatchWires()) {
-  //  auto connFig = uPtr.get();
-  //  if (connFig->typeId() == frcPatchWire) {
-  //    netDRObjs.push_back(connFig);
-  //    if (enableOutput) {
-  //      auto obj = static_cast<frPatchWire*>(connFig);
-  //      frPoint bp;
-  //      auto lNum = obj->getLayerNum();
-  //      obj->getOrigin(bp);
-  //      frBox box;
-  //      obj->getOffsetBox(box);
-  //      cout <<" (" <<bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", "
-  //                  <<bp.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") RECT ("
-  //                  <<box.left()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<" "
-  //                  <<box.bottom() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<" "
-  //                  <<box.right()  * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<" "
-  //                  <<box.top()    * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") "
-  //           <<getTech()->getLayer(lNum)->getName() <<endl;
-  //    }
-  //  } else {
-  //    cout <<"Error: checkConnectivity_initDRObjs unsupported type" <<endl;
-  //  }
-  //}
+
 }
 
 void FlexDR::checkConnectivity_nodeMap_routeObjEnd(frNet* net, vector<frConnFig*> &netRouteObjs,
@@ -392,20 +317,7 @@ void FlexDR::checkConnectivity_nodeMap_routeObjSplit(frNet* net, vector<frConnFi
       trackCoord = bp.x();
       splitCoord = bp.y();
       checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
-    //} else if (connFig->typeId() == frcPatchWire) {
-    //  auto obj = static_cast<frPatchWire*>(connFig);
-    //  obj->getOrigin(bp);
-    //  auto lNum = obj->getLayerNum();
-    //  //find whether there is horz track at bp
-    //  auto crossPt    = bp;
-    //  auto trackCoord = bp.y();
-    //  auto splitCoord = bp.x();
-    //  checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
-    //  //find whether there is vert track at bp
-    //  crossPt    = bp;
-    //  trackCoord = bp.x();
-    //  splitCoord = bp.y();
-    //  checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+
     }
   }
 }
@@ -462,21 +374,7 @@ void FlexDR::checkConnectivity_nodeMap(frNet* net,
              <<bp.x() * 1.0/ getDesign()->getTopBlock()->getDBUPerUU() <<", "
              <<bp.y() * 1.0/ getDesign()->getTopBlock()->getDBUPerUU() <<") "
              <<obj->getViaDef()->getName() <<endl;
-      //} else if (connFig->typeId() == frcPatchWire) {
-      //  auto obj = static_cast<frPatchWire*>(connFig);
-      //  frPoint bp;
-      //  auto lNum = obj->getLayerNum();
-      //  obj->getOrigin(bp);
-      //  frBox box;
-      //  obj->getOffsetBox(box);
-      //  cout <<"#" <<idx <<" (" 
-      //       <<bp.x() * 1.0/ getDesign()->getTopBlock()->getDBUPerUU() <<", "
-      //       <<bp.y() * 1.0/ getDesign()->getTopBlock()->getDBUPerUU() <<") RECT ("
-      //       <<box.left()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<" "
-      //       <<box.bottom() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<" "
-      //       <<box.right()  * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<" "
-      //       <<box.top()    * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") "
-      //       <<getTech()->getLayer(lNum)->getName() <<endl;
+
       } else {
         cout <<"Error: checkConnectivity_nodeMap unsupported type" <<endl;
       }
@@ -810,16 +708,6 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
 
   }
   
-  // // rebuild reverseNodeMap
-  // reverseNodeMap.clear();
-  // for (auto &[pr, idxS]: nodeMap) {
-  //   if (idxS.size() == 1) {
-  //     continue;
-  //   }
-  //   for (auto &idx: idxS) {
-  //     reverseNodeMap[idx].insert(pr);
-  //   }
-  // }
 
   for (auto &[idx, ptS]: reverseNodeMap) {
     frPathSeg *ps = nullptr;
@@ -1298,66 +1186,9 @@ void FlexDR::checkConnectivity(int iter) {
 
   }
 
-  /*
-  for (auto &uPtr: getDesign()->getTopBlock()->getNets()) {
-    auto net = uPtr.get();
-    //if (net->getName() != "net3097") {
-    //  continue;
-    //}
-    if (!net->isModified()) {
-      continue;
-    } else {
-      net->setModified(false);
-    }
-    //vector<frConnFig*> initNetDRObjs;
-    vector<frConnFig*> initNetDRObjs, netDRObjs;
-    checkConnectivity_initDRObjs(net, initNetDRObjs);
-
-    // fix for overlapped same-net wire
-    vector<map<frCoord, vector<int> > > horzPathSegs(getTech()->getLayers().size());
-    vector<map<frCoord, vector<int> > > vertPathSegs(getTech()->getLayers().size());
-    vector<vector<int> > > horzVictims(getTech()->getLayers().size());
-    vector<vector<int> > > vertVictims(getTech()->getLayers().size());
-    vector<vector<pair<frCoord, frCoord> > > horzNewSegSpans(getTech()->getLayers().size());
-    vector<vector<pair<frCoord, frCoord> > > vertNewSegSpans(getTech()->getLayers().size());
-    checkConnectivity_merge1(net, initNetDRObjs, horzPathSegs, vertPathSegs);
-    checkConnectivity_merge2(net, initNetDRObjs, horzPathSegs, vertPathSegs, 
-                             horzVictims, vertVictims, horzNewSegSpans, vertNewSegSpans);
-    // lock
-    checkConnectivity_merge3(net, initNetDRObjs, horzPathSegs, vertPathSegs, 
-                             horzVictims, vertVictims, horzNewSegSpans, vertNewSegSpans);
-    // release lock
-
-    checkConnectivity_initDRObjs(net, netDRObjs);
-    
-    map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> pin2epMap;
-    checkConnectivity_pin2epMap(net, netDRObjs, pin2epMap);  
-
-    vector<frBlockObject*> netPins;
-    map<pair<frPoint, frLayerNum>, set<int> > nodeMap;
-    checkConnectivity_nodeMap(net, netDRObjs, netPins, pin2epMap, nodeMap);
-
-    int gCnt = (int)netDRObjs.size();
-    int nCnt = (int)netDRObjs.size() + (int)netPins.size();
-    vector<bool> adjVisited;
-    vector<int>  adjPrevIdx;
-    if (!checkConnectivity_astar(net, adjVisited, adjPrevIdx, nodeMap, gCnt, nCnt)) {
-      cout <<"Error: checkConnectivity break, net " <<net->getName() <<endl;
-      isWrong = true;
-    } else {
-      // get lock
-      // delete / shrink netRouteObjs, 
-      checkConnectivity_final(net, netDRObjs, netPins, adjVisited, gCnt, nCnt, nodeMap);
-      // release lock
-    }
-
-
-  }
-  */
   if (isWrong) {
     io::Writer writer(getDesign(), config.settings.verbose);
     writer.writeFromDR(referenceDef, config.outputFile + "_conn");
     exit(1);
   }
 }
-

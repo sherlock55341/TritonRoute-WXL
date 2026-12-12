@@ -384,25 +384,6 @@ void FlexDRWorker::initMazeCost_marker_route_queue_addHistoryCost(const frMarker
   frSegStyle segStyle;
   FlexMazeIdx objMIdx1, objMIdx2;
 
-  // if (marker.getSrcs().size() == 1) {
-  //   auto fNet = *(marker.getSrcs().begin());
-  //   for (auto &[boostB, connFig]: results) {
-  //     if (connFig->typeId() == drcVia) {
-  //       auto obj = static_cast<drVia*>(connFig);
-  //       if (obj->getNet()->getFrNet() == fNet) {
-  //         sameNetViaCnt++;
-  //       }
-  //     }
-  //   }
-  //   if (sameNetViaCnt >= 2) {
-  //     isSameNetCut = true;
-  //   }
-  // }
-
-  // if (isSameNetCut) {
-  //   cout << "here\n"
-  // }
-
   for (auto &[boostB, connFig]: results) {
     objBox.set(boostB.min_corner().x(), boostB.min_corner().y(), boostB.max_corner().x(), boostB.max_corner().y());
     if (connFig->typeId() == drcPathSeg) {
@@ -412,17 +393,7 @@ void FlexDRWorker::initMazeCost_marker_route_queue_addHistoryCost(const frMarker
       if (!(getRouteBox().contains(bp) && getRouteBox().contains(ep))) {
         continue;
       }
-      // if (isSameNetCut) {
-      //   continue;
-      // }
-      // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
-      // add history cost
-      // get points to mark up, markup up to "width" grid points to the left and right of pathseg
+
       obj->getStyle(segStyle);
       width = segStyle.getWidth();
       mBox.bloat(width, bloatBox);
@@ -794,17 +765,7 @@ void FlexDRWorker::initMazeCost_marker_fixMode_3_ripupNets(const frMarker &marke
 
   // ripup all nets within bloatbox
   frCoord bloatDist = 0;
-  // if (getDesign()->getTech()->getLayer(lNum)->getType() == frLayerTypeEnum::CUT) {
-  //   if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1 &&
-  //       getDesign()->getTech()->getLayer(lNum + 1)->getType() == frLayerTypeEnum::ROUTING) {
-  //     bloatDist = getDesign()->getTech()->getLayer(lNum + 1)->getWidth() * workerMarkerBloatWidth;
-  //   } else if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1 &&
-  //              getDesign()->getTech()->getLayer(lNum - 1)->getType() == frLayerTypeEnum::ROUTING) {
-  //     bloatDist = getDesign()->getTech()->getLayer(lNum - 1)->getWidth() * workerMarkerBloatWidth;
-  //   }
-  // } else if (getDesign()->getTech()->getLayer(lNum)->getType() == frLayerTypeEnum::ROUTING) {
-  //   bloatDist = getDesign()->getTech()->getLayer(lNum)->getWidth() * workerMarkerBloatWidth;
-  // }
+
   mBox.bloat(bloatDist, bloatBox);
   if (enableOutput) {
     double dbu = getDesign()->getTopBlock()->getDBUPerUU();
@@ -826,16 +787,7 @@ void FlexDRWorker::initMazeCost_marker_fixMode_3_ripupNets(const frMarker &marke
       bool isEnter = false;
       if (getFixMode() == 3) {
         isEnter = true;
-      //} else {
-      //  if (!marker.hasDir()) { // non spc viol
-      //    isEnter = true;
-      //  } else {
-      //    if (getFixMode() == 4 && (objBox.top() == mBox.bottom() || objBox.right() == mBox.left())) {
-      //      isEnter = true;
-      //    } else if (getFixMode() == 5 && (objBox.bottom() == mBox.top() || objBox.left() == mBox.right())) {
-      //      isEnter = true;
-      //    }
-      //  }
+
       }
       if (!isEnter) {
         continue;
@@ -951,25 +903,7 @@ void FlexDRWorker::initMazeCost_marker() {
       viaHistoryMarkers.erase(currIt);
     }
   }
-  // new
-  //for (int i = 0; i < 3; i++) {
-  //  frDirEnum dir = frDirEnum::UNKNOWN;
-  //  switch(i) {
-  //    case 0: dir = frDirEnum::E; break;
-  //    case 1: dir = frDirEnum::N; break;
-  //    case 2: dir = frDirEnum::U; break;
-  //    default: ;
-  //  }
-  //  for (auto it = historyMarkers[i].begin(); it != historyMarkers[i].end();) {
-  //    auto currIt = it;
-  //    auto &mi = *currIt;
-  //    ++it;
-  //    if (gridGraph.decayMarkerCost(mi.x(), mi.y(), mi.z(), dir, MARKERDECAY)) {
-  //      historyMarkers[i].erase(currIt);
-  //    }
-  //  }
-  //}
-  // add new marker mi
+
   for (auto &marker: markers) {
     switch(getFixMode()) {
       case 0:

@@ -75,20 +75,7 @@ frCoord FlexGCWorker::checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* 
     if (getDesign()->getTech()->useMinSpacingForObstructions()) {
       width1 = currLayer->getWidth();
     }
-    //frBlockage* obs1 = nullptr;
-    //if (rect1->getNet()->getOwner()->typeId() == frcInstBlockage) {
-    //  obs1 = static_cast<frInstBlockage*>(rect1->getNet()->getOwner())->getBlockage();
-    //} else if (rect1->getNet()->getOwner()->typeId() == frcBlockage) {
-    //  obs1 = static_cast<frBlockage*>(rect1->getNet()->getOwner());
-    //}
-    //if (obs1->hasSpacing(rect1->getLayerNum())) {
-    //  hasOverrideSpacing = true;
-    //  overrideSpacingVal = std::max(overrideSpacingVal, obs1->getSpacing(rect1->getLayerNum()));
-    //}
-    //if (obs1->hasDesignRuleWidth(rect1->getLayerNum())) {
-    //  hasOverrideWidth = true;
-    //  width1 = obs1->getDesignRuleWidth(rect1->getLayerNum());
-    //}
+
   }
   if (rect2->getNet()->getOwner() &&
       (rect2->getNet()->getOwner()->typeId() == frcInstBlockage || rect2->getNet()->getOwner()->typeId() == frcBlockage)) {
@@ -96,20 +83,7 @@ frCoord FlexGCWorker::checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* 
     if (getDesign()->getTech()->useMinSpacingForObstructions()) {
       width2 = currLayer->getWidth();
     }
-    //frBlockage* obs1 = nullptr;
-    //if (rect2->getNet()->getOwner()->typeId() == frcInstBlockage) {
-    //  obs1 = static_cast<frInstBlockage*>(rect2->getNet()->getOwner())->getBlockage();
-    //} else if (rect1->getNet()->getOwner()->typeId() == frcBlockage) {
-    //  obs1 = static_cast<frBlockage*>(rect2->getNet()->getOwner());
-    //}
-    //if (obs1->hasSpacing(rect2->getLayerNum())) {
-    //  hasOverrideSpacing = true;
-    //  overrideSpacingVal = std::max(overrideSpacingVal, obs1->getSpacing(rect2->getLayerNum()));
-    //}
-    //if (obs1->hasDesignRuleWidth(rect2->getLayerNum())) {
-    //  hasOverrideWidth = true;
-    //  width2 = obs1->getDesignRuleWidth(rect2->getLayerNum());
-    //}
+
   }
   // check if width is a result of route shape
   // if the width a shape is smaller if only using fixed shape, then it's route shape -- wrong...
@@ -250,21 +224,7 @@ void FlexGCWorker::checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl
   //bool hasRoute = false;
   auto reqSpcVal = checkMetalSpacing_prl_getReqSpcVal(rect1, rect2, prl);
   bool testflag = false;
-  //if (gtl::xl(markerRect) == frCoord(264.01  * 2000) &&
-  //    gtl::yl(markerRect) == frCoord(62.72   * 2000) &&
-  //    gtl::xh(markerRect) == frCoord(264.445 * 2000) &&
-  //    gtl::yh(markerRect) == frCoord(62.87   * 2000)) {
-  //  cout <<"@@@0" <<endl;
-  //  testflag = true;
-  //}
-  //if (layerNum == 0 &&
-  //    gtl::xl(markerRect) == frCoord(210.370 * 2000) &&
-  //    gtl::yl(markerRect) == frCoord( 96.455 * 2000) &&
-  //    gtl::xh(markerRect) == frCoord(210.405 * 2000) &&
-  //    gtl::yh(markerRect) == frCoord( 96.455 * 2000)) {
-  //  cout <<"@@@0" <<endl;
-  //  testflag = true;
-  //}
+
   if (gtl::xl(markerRect) == 1611250 && gtl::yl(markerRect) == 160350 &&
       gtl::xh(markerRect) == 1611360 && gtl::yh(markerRect) == 160380) {
     cout << "@@@ debug @@@: here1\n";
@@ -309,39 +269,6 @@ void FlexGCWorker::checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl
     }
     return;
   }
-  // no violation if covered by shapes of the two nets
-  // <--> (prl > 0) edge && markerRect should result in non-zero true edge length
-  //auto &workerRegionQuery = getWorkerRegionQuery();
-  //vector<rq_rptr_value_t<gcRect> > result;
-  //box_t queryBox(point_t(gtl::xl(markerRect), gtl::yl(markerRect)),
-  //               point_t(gtl::xh(markerRect), gtl::yh(markerRect)));
-  //workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
-  //for (auto &[objBox, objPtr]: result) {
-  //  if ((objPtr->getNet() == net1 || objPtr->getNet() == net2) && bg::covered_by(queryBox, objBox)) {
-  //    if (testflag) {
-  //      cout <<"@@@4" <<endl;
-  //    }
-  //    return;
-  //  }
-  //}
-  // no violation if bloat width cannot find route shapes
-  //{
-  //  using namespace boost::polygon::operators;
-  //  auto width = std::max(rect1->width(), rect2->width());
-  //  auto width = std::max(rect1->width(), rect2->width());
-  //  gtl::rectangle_data<frCoord> enlargedMarkerRect(markerRect);
-  //  gtl::bloat(enlargedMarkerRect, width);
-  //  auto &polys1 = net1->getPolygons(layerNum, false);
-  //  auto intersection_polys1 = polys1 & enlargedMarkerRect;
-  //  auto &polys2 = net2->getPolygons(layerNum, false);
-  //  auto intersection_polys2 = polys2 & enlargedMarkerRect;
-  //  if (gtl::empty(intersection_polys1) && gtl::empty(intersection_polys2)) {
-  //    if (testflag) {
-  //      cout <<"@@@5" <<endl;
-  //    }
-  //    return;
-  //  }
-  //}
 
   if (gtl::xl(markerRect) == 1611250 && gtl::yl(markerRect) == 160350 &&
       gtl::xh(markerRect) == 1611360 && gtl::yh(markerRect) == 160380) {
@@ -501,25 +428,7 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
   auto net1 = rect1->getNet();
   auto net2 = rect2->getNet();
   bool testflag = false;
-  //bool testflag = true;
-  //if (layerNum == 0 &&
-  //    gtl::xl(markerRect) == frCoord(335.955 * 2000) &&
-  //    gtl::yl(markerRect) == frCoord(134.500 * 2000) &&
-  //    gtl::xh(markerRect) == frCoord(336.005 * 2000) &&
-  //    gtl::yh(markerRect) == frCoord(134.545 * 2000)) {
-  //  testflag = true;
-  //  cout <<"@@@0" <<endl;
-  //}
-  //210.09, 88.89 ) ( 210.145, 88.945
-  //if (layerNum == 0 &&
-  //    gtl::xl(markerRect) == frCoord(210.090 * 2000) &&
-  //    gtl::yl(markerRect) == frCoord( 88.890 * 2000) &&
-  //    gtl::xh(markerRect) == frCoord(210.145 * 2000) &&
-  //    gtl::yh(markerRect) == frCoord( 88.945 * 2000)) {
-  //  testflag = true;
-  //  cout <<"@@@0" <<endl;
-  //}
-  /// skip fixed shape
+
   if (rect1->isFixed() && rect2->isFixed()) {
     if (testflag) {
       cout <<"@@@1" <<endl;
@@ -607,23 +516,7 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
       gtl::rectangle_data<frCoord> tmpRect1(*rect1);
       gtl::rectangle_data<frCoord> tmpRect2(*rect2);
       if (gtl::intersect(tmpRect1, *objPtr) && gtl::intersect(tmpRect2, *objPtr)) {
-        //if (gtl::intersect(tmpRect1, tmpRect2)) {
-        //  if (gtl::contains(tmpRect1, markerRect)) {
-        //    auto xLen1 = gtl::delta(tmpRect1, gtl::HORIZONTAL);
-        //    auto yLen1 = gtl::delta(tmpRect1, gtl::VERTICAL);
-        //    if (xLen1 * xLen1 + yLen1 * yLen1 >= minWidth * minWidth) {
-        //      if (testflag) {
-        //        cout <<"@@@5 ("
-        //             <<gtl::xl(tmpRect1) / 2000.0 <<", "
-        //             <<gtl::yl(tmpRect1) / 2000.0 <<") ("
-        //             <<gtl::xh(tmpRect1) / 2000.0 <<", "
-        //             <<gtl::yh(tmpRect1) / 2000.0 <<") ("
-        //             <<endl;
-        //      }
-        //      return;
-        //    }
-        //  }
-        //}
+
         auto xLen1 = gtl::delta(tmpRect1, gtl::HORIZONTAL);
         auto yLen1 = gtl::delta(tmpRect1, gtl::VERTICAL);
         auto xLen2 = gtl::delta(tmpRect2, gtl::HORIZONTAL);
@@ -764,19 +657,6 @@ void FlexGCWorker::checkMetalSpacing_main(gcRect* ptr1, gcRect* ptr2) {
   if (distY) {
     prlY = -prlY;
   }
-  //// x spacing
-  //if (distX > 0 && distY == 0) {
-  //  checkMetalPrl_prl(ptr1, ptr2, markerRect, prlY, distX * distX);
-  //// y spacing
-  //} else if (distX == 0 && distY > 0) {
-  //  checkMetalPrl_prl(ptr1, ptr2, markerRect, prlX, distY * distY);
-  //// diag spacing
-  //} else if (distX > 0 && distY > 0) {
-  //  checkMetalPrl_prl(ptr1, ptr2, markerRect, std::max(prlX, prlY), distX * distX + distY * distY);
-  //// short, nsmetal
-  //} else {
-  //  ;
-  //}
 
   // short, nsmetal
   if (distX == 0 && distY == 0) {

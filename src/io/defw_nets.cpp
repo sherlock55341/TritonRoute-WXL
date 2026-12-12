@@ -38,7 +38,6 @@ int netpath(defrCallbackType_e, defiNet*, defiUserData) {
   return 0;
 }
 
-
 int netNamef(defrCallbackType_e c, const char* netName, defiUserData ud) {
   checkType(c);
   if (ud != userData) dataError();
@@ -127,18 +126,7 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
           frPoint begin, end;
           frSegStyle segStyle;
           pathSeg->getPoints(begin, end);
-          // vertical rect
-          //if (begin.x() == end.x() && end.y() - begin.y() < defaultWidth) {
-          //  fprintf(fout, " ( %d %d ) RECT ( %d %d %d %d )", begin.x(), begin.y(),
-          //      -defaultWidth/2, -defaultWidth/2, defaultWidth/2, defaultWidth/2 + end.y() - begin.y());
-          //  //std::cout <<"here1" <<std::endl;
-          //// horizontal rect
-          //} else if (begin.y() == end.y() && end.x() - begin.x() < defaultWidth) {
-          //  fprintf(fout, " ( %d %d ) RECT ( %d %d %d %d )", begin.x(), begin.y(),
-          //      -defaultWidth/2, -defaultWidth/2, defaultWidth/2 + end.x() - begin.x(), defaultWidth/2);
-          //  //std::cout <<"here2" <<std::endl;
-          //} else {
-            //std::cout <<"here3" <<std::endl;
+
             pathSeg->getStyle(segStyle);
             if (segStyle.getBeginStyle() == frEndStyle(frcExtendEndStyle)) {
               fprintf(fout, " ( %d %d )", begin.x(), begin.y());
@@ -288,7 +276,6 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
         count = 0;
      }
   }
-
 
   // SHIELDNET
   if (net->numShieldNets()) {

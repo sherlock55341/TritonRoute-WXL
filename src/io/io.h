@@ -125,7 +125,6 @@ namespace fr {
       static int getLef58CutClass(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58CutSpacing(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58CutSpacing_helper(void *data, frLayer* tmpLayer, const std::string &sIn);
-      static int getLef58CutSpacing_parallelWithin(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58CutSpacing_adjacentCuts(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58CutSpacing_layer(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58CutSpacingTable(void *data, frLayer* tmpLayer, const std::string &sIn);

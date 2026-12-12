@@ -36,7 +36,6 @@
 #include "db/infra/frTime.h"
 #include <omp.h>
 
-
 using namespace std;
 using namespace fr;
 
@@ -159,58 +158,10 @@ void FlexGR::layerAssign_net(frNet *net) {
   // recursively compute the best layer for each node from root (post-order traversal)
   layerAssign_node_compute(net->getRootGCellNode(), net, bestLayerCosts, bestLayerCombs);
 
-  // sanity check
-  // int numRPins = 0;
-
-  // for (auto &[node, rpins]: net2GCellNode2RPinNodes[net]) {
-  //   numRPins += rpins.size();
-  // }
-
-  // unsigned nodeIdx = 0;
-  // for (auto &node: net->getNodes()) {
-  //   if (nodeIdx >= numRPins) {
-  //     if (nodeIdx > numRPins && node->getParent() == nullptr) {
-  //       cout << "Error: parent == nullptr\n";
-  //     }
-  //     if (node->getType() == frNodeTypeEnum::frcPin) {
-  //       cout << "Error: node type error\n";
-  //     }
-  //     frPoint loc1;
-  //     node->getLoc(loc1);
-  //     for (auto child: node->getChildren()) {
-  //       frPoint loc2;
-  //       child->getLoc(loc2);
-  //       if (child->getType() == frNodeTypeEnum::frcPin) {
-  //         cout << "Error: child node is pin\n";
-  //       }
-  //       if (loc1.x() == loc2.x() && loc1.y() == loc2.y()) {
-  //         cout << "Error: duplicated nodes\n";
-  //         exit(1);
-  //       }
-  //     }
-  //     // if (node->getLayerNum() == 0) {
-  //     //   cout << "Error: layerNum == 0\n";
-  //     // }
-  //   }
-  //   nodeIdx++;
-  // }
-
   // recursively update nodes to 3D
   frLayerNum minCostLayerNum = 0;
   unsigned minCost = UINT_MAX;
   int rootIdx = distance(net->getFirstNonRPinNode()->getIter(), net->getRootGCellNode()->getIter());
-  // if (rootIdx != 0) {
-  //   cout << "Error: rootIdx != 0\n";
-  // }
-  // cout << "@@@ debug @@@\n";
-  // for (frLayerNum layerNum = 0; layerNum < cmap->getNumLayers(); layerNum++) {
-  //   cout << " layerNum == " << layerNum << ", cost = " << bestLayerCosts[1][layerNum] << endl;
-  //   if (bestLayerCosts[rootIdx][layerNum] < minCost) {
-  //     minCostLayerNum = layerNum;
-  //     minCost = bestLayerCosts[rootIdx][layerNum];
-  //   }
-  // }
-  // cout << "@@@ end debug @@@\n";
 
   for (frLayerNum layerNum = 0; layerNum < cmap->getNumLayers(); layerNum++) {
     // cout << " layerNum == " << layerNum << ", cost = " << bestLayerCosts[rootIdx][layerNum] << endl;
@@ -307,26 +258,6 @@ void FlexGR::layerAssign_net(frNet *net) {
 
   }
 
-  // // sanity check
-  // // int nodeIdx = 0;
-  // int numRPins = 0;
-
-  // for (auto &[node, rpins]: net2GCellNode2RPinNodes[net]) {
-  //   numRPins += rpins.size();
-  // }
-
-  // for (auto &node: net->getNodes()) {
-  //   // if (nodeIdx > numRPins) {
-  //   if (node.get() != net->getRoot()) {
-  //     if (node->getParent() == nullptr) {
-  //       cout << "Error: parent == nullptr\n";
-  //     }
-  //     // if (node->getLayerNum() == 0) {
-  //     //   cout << "Error: layerNum == 0\n";
-  //     // }
-  //   }
-  //   // nodeIdx++;
-  // }
 }
 
 // get the costs of having currNode to parent edge on all layers
@@ -379,30 +310,6 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
         }
       }
 
-      // if (currNode->getParent() == nullptr) {
-      //   if (net2GCellNode2RPinNodes[net].find(currNode) != net2GCellNode2RPinNodes[net].end()) {
-      //     int upstreamMinLayerNum = INT_MAX;
-      //     int upstreamMaxLayerNum = INT_MIN;
-      //     auto &rpinNodes = net2GCellNode2RPinNodes[net][currNode];
-      //     for (auto rpinNode: rpinNodes) {
-      //       // convert to cmap layer
-      //       auto pinLayerNum = rpinNode->getLayerNum() / 2 - 1;
-      //       if (upstreamMinLayerNum > pinLayerNum) {
-      //         upstreamMinLayerNum = pinLayerNum;
-      //       }
-      //       if (upstreamMaxLayerNum < pinLayerNum) {
-      //         upstreamMaxLayerNum = pinLayerNum;
-      //       }
-      //     }
-      //     if (layerNum > upstreamMaxLayerNum) {
-      //       upstreamViaCost = layerNum - upstreamMinLayerNum;
-      //     } else if (layerNum < upstreamMinLayerNum) {
-      //       upstreamViaCost = upstreamMaxLayerNum - layerNum;
-      //     } else {
-      //       upstreamViaCost = upstreamMaxLayerNum - upstreamMinLayerNum;
-      //     }
-      //   }
-      // }
       // get downstream via cost
       unsigned downstreamViaCost = 0;
       unsigned downstreamCost = 0;
@@ -420,30 +327,6 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
           downstreamMaxLayerNum = childLayerNum;
         }
         currComb /= cmap->getNumLayers();
-
-        // update min/max downstream layer num if pin exist
-        // if (net2GCellNode2RPinNodes[net].find(child) != net2GCellNode2RPinNodes[net].end()) {
-        //   auto &rpinNodes = net2GCellNode2RPinNodes[net][child];
-        //   for (auto rpinNode: rpinNodes) {
-        //     // convert to cmap layer
-        //     auto pinLayerNum = rpinNode->getLayerNum() / 2 - 1;
-        //     if (downstreamMinLayerNum > pinLayerNum) {
-        //       downstreamMinLayerNum = pinLayerNum;
-        //     }
-        //     if (downstreamMaxLayerNum < pinLayerNum) {
-        //       downstreamMaxLayerNum = pinLayerNum;
-        //     }
-        //   }
-        // }
-        // if (child->getType() == frNodeTypeEnum::frcPin) {
-        //   auto pinLayerNum = child->getLayerNum();
-        //   if (downstreamMinLayerNum > pinLayerNum) {
-        //     downstreamMinLayerNum = pinLayerNum;
-        //   }
-        //   if (downstreamMaxLayerNum < pinLayerNum) {
-        //     downstreamMaxLayerNum = pinLayerNum;
-        //   }
-        // }
 
         // add downstream cost
         downstreamCost += bestLayerCosts[childNodeIdx][childLayerNum];
@@ -726,83 +609,3 @@ void FlexGR::layerAssign_node_commit(frNode *currNode,
     }
   }
 }
-
-// void FlexGR::initGR_patternRoute_layerAssignment() {
-//   cout << "patternRoute and layerAssignment for net...\n";
-//   for (auto &net: design->getTopBlock()->getNets()) {
-//     initGR_patternRoute_layerAssignment_net(net.get());
-//   }
-//   cout << "done...\n";
-// }
-
-// void FlexGR::initGR_patternRoute_layerAssignment_net(frNet *net) {
-//   for (auto &node: net->getNodes()) {
-//     if (node->getChildren().empty()) {
-//       continue;
-//     }
-//     frPoint beginPt, endPt, midPt;
-//     frLayerNum beginLayerNum, endLayerNum, midLayerNum;
-//     node->getLoc(beginPt);
-//     beginLayerNum = node->getLayerNum();
-//     for (auto child: node->getChildren()) {
-//       child->getLoc(endPt);
-//       endLayerNum = child->getLayerNum();
-//       if (design->getTech()->getLayer(4)->getDir() == frcVertPrefRoutingDir) {
-//         midPt.set(beginPt.x(), endPt.y());
-//         // midLayerNum = max(4, (int)((beginLayerNum + endLayerNum) / 2));
-//         midLayerNum = 4;
-//       } else {
-//         midPt.set(endPt.x(), beginPt.y());
-//         // midLayerNum = max(6, (int)((beginLayerNum + endLayerNum) / 2));
-//         midLayerNum = 6;
-//       }
-
-//       // via guide
-//       if (beginLayerNum != midLayerNum) {
-//         auto viaGuide1 = make_unique<frGuide>();
-//         viaGuide1->setPoints(beginPt, beginPt);
-//         viaGuide1->setBeginLayerNum(min(beginLayerNum, midLayerNum));
-//         viaGuide1->setEndLayerNum(max(beginLayerNum, midLayerNum));
-//         viaGuide1->addToNet(net);
-//         net->addGuide(viaGuide1);
-//       }
-//       auto routeGuide1 = make_unique<frGuide>();
-//       if (beginPt < midPt) {
-//         routeGuide1->setPoints(beginPt, midPt);
-//       } else {
-//         routeGuide1->setPoints(midPt, beginPt);
-//       }
-//       routeGuide1->setBeginLayerNum(midLayerNum);
-//       routeGuide1->setEndLayerNum(midLayerNum);
-//       routeGuide1->addToNet(net);
-//       net->addGuide(routeGuide1);
-
-//       auto viaGuide2 = make_unique<frGuide>();
-//       viaGuide2->setPoints(midPt, midPt);
-//       viaGuide2->setBeginLayerNum(midLayerNum);
-//       viaGuide2->setEndLayerNum(midLayerNum + 2);
-//       viaGuide2->addToNet(net);
-//       net->addGuide(viaGuide2);
-
-//       auto routeGuide2 = make_unique<frGuide>();
-//       if (midPt < endPt) {
-//         routeGuide2->setPoints(midPt, endPt);
-//       } else {
-//         routeGuide2->setPoints(endPt, midPt);
-//       }
-//       routeGuide2->setBeginLayerNum(midLayerNum + 2);
-//       routeGuide2->setEndLayerNum(midLayerNum + 2);
-//       routeGuide2->addToNet(net);
-//       net->addGuide(routeGuide2);
-
-//       if (midLayerNum + 2 != endLayerNum) {
-//         auto viaGuide3 = make_unique<frGuide>();
-//         viaGuide3->setPoints(endPt, endPt);
-//         viaGuide3->setBeginLayerNum(min(midLayerNum + 2, endLayerNum));
-//         viaGuide3->setEndLayerNum(max(midLayerNum + 2, endLayerNum));
-//         viaGuide3->addToNet(net);
-//         net->addGuide(viaGuide3);
-//       }
-//     }
-//   }
-// }

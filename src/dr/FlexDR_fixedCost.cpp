@@ -109,76 +109,6 @@ void FlexDRWorker::initMazeCost_pin_helper(const frBox &box, frCoord bloatDist, 
   }
 }
 
-// void FlexDRWorker::initMazeCost_pin(drNet *net, bool isAddPathCost) {
-//   if (!net->getFrNet()) {
-//     return;
-//   }
-//   auto pins = getNetPins(net->getFrNet());
-//   if (!pins) {
-//     return;
-//   }
-
-//   for (auto pin: *pins) {
-//     auto obj = pin.first;
-//     auto zIdx = pin.second.first;
-//     auto box = pin.second.second;
-//     if (obj->typeId() == frcTerm) {
-//       // bloat dist is pre calculated and adjusted to box
-//       initMazeCost_pin_helper(box, 0, zIdx, isAddPathCost);
-//     } else if (obj->typeId() == frcInstTerm) {
-
-//     }
-//   }
-// }
-
-// void FlexDRWorker::initMazeCost_pin_getFrTerms() {
-//   vector<rq_rptr_value_t<frBlockObject> > result;
-//   frBox box;
-//   //frCoord width = 0;
-//   frCoord bloatDist = 0;
-//   frMIdx  zIdx = 0;
-//   map<frNet*, set<frBlockObject*> > frNet2Terms;
-//   for (auto layerNum = getTech()->getBottomLayerNum(); layerNum <= getTech()->getTopLayerNum(); ++layerNum) {
-//     bool isRoutingLayer = true;
-//     result.clear();
-//     if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
-//       isRoutingLayer = true;
-//       zIdx = gridGraph.getMazeZIdx(layerNum);
-//     } else if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::CUT) {
-//       isRoutingLayer = false;
-//       if (getTech()->getBottomLayerNum() <= layerNum - 1 && getTech()->getLayer(layerNum - 1)->getType() == frLayerTypeEnum::ROUTING) {
-//         zIdx = gridGraph.getMazeZIdx(layerNum - 1);
-//       } else {
-//         continue;
-//       }
-//     } else {
-//       continue;
-//     }
-//     //width = getTech()->getLayer(layerNum)->getWidth();
-//     getRegionQuery()->query(getExtBox(), layerNum, result);
-//     for (auto &[boostb, obj]: result) {
-//       if (obj->typeId() == frcTerm) {
-//         frNet2Terms[static_cast<frTerm*>(obj)->getNet()].insert(obj);
-//       } else if (obj->typeId() == frcInstTerm) {
-//         frNet2Terms[static_cast<frInstTerm*>(obj)->getNet()].insert(obj);
-//       // snet
-//       } else if (obj->typeId() == frcPathSeg) {
-//         ;
-//       // snet
-//       } else if (obj->typeId() == frcVia) {
-//         ;
-//       } else if (obj->typeId() == frcBlockage) {
-//         ;
-//       } else if (obj->typeId() == frcInstBlockage) {
-//         ;
-//       } else {
-//         cout <<"Warning: unsupported type in initMazeCost_pin" <<endl;
-//       }
-//     }
-//   }
-
-// }
-
 // init maze cost for snet objs and blockages
 void FlexDRWorker::initMazeCost_fixedObj() {
   vector<rq_rptr_value_t<frBlockObject> > result;
@@ -207,51 +137,7 @@ void FlexDRWorker::initMazeCost_fixedObj() {
     getRegionQuery()->query(getExtBox(), layerNum, result);
     // process blockage first, then unblock based on pin shape
     for (auto &[boostb, obj]: result) {
-      // term no bloat
-      // if (obj->typeId() == frcTerm) {
-      //   frNet2Terms[static_cast<frTerm*>(obj)->getNet()].insert(obj);
-      // } else if (obj->typeId() == frcInstTerm) {
-      //   frNet2Terms[static_cast<frInstTerm*>(obj)->getNet()].insert(obj);
-      //   box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-      //   if (isRoutingLayer) {
-      //     // block via edge, if indeed legal via access, later code will unblock
-      //     modBlockedVia(box, zIdx, true);
-      //   } else {
-      //     modCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, false);
-      //   }
-      // // snet
-      // } else if (obj->typeId() == frcPathSeg) {
-      //   if (QUICKDRCTEST) {
-      //     auto ps = static_cast<frPathSeg*>(obj);
-      //     cout <<"  initMazeCost_snet " <<ps->getNet()->getName() <<endl;
-      //   }
-      //   box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-      //   // assume only routing layer
-      //   modMinSpacingCostPlaner(box, zIdx, 3);
-      //   modMinSpacingCostVia(box, zIdx, 3, true,  true);
-      //   modMinSpacingCostVia(box, zIdx, 3, false, true);
-      //   modEolSpacingCost(box, zIdx, 3);
-      // // snet
-      // } else if (obj->typeId() == frcVia) {
-      //   if (QUICKDRCTEST) {
-      //     auto via = static_cast<frVia*>(obj);
-      //     cout <<"  initMazeCost_snet " <<via->getNet()->getName() <<endl;
-      //   }
-      //   box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-      //   if (isRoutingLayer) {
-      //     // assume only routing layer
-      //     modMinSpacingCostPlaner(box, zIdx, 3);
-      //     modMinSpacingCostVia(box, zIdx, 3, true,  false);
-      //     modMinSpacingCostVia(box, zIdx, 3, false, false);
-      //     modEolSpacingCost(box, zIdx, 3);
-      //   } else {
-      //     modCutSpacingCost(box, zIdx, 3);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, false);
-      //   }
-      // } else
+
       if (obj->typeId() == frcBlockage) {
         if (QUICKDRCTEST) {
           //auto blk = static_cast<frBlockage*>(obj);
@@ -360,48 +246,7 @@ void FlexDRWorker::initMazeCost_fixedObj() {
           modInterLayerCutSpacingCost(box, zIdx, 3, false);
         }
       }
-      // else if (obj->typeId() == frcBlockage) {
-      //   if (QUICKDRCTEST) {
-      //     //auto blk = static_cast<frBlockage*>(obj);
-      //     cout <<"  initMazeCost_blockage block" <<endl;
-      //   }
-      //   box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-      //   if (isRoutingLayer) {
-      //     // assume only routing layer
-      //     modMinSpacingCostPlaner(box, zIdx, 3, true);
-      //     modMinSpacingCostVia(box, zIdx, 3, true,  false, true);
-      //     modMinSpacingCostVia(box, zIdx, 3, false, false, true);
-      //     modEolSpacingCost(box, zIdx, 3);
-      //   } else {
-      //     modCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, false);
-      //   }
-      // } else if (obj->typeId() == frcInstBlockage) {
-      //   if (QUICKDRCTEST) {
-      //     auto blk = static_cast<frInstBlockage*>(obj);
-      //     cout <<"  initMazeCost_instBlockage " <<blk->getInst()->getName() <<"/OBS" <<endl;
-      //   }
-      //   box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-      //   //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //   //cout <<"inst blk here (" <<box.left()  / dbu <<", " <<box.bottom() / dbu <<") ("
-      //   //                         <<box.right() / dbu <<", " <<box.top()    / dbu <<") "
-      //   //     <<getDesign()->getTech()->getLayer(layerNum)->getName() <<endl;
 
-      //   if (isRoutingLayer) {
-      //     // assume only routing layer
-      //     modMinSpacingCostPlaner(box, zIdx, 3, true);
-      //     modMinSpacingCostVia(box, zIdx, 3, true,  false, true);
-      //     modMinSpacingCostVia(box, zIdx, 3, false, false, true);
-      //     modEolSpacingCost(box, zIdx, 3);
-      //   } else {
-      //     modCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, true);
-      //     modInterLayerCutSpacingCost(box, zIdx, 3, false);
-      //   }
-      // } else {
-      //   cout <<"Warning: unsupported type in initMazeCost_fixedObj" <<endl;
-      // }
     }
   }
 
@@ -439,24 +284,6 @@ void FlexDRWorker::initMazeCost_terms(const set<frBlockObject*> &objs, bool isAd
             frBox box;
             instPinRect.getBBox(box);
 
-            // add cost
-            // bool isRoutingLayer = true;
-            // if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
-            //   isRoutingLayer = true;
-            //   zIdx = gridGraph.getMazeZIdx(layerNum);
-            // } else if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::CUT) {
-            //   isRoutingLayer = false;
-            //   if (getTech()->getBottomLayerNum() <= layerNum - 1 && getTech()->getLayer(layerNum - 1)->getType() == frLayerTypeEnum::ROUTING) {
-            //     zIdx = gridGraph.getMazeZIdx(layerNum - 1);
-            //   } else {
-            //     continue;
-            //   }
-            // } else {
-            //   continue;
-            // }
-
-            // frCoord bloatDist = getDesign()->getTech()->getLayer(layerNum)->getWidth();
-            // initMazeCost_pin_helper(box, bloatDist, zIdx, isAddPathCost);
             bool isRoutingLayer = true;
             if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
               isRoutingLayer = true;
@@ -602,182 +429,10 @@ void FlexDRWorker::initMazeCost_planarTerm() {
           }
         }
       }
-      // else if (obj->typeId() == frcInstTerm) {
-      //   if (layerNum <= VIA_ACCESS_LAYERNUM) {
-      //     continue;
-      //   }
-      //   box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-      //   auto pinWidth = min(box.right() - box.left(), box.top() - box.bottom());
-      //   if (pinWidth >= width * 2) {
-      //     continue;
-      //   }
-      //   bool isPinRectHorz = (box.right() - box.left()) > (box.top() - box.bottom());
-      //   FlexMazeIdx mIdx1, mIdx2;
-      //   gridGraph.getIdxBox(mIdx1, mIdx2, box);
-      //   for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
-      //     for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
-      //       FlexMazeIdx mIdx(i, j, zIdx);
-      //       gridGraph.setBlocked(i, j, zIdx, frDirEnum::U);
-      //       gridGraph.setBlocked(i, j, zIdx, frDirEnum::D);
-      //       if (isPinRectHorz) {
-      //         gridGraph.setBlocked(i, j, zIdx, frDirEnum::N);
-      //         gridGraph.setBlocked(i, j, zIdx, frDirEnum::S);
-      //         initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::E, 10 * width, false);
-      //         initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::W, 10 * width, false);
-      //       } else {
-      //         gridGraph.setBlocked(i, j, zIdx, frDirEnum::W);
-      //         gridGraph.setBlocked(i, j, zIdx, frDirEnum::E);
-      //         initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::N, 10 * width, false);
-      //         initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::S, 10 * width, false);
-      //       }
-      //     }
-      //   }
-      // }
+
     }
   }
 }
-
-// void FlexDRWorker::initMazeCost_pin() {
-//   vector<rq_rptr_value_t<frBlockObject> > result;
-//   frBox box;
-//   //frCoord width = 0;
-//   frCoord bloatDist = 0;
-//   frMIdx  zIdx = 0;
-//   for (auto layerNum = getTech()->getBottomLayerNum(); layerNum <= getTech()->getTopLayerNum(); ++layerNum) {
-//     bool isRoutingLayer = true;
-//     result.clear();
-//     if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
-//       isRoutingLayer = true;
-//       zIdx = gridGraph.getMazeZIdx(layerNum);
-//     } else if (getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::CUT) {
-//       isRoutingLayer = false;
-//       if (getTech()->getBottomLayerNum() <= layerNum - 1 && getTech()->getLayer(layerNum - 1)->getType() == frLayerTypeEnum::ROUTING) {
-//         zIdx = gridGraph.getMazeZIdx(layerNum - 1);
-//       } else {
-//         continue;
-//       }
-//     } else {
-//       continue;
-//     }
-//     //width = getTech()->getLayer(layerNum)->getWidth();
-//     getRegionQuery()->query(getExtBox(), layerNum, result);
-//     for (auto &[boostb, obj]: result) {
-//       // term no bloat
-//       if (obj->typeId() == frcTerm) {
-//         // box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
-//         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-//         // bloatDist = 0;
-//         bloatDist = getDesign()->getTech()->getLayer(layerNum)->getWidth() / 2;
-//         initMazeCost_pin_helper(box, bloatDist, zIdx);
-//         // add to owner2pins for net-based shape cost manipulation
-//         if (static_cast<frTerm*>(obj)->hasNet()) {
-//           owner2pins[static_cast<frTerm*>(obj)->getNet()].push_back(make_pair(obj, make_pair(zIdx, box)));
-//         }
-//       // instterm bloat
-//       } else if (obj->typeId() == frcInstTerm) {
-//         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-//         // assume only routing layer
-//         if (QUICKDRCTEST) {
-//           auto instTerm = static_cast<frInstTerm*>(obj);
-//           cout <<"  initMazeCost_pin " <<instTerm->getInst()->getName() <<"/" <<instTerm->getTerm()->getName() <<endl;
-//         }
-//         if (isRoutingLayer) {
-//           modMinSpacingCostPlaner(box, zIdx, 3);
-//           modMinSpacingCostVia(box, zIdx, 3, true,  false);
-//           modMinSpacingCostVia(box, zIdx, 3, false, false);
-//           modEolSpacingCost(box, zIdx, 3);
-//         } else {
-//           modCutSpacingCost(box, zIdx, 3);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, true);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, false);
-//         }
-//         // temporary solution, only add cost around macro pins
-//         if (static_cast<frInstTerm*>(obj)->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK ||
-//             static_cast<frInstTerm*>(obj)->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD ||
-//             static_cast<frInstTerm*>(obj)->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD_POWER ||
-//             static_cast<frInstTerm*>(obj)->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING) {
-//           modMinimumcutCostVia(box, zIdx, 3, true);
-//           modMinimumcutCostVia(box, zIdx, 3, false);
-//         }
-//         // add to owner2pins for net-based shape cost manipulation
-//         if (static_cast<frInstTerm*>(obj)->hasNet()) {
-//           owner2pins[static_cast<frInstTerm*>(obj)->getNet()].push_back(make_pair(obj, make_pair(zIdx, box)));
-//         }
-//       // snet
-//       } else if (obj->typeId() == frcPathSeg) {
-//         if (QUICKDRCTEST) {
-//           auto ps = static_cast<frPathSeg*>(obj);
-//           cout <<"  initMazeCost_snet " <<ps->getNet()->getName() <<endl;
-//         }
-//         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-//         // assume only routing layer
-//         modMinSpacingCostPlaner(box, zIdx, 3);
-//         modMinSpacingCostVia(box, zIdx, 3, true,  true);
-//         modMinSpacingCostVia(box, zIdx, 3, false, true);
-//         modEolSpacingCost(box, zIdx, 3);
-//       // snet
-//       } else if (obj->typeId() == frcVia) {
-//         if (QUICKDRCTEST) {
-//           auto via = static_cast<frVia*>(obj);
-//           cout <<"  initMazeCost_snet " <<via->getNet()->getName() <<endl;
-//         }
-//         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-//         if (isRoutingLayer) {
-//           // assume only routing layer
-//           modMinSpacingCostPlaner(box, zIdx, 3);
-//           modMinSpacingCostVia(box, zIdx, 3, true,  false);
-//           modMinSpacingCostVia(box, zIdx, 3, false, false);
-//           modEolSpacingCost(box, zIdx, 3);
-//         } else {
-//           modCutSpacingCost(box, zIdx, 3);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, true);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, false);
-//         }
-//       } else if (obj->typeId() == frcBlockage) {
-//         if (QUICKDRCTEST) {
-//           //auto blk = static_cast<frBlockage*>(obj);
-//           cout <<"  initMazeCost_blockage block" <<endl;
-//         }
-//         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-//         if (isRoutingLayer) {
-//           // assume only routing layer
-//           modMinSpacingCostPlaner(box, zIdx, 3, true);
-//           modMinSpacingCostVia(box, zIdx, 3, true,  false, true);
-//           modMinSpacingCostVia(box, zIdx, 3, false, false, true);
-//           //modEolSpacingCost(box, zIdx, 3); // OBS do not have eol
-//         } else {
-//           modCutSpacingCost(box, zIdx, 3, true);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, true);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, false);
-//         }
-//       } else if (obj->typeId() == frcInstBlockage) {
-//         if (QUICKDRCTEST) {
-//           auto blk = static_cast<frInstBlockage*>(obj);
-//           cout <<"  initMazeCost_instBlockage " <<blk->getInst()->getName() <<"/OBS" <<endl;
-//         }
-//         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-//         //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-//         //cout <<"inst blk here (" <<box.left()  / dbu <<", " <<box.bottom() / dbu <<") ("
-//         //                         <<box.right() / dbu <<", " <<box.top()    / dbu <<") "
-//         //     <<getDesign()->getTech()->getLayer(layerNum)->getName() <<endl;
-
-//         if (isRoutingLayer) {
-//           // assume only routing layer
-//           modMinSpacingCostPlaner(box, zIdx, 3, true);
-//           modMinSpacingCostVia(box, zIdx, 3, true,  false, true);
-//           modMinSpacingCostVia(box, zIdx, 3, false, false, true);
-//           //modEolSpacingCost(box, zIdx, 3); // OBS do not have eol
-//         } else {
-//           modCutSpacingCost(box, zIdx, 3, true);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, true);
-//           modInterLayerCutSpacingCost(box, zIdx, 3, false);
-//         }
-//       } else {
-//         cout <<"Warning: unsupported type in initMazeCost_pin" <<endl;
-//       }
-//     }
-//   }
-// }
 
 void FlexDRWorker::addToCostGrids(const Rectangle &region, std::set<std::pair<frMIdx, frMIdx> > &costGrids) {
   frMIdx startXIdx, endXIdx, startYIdx, endYIdx;
@@ -926,55 +581,6 @@ void FlexDRWorker::initMazeCost_boundary_helper(drNet* net, bool isAddPathCost) 
     } else {
       subPathCost(connFig.get());
     }
-    //if (connFig->typeId() == drcPathSeg) {
-    //  auto obj = static_cast<drPathSeg*>(connFig.get());
-    //  frPoint bp, ep;
-    //  obj->getPoints(bp, ep);
-    //  auto &box = getRouteBox();
-    //  frCoord dxbp = max(max(box.left()   - bp.x(), bp.x() - box.right()), 0);
-    //  frCoord dybp = max(max(box.bottom() - bp.y(), bp.y() - box.top()),   0);
-    //  frCoord dxep = max(max(box.left()   - ep.x(), ep.x() - box.right()), 0);
-    //  frCoord dyep = max(max(box.bottom() - ep.y(), ep.y() - box.top()),   0);
-    //  // boundary segment as if it does not exist
-    //  if (dxbp + dybp == 0 || dxep + dyep == 0) {
-    //    if (TEST) {
-    //      cout <<"  initMazeCost_boundary_helper true bound dist(bp, ep) = ("
-    //           <<dxbp <<", " <<dybp <<") ("
-    //           <<dxep <<", " <<dyep <<") "
-    //           <<net->getFrNet()->getName();
-    //    }
-    //    if (isAddPathCost) {
-    //      addPathCost(obj);
-    //    } else {
-    //      subPathCost(obj);
-    //    }
-    //  } else {
-    //    if (TEST) {
-    //      FlexMazeIdx bi, ei;
-    //      obj->getMazeIdx(bi, ei);
-    //      cout <<"  initMazeCost_boundary_helper true bound not entered dist(bp, ep) = ("
-    //           <<dxbp <<", " <<dybp <<") ("
-    //           <<dxep <<", " <<dyep <<") "
-    //           <<net->getFrNet()->getName() <<" "
-    //           <<bi <<" -- " <<ei <<endl;
-    //    }
-    //  }
-    // via as if same-net metal spacing does not exist,
-    // e.g., via eol on metal layer may be false because metal is connected
-    //   --> DRC engine to add cost if true eol
-    // currently prl and tw are also included to avoid pessimistism
-    // after adding via spacing rule, addPathCost should add an argument to allow only metal rules
-    // via spacing should still be applied
-    //} else if (connFig->typeId() == drcVia) {
-    //  auto obj = static_cast<drVia*>(connFig.get());
-    //  if (TEST) {
-    //    cout <<"  initMazeCost_boundary_helper false bound " <<net->getFrNet()->getName();
-    //  }
-    //  if (isAddPathCost) {
-    //    addPathCost(obj);
-    //  } else {
-    //    subPathCost(obj);
-    //  }
-    //}
+
   }
 }

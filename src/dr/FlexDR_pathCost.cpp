@@ -770,30 +770,7 @@ void FlexDRWorker::modMinimumcutCostVia(const frBox &box, frMIdx z, int type, bo
       }
 
     }
-    //// has length, check via out of pin
-    //if (con->hasLength() && length1 > con->getLength() && width1 > con->getWidth()) {
-    //  bool checkVia2 = false;
-    //  if (!con->hasConnection()) {
-    //    checkVia2 = true;
-    //  } else {
-    //    if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia2Above) {
-    //      checkVia2 = true;
-    //    } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia2Above) {
-    //      checkVia2 = true;
-    //    }
-    //  }
-    //  if (!checkVia2) {
-    //    continue;
-    //  }
-    //  // block via outside of pin
-    //  frCoord dist = con->getDistance();
-    //  // assumes width always > 2
-    //  bx.set(box.left()   - dist - (viaBox.right() - 0) + 1,
-    //         box.bottom() - dist - (viaBox.top() - 0) + 1,
-    //         box.right()  + dist + (0 - viaBox.left())  - 1,
-    //         box.top()    + dist + (0 - viaBox.bottom()) - 1);
-    //  gridGraph.getIdxBox(mIdx1, mIdx2, bx);
-    //}
+
   }
 }
 
@@ -1606,18 +1583,7 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
     auto obj = static_cast<drPatchWire*>(connFig);
     //auto net = obj->getNet();
     frMIdx zIdx = gridGraph.getMazeZIdx(obj->getLayerNum());
-    // FlexMazeIdx bi, ei;
-    // obj->getMazeIdx(bi, ei);
-    // if (TEST) {
-    //   cout <<"  ";
-    //   if (isAddPathCost) {
-    //     cout <<"add";
-    //   } else {
-    //     cout <<"sub";
-    //   }
-    //   cout <<"PsCost for " <<bi <<" -- " <<ei <<endl;
-    // }
-    // new
+
     frBox box;
     obj->getBBox(box);
 

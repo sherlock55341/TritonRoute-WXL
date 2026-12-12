@@ -83,22 +83,7 @@ bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
   // int prevSize = apset.size();
   // set<pair<frPoint, frLayerNum> > prevApset = apset, diffApset;
   prepPoint_pin_genPoints(tmpAps, apset, pin, instTerm, pinShapes, lowerType, upperType);
-  // std::set_difference(apset.begin(), apset.end(), prevApset.begin(), prevApset.end(), std::inserter(diffApset, diffApset.end()));
-  // int currSize = apset.size();
-  // if (instTerm->getInst()->getName() == string("dcnt_reg_3_") && instTerm->getTerm()->getName() == string("Q")) {
-  //   cout << "dcnt_reg_3_/" << instTerm->getTerm()->getName() <<" has " << currSize - prevSize
-  //        << " new access points with lowerType = " << lowerType
-  //        << " and upperType = " << upperType << "\n";
-  //   // for (auto ap: diffApset) {
-  //   //   cout << "  (" << ap.first.x() / 2000.0 << ", " << ap.first.y() / 2000.0 << ", " << ap.second << ")\n";
-  //   // }
-  // }
-  // if (instTerm->getInst()->getRefBlock()->getName() == string("gf14_1rw_d128_w116_m2_bit_mod") && pin->getTerm()->getName() == string("EMAS")) {
-  //   cout << "apset.size() " << apset.size() << endl;
-  //   for (auto ap: apset) {
-  //     cout << " ap (" << ap.first.x() / 2000.0 << ", " << ap.first.y() / 2000.0 << ")\n";
-  //   }
-  // }
+
   prepPoint_pin_checkPoints(tmpAps, pinShapes, pin, instTerm);
   if (isStdCellPin) {
     #pragma omp atomic
@@ -210,16 +195,7 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
       exit(1);
     } else {
       for (auto &ap: aps) {
-        // if (instTerm->getInst()->getRefBlock()->getName() == string("INVP_X1F_A9PP84TR_C14") && instTerm->getTerm()->getName() == string("Y")) {
-        //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //  frPoint pt;
-        //  for (auto &ap: aps) {
-        //    ap->getPoint(pt);
-        //    cout <<"checked ap@(" <<pt.x() / dbu <<", " <<pt.y() / dbu <<") "
-        //         <<getDesign()->getTech()->getLayer(ap->getLayerNum())->getName() <<" , cost="
-        //         <<ap->getCost() <<endl;
-        //  }
-        // }
+
         pin->getPinAccess(it->second)->addAccessPoint(ap);
       }
     }

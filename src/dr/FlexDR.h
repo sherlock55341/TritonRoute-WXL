@@ -272,7 +272,7 @@ namespace fr {
                  pinCnt(0), initNumMarkers(0),
                  apSVia(), fixedObjs(), planarHistoryMarkers(), viaHistoryMarkers(), 
                  historyMarkers(std::vector<std::set<FlexMazeIdx> >(3)),
-                 nets(), owner2nets(), owner2pins(), gridGraph(drIn->getDesign(), this), markers(), rq(this), gcWorker(nullptr) /*, drcWorker(drIn->getDesign())*/ {}
+                 nets(), owner2nets(), owner2pins(), gridGraph(drIn->getDesign(), this), markers(), rq(this), gcWorker(nullptr) {}
     // setters
     void setRouteBox(const frBox &boxIn) {
       routeBox.set(boxIn);
@@ -544,7 +544,7 @@ namespace fr {
     FlexGCWorker*                           gcWorker;
 
     // persistent drc worker
-    //DRCWorker                               drcWorker;
+
 
     // init
     void init();
@@ -767,7 +767,6 @@ namespace fr {
     int         routeNet_postAstarAddPathMetal_isClean(const FlexMazeIdx &bpIdx, bool isPatchHorz, bool isPatchLeft, frCoord patchLength);
     void        routeNet_postAstarAddPatchMetal_addPWire(drNet* net, const FlexMazeIdx &bpIdx, bool isPatchHorz, bool isPatchLeft, frCoord patchLength, frCoord patchWidth);
     void        routeNet_postRouteAddPathCost(drNet* net);
-    void        routeNet_postRouteAddPatchMetalCost(drNet* net);
 
     // drc
     void route_drc();

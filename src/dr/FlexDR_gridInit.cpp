@@ -165,15 +165,7 @@ void FlexDRWorker::initTrackCoords_pin(drNet* net,
       } else {
         cout <<"Error: initTrackCoords cannot add non-pref track" <<endl;
       }
-      //if (net->getFrNet() && net->getFrNet()->getName() == string("sa13_1_")) {
-      //  if (pin->getFrTerm() && pin->getFrTerm()->typeId() == frcInstTerm) {
-      //    frInstTerm* instTerm = (frInstTerm*)pin->getFrTerm();
-      //    // if (instTerm->getInst()->getRefBlock()->getName() == "DFFSQ_X1N_A10P5PP84TR_C14_mod" && instTerm->getTerm()->getName() == "Q") {
-      //    //   cout << "  initTrackCoords ap (" << pt.x() / 2000.0 << ", " << pt.y() / 2000.0 << ")\n";
-      //    //   cout << "    lNum = " << lNum << ", lNum2 = " << lNum2 << endl;
-      //    // }
-      //  }
-      //}
+
       if (getTech()->getLayer(lNum)->getDir() == frcHorzPrefRoutingDir) {
         yMap[pt.y()][lNum] = nullptr;
       } else {
@@ -589,23 +581,6 @@ void FlexDRWorker::initMazeCost_ap() {
         } else {
           gridGraph.resetBlocked(mi.x(), mi.y(), mi.z(), frDirEnum::D);
         }
-
-        //if (ap->hasValidAccess(frDirEnum::E) ||
-        //    ap->hasValidAccess(frDirEnum::S) ||
-        //    ap->hasValidAccess(frDirEnum::W) ||
-        //    ap->hasValidAccess(frDirEnum::N)) {
-        //  gridGraph.resetShapePlanar(mi.x(), mi.y(), mi.z());
-        //}
-        // currently hasValidAccess down is somehow true......
-        //if (ap->hasValidAccess(frDirEnum::D)) {
-        //  gridGraph.resetShapeVia(mi.x(), mi.y(), mi.z() - 1);
-        //}
-
-        // set when routing this net
-        //if (ap->hasValidAccess(frDirEnum::U)) {
-        //  gridGraph.resetShapeVia(mi.x(), mi.y(), mi.z());
-        //  //gridGraph.resetShapePlanar(mi.x(), mi.y(), mi.z());
-        //}
 
         if (ap->hasAccessViaDef(frDirEnum::U)) {
           gridGraph.setSVia(mi.x(), mi.y(), mi.z());

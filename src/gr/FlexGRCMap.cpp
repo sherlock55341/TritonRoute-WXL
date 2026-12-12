@@ -94,30 +94,6 @@ void FlexGRCMap::initFrom3D(FlexGRCMap *cmap3D) {
     zIdx++;
   }
 
-  // for (unsigned xIdx = 0; xIdx < xgp->getCount(); xIdx++) {
-  //   for (unsigned yIdx = 0; yIdx < ygp->getCount(); yIdx++) {
-  //     bool isHAllBlocked = true;
-  //     bool isVAllBlocked = true;
-  //     zIdx = 0;
-  //     for (auto &[layerIdx, dir]: cmap3D->getZMap()) {
-  //       if (dir == frPrefRoutingDirEnum::frcHorzPrefRoutingDir) {
-  //         if (!cmap3D->hasBlock(xIdx, yIdx, zIdx, frDirEnum::E)) {
-  //           isHAllBlocked = false;
-  //         }
-  //       } else if (dir == frPrefRoutingDirEnum::frcVertPrefRoutingDir) {
-  //         if (!cmap3D->hasBlock(xIdx, yIdx, zIdx, frDirEnum::N)) {
-  //           isVAllBlocked = false;
-  //         }
-  //       }
-  //       zIdx++;
-  //     }
-
-  //     // block
-  //     setBlock(xIdx, yIdx, 0, frDirEnum::E, isHAllBlocked);
-  //     setBlock(xIdx, yIdx, 0, frDirEnum::N, isVAllBlocked);
-  //   }
-  // }
-
   for (unsigned xIdx = 0; xIdx < xgp->getCount(); xIdx++) {
     for (unsigned yIdx = 0; yIdx < ygp->getCount(); yIdx++) {
       zIdx = 0;

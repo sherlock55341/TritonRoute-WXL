@@ -82,21 +82,7 @@ frCoord FlexDR::init_via2viaMinLen_minimumcut1(frLayerNum lNum, frViaDef* viaDef
   //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
 
   for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
-    //// two via enclsoure <= width, minimumcut rule not applied
-    //if (defaultWidth <= con->getWidth() && width1 <= con->getWidth() && width2 <= con->getWidth()) {
-    //  continue;
-    //}
-    //// skip if hasConnection but no via satisfies
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE &&
-    //    !isVia1Above && !isVia2Above) {
-    //  continue;
-    //}
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW &&
-    //    isVia1Above && isVia2Above) {
-    //  continue;
-    //}
-    // check via2cut to via1metal
-    // no length OR metal1 shape satisfies --> check via2
+
     if ((!con->hasLength() || (con->hasLength() && length1 > con->getLength())) &&
         width1 > con->getWidth()) {
       bool checkVia2 = false;
@@ -470,21 +456,7 @@ frCoord FlexDR::init_via2viaMinLenNew_minimumcut1(frLayerNum lNum, frViaDef* via
   //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
 
   for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
-    //// two via enclsoure <= width, minimumcut rule not applied
-    //if (defaultWidth <= con->getWidth() && width1 <= con->getWidth() && width2 <= con->getWidth()) {
-    //  continue;
-    //}
-    //// skip if hasConnection but no via satisfies
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE &&
-    //    !isVia1Above && !isVia2Above) {
-    //  continue;
-    //}
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW &&
-    //    isVia1Above && isVia2Above) {
-    //  continue;
-    //}
-    // check via2cut to via1metal
-    // no length OR metal1 shape satisfies --> check via2
+
     if ((!con->hasLength() || (con->hasLength() && length1 > con->getLength())) &&
         width1 > con->getWidth()) {
       bool checkVia2 = false;

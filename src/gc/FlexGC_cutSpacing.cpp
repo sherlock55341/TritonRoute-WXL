@@ -319,34 +319,6 @@ void FlexGCWorker::checkCutSpacing_spc_diff_layer(gcRect* rect1, gcRect* rect2,
   gtl::center(center2, *rect2);
   frCoord distSquare = 0;
 
-  //if (con->hasStack() && con->hasSameNet() && net1 == net2) {
-  //  //auto xLen1 = gtl::delta(*rect1, gtl::HORIZONTAL);
-  //  //auto yLen1 = gtl::delta(*rect1, gtl::VERTICAL);
-  //  //auto xLen2 = gtl::delta(*rect2, gtl::HORIZONTAL);
-  //  //auto yLen2 = gtl::delta(*rect2, gtl::VERTICAL);
-  //  //if (xLen1 < xLen2 && yLen1 < yLen2) {
-  //  //  if (gtl::contains(*rect2, *rect1)) {
-  //  //    return;
-  //  //  }
-  //  //}
-  //  //if (xLen1 > xLen2 && yLen1 > yLen2) {
-  //  //  if (gtl::contains(*rect1, *rect2)) {
-  //  //    return;
-  //  //  }
-  //  //}
-  //  if (gtl::contains(*rect1, *rect2) || gtl::contains(*rect2, *rect1)) {
-  //    return;
-  //  }
-  //  //if (xLen1 == xLen2 && yLen1 == yLen2) {
-  //  //  if (center1 == center2) {
-  //  //    return;
-  //  //  }
-  //  //  if (reqSpcValSquare == 0) {
-  //  //    return;
-  //  //  }
-  //  //}
-  //}
-
   if (con->hasCenterToCenter()) {
     distSquare = gtl::distance_squared(center1, center2);
   } else {
@@ -484,57 +456,6 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* ptr1, gcRect* ptr2, frCutSpacing
     checkCutSpacing_spc_diff_layer(ptr1, ptr2, markerRect, con);
   }
 }
-
-// bool FlexGCWorker::checkCutSpacing_main_hasAdjCuts(gcRect* rect, frCutSpacingConstraint* con) {
-//   // no adj cut rule, must proceed checking
-//   if (!con->isAdjacentCuts()) {
-//     return true;
-//   }
-//   // rect is obs, must proceed regardless of numCuts
-//   if (rect->getNet()->getOwner() &&
-//       (rect->getNet()->getOwner()->typeId() == frcInstBlockage ||
-//        rect->getNet()->getOwner()->typeId() == frcBlockage)) {
-//     return true;
-//   }
-
-//   auto layerNum = rect->getLayerNum();
-//   auto cutWithinSquare = con->getCutWithin();
-//   box_t queryBox;
-//   myBloat(*rect, cutWithinSquare, queryBox);
-//   cutWithinSquare *= cutWithinSquare;
-//   auto &workerRegionQuery = getWorkerRegionQuery();
-//   vector<rq_rptr_value_t<gcRect> > result;
-//   workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
-//   int reqNumCut = con->getAdjacentCuts();
-//   int cnt = -1;
-//   gtl::point_data<frCoord> center1, center2;
-//   gtl::center(center1, *rect);
-//   // count adj cuts
-//   for (auto &[objBox, ptr]: result) {
-//     frCoord distSquare = 0;
-//     if (con->hasCenterToCenter()) {
-//       gtl::center(center2, *ptr);
-//       distSquare = gtl::distance_squared(center1, center2);
-//     } else {
-//       distSquare = gtl::square_euclidean_distance(*rect, *ptr);
-//     }
-//     if (distSquare >= cutWithinSquare) {
-//       continue;
-//     }
-//     if (ptr->getNet()->getOwner() &&
-//         (ptr->getNet()->getOwner()->typeId() == frcInstBlockage ||
-//          ptr->getNet()->getOwner()->typeId() == frcBlockage)) {
-//       cnt += reqNumCut;
-//     } else {
-//       cnt++;
-//     }
-//   }
-//   if (cnt >= reqNumCut) {
-//     return true;
-//   } else {
-//     return false;
-//   }
-// }
 
 bool FlexGCWorker::checkCutSpacing_main_hasAdjCuts(gcRect* rect, frCutSpacingConstraint* con) {
   // no adj cut rule, must proceed checking

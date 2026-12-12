@@ -40,23 +40,7 @@ bool FlexGCWorker::checkMetalEndOfLine_eol_isEolEdge(gcSegment *edge, frSpacingE
   // skip if non convex edge
   auto prevEdge = edge->getPrevEdge();
   auto nextEdge = edge->getNextEdge();
-  // using gtl default generation of hole polygon from polyset, 1 means convex
-  //if (gtl::orientation(*prevEdge, *edge) == 1 && gtl::orientation(*edge, *nextEdge) == 1) {
-  //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-  //  cout <<"both 1 (" <<prevEdge->low().x()  / dbu <<", " <<prevEdge->low().y()  / dbu <<") --> ("
-  //                    <<edge->low().x()      / dbu <<", " <<edge->low().y()      / dbu <<") --> ("
-  //                    <<nextEdge->low().x()  / dbu <<", " <<nextEdge->low().y()  / dbu <<") --> ("
-  //                    <<nextEdge->high().x() / dbu <<", " <<nextEdge->high().y() / dbu <<") "
-  //                    <<getDesign()->getTech()->getLayer(edge->getLayerNum())->getName() <<endl;
-  //}
-  //if (gtl::orientation(*prevEdge, *edge) == -1 && gtl::orientation(*edge, *nextEdge) == -1) {
-  //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-  //  cout <<"both -1 (" <<prevEdge->low().x() / dbu <<", " <<prevEdge->low().y()  / dbu <<") --> ("
-  //                    <<edge->low().x()      / dbu <<", " <<edge->low().y()      / dbu <<") --> ("
-  //                    <<nextEdge->low().x()  / dbu <<", " <<nextEdge->low().y()  / dbu <<") --> ("
-  //                    <<nextEdge->high().x() / dbu <<", " <<nextEdge->high().y() / dbu <<") "
-  //                    <<getDesign()->getTech()->getLayer(edge->getLayerNum())->getName() <<endl;
-  //}
+
   if (!(gtl::orientation(*prevEdge, *edge) == 1 && gtl::orientation(*edge, *nextEdge) == 1)) {
     return false;
   }
@@ -278,19 +262,6 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasEol_helper(gcSegment *edge1, gcSeg
       return;
     }
   }
-  //{
-  //  using namespace boost::polygon::operators;
-  //  gtl::polygon_90_set_data<frCoord> polys1, polys2;
-  //  polys1 += net1->getPolygons(layerNum, false);
-  //  polys1 += net1->getPolygons(layerNum, true);
-  //  auto intersection_polys1 = polys1 & markerRect;
-  //  polys2 += net2->getPolygons(layerNum, false);
-  //  polys2 += net2->getPolygons(layerNum, true);
-  //  auto intersection_polys2 = polys2 & markerRect;
-  //  if (!(gtl::empty(intersection_polys1) && gtl::empty(intersection_polys2))) {
-  //    return;
-  //  }
-  //}
 
   auto marker = make_unique<frMarker>();
   frBox box(gtl::xl(markerRect), gtl::yl(markerRect), gtl::xh(markerRect), gtl::yh(markerRect));

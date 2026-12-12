@@ -42,144 +42,12 @@ using namespace std;
 using namespace fr;
 using namespace boost::polygon::operators;
 
-// void io::Parser::initDefaultVias() {
-//   for (int layerNum = 1; layerNum < (int)tech->getLayers().size(); layerNum += 2) {
-//     map<frViaDef*, bool>    isWithinLayer1;
-//     map<frViaDef*, bool>    isWithinLayer2;
-//     map<frViaDef*, frCoord> layer1Area;
-//     map<frViaDef*, frCoord> layer2Area;
-//     map<frViaDef*, int>     numCuts;
-//     for (auto &uViaDef: tech->getVias()) {
-//       auto viaDef = uViaDef.get();
-//       if (viaDef->getCutLayerNum() == layerNum && viaDef->getDefault()) {
-//         std::cout << "add " << viaDef->getName() << " to layer " << layerNum << "\n";
-//         tech->getLayer(layerNum)->addViaDef(viaDef);
-//         numCuts[viaDef] = viaDef->getCutFigs().size();
-//         isWithinLayer1[viaDef] = true;
-//         isWithinLayer2[viaDef] = true;
-//         layer1Area[viaDef]     = 0;
-//         layer2Area[viaDef]     = 0;
-//         for (auto &pinFig: viaDef->getLayer1Figs()) {
-//           if (pinFig->typeId() == frcRect) {
-//             auto routeLayerNum = viaDef->getLayer1Num();
-//             frBox box;
-//             pinFig->getBBox(box);
-//             layer1Area[viaDef] += (box.right() - box.left()) * (box.top() - box.bottom());
-//             if (tech->getLayers().at(routeLayerNum)->getDir() == frcHorzPrefRoutingDir) {
-//               if (frCoord(tech->getLayers().at(routeLayerNum)->getWidth()) < box.top() - box.bottom()) {
-//                 isWithinLayer1[viaDef] = false;
-//               }
-//             } else {
-//               if (frCoord(tech->getLayers().at(routeLayerNum)->getWidth()) < box.right() - box.left()) {
-//                 isWithinLayer1[viaDef] = false;
-//               }
-//             }
-//           } else if (pinFig->typeId() == frcPolygon) {
-//             cout <<"Error: initDefaultVias does not support polygons" <<endl;
-//             exit(0);
-//           } else {
-//             cout <<"Error: initDefaultVias cannot find rect or poly shapes" <<endl;
-//             exit(0);
-//           }
-//         }
-//         for (auto &pinFig: viaDef->getLayer2Figs()) {
-//           if (pinFig->typeId() == frcRect) {
-//             auto routeLayerNum = viaDef->getLayer2Num();
-//             frBox box;
-//             pinFig->getBBox(box);
-//             layer2Area[viaDef] += (box.right() - box.left()) * (box.top() - box.bottom());
-//             if (tech->getLayers().at(routeLayerNum)->getDir() == frcHorzPrefRoutingDir) {
-//               if (frCoord(tech->getLayers().at(routeLayerNum)->getWidth()) < box.top() - box.bottom()) {
-//                 isWithinLayer2[viaDef] = false;
-//               }
-//             } else {
-//               if (frCoord(tech->getLayers().at(routeLayerNum)->getWidth()) < box.right() - box.left()) {
-//                 isWithinLayer2[viaDef] = false;
-//               }
-//             }
-//           } else if (pinFig->typeId() == frcPolygon) {
-//             cout <<"Error: initDefaultVias does not support polygons" <<endl;
-//             exit(0);
-//           } else {
-//             cout <<"Error: initDefaultVias cannot find rect or poly shapes" <<endl;
-//             exit(0);
-//           }
-//         }
-//       } else {
-//         continue;
-//       }
-//     }
-      
-//     // single-cut only
-//     frViaDef* defaultSingleCutVia = nullptr;
-//     for (auto &it: numCuts) {
-//       auto viaDef = it.first;
-//       if (numCuts[viaDef] == 1) {
-//         if (isWithinLayer1[viaDef] && isWithinLayer2[viaDef]) {
-//           if (defaultSingleCutVia) {
-//             auto defaultViaArea = layer1Area[defaultSingleCutVia] + layer2Area[defaultSingleCutVia];
-//             auto currentViaArea = layer1Area[viaDef] + layer2Area[viaDef];
-//             if (currentViaArea < defaultViaArea) {
-//               defaultSingleCutVia = viaDef;
-//             }
-//           } else {
-//             defaultSingleCutVia = viaDef;
-//           }
-//         }
-//       }
-//     }
-//     if (!defaultSingleCutVia) {
-//       for (auto &it: numCuts) {
-//         auto viaDef = it.first;
-//         if (numCuts[viaDef] == 1) {
-//           if (isWithinLayer1[viaDef] || isWithinLayer2[viaDef]) {
-//             if (defaultSingleCutVia) {
-//               auto defaultViaArea = layer1Area[defaultSingleCutVia] + layer2Area[defaultSingleCutVia];
-//               auto currentViaArea = layer1Area[viaDef] + layer2Area[viaDef];
-//               if (currentViaArea < defaultViaArea) {
-//                 defaultSingleCutVia = viaDef;
-//               }
-//             } else {
-//               defaultSingleCutVia = viaDef;
-//             }
-//           }
-//         }
-//       }
-//     }
-//     if (!defaultSingleCutVia) {
-//       for (auto &it: numCuts) {
-//         auto viaDef = it.first;
-//         if (numCuts[viaDef] == 1) {
-//             if (defaultSingleCutVia) {
-//               auto defaultViaArea = layer1Area[defaultSingleCutVia] + layer2Area[defaultSingleCutVia];
-//               auto currentViaArea = layer1Area[viaDef] + layer2Area[viaDef];
-//               if (currentViaArea < defaultViaArea) {
-//                 defaultSingleCutVia = viaDef;
-//               }
-//             } else {
-//               defaultSingleCutVia = viaDef;
-//             }
-//         }
-//       }
-//     }
-
-//     if (defaultSingleCutVia) {
-//       tech->getLayer(layerNum)->setDefaultViaDef(defaultSingleCutVia);
-//     } else {
-//       cout <<"Error: no default single-cut via available!" <<endl;
-//       exit(0);
-//     }
-//   }
-// }
-
 bool io::Parser::initDefaultVias(bool generateVias) {
   bool addedVias = false;
   for (auto &uViaDef: tech->getVias()) {
     auto viaDef = uViaDef.get();
     tech->getLayer(viaDef->getCutLayerNum())->addViaDef(viaDef);
   }
-
-
 
   std::map<frLayerNum, std::map<int, std::map<viaRawPriorityTuple, frViaDef*> > > layerNum2ViaDefs;
   for (auto layerNum = design->getTech()->getBottomLayerNum(); layerNum <= design->getTech()->getTopLayerNum(); ++layerNum) {
@@ -771,43 +639,7 @@ void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
   design->getRegionQuery()->print();
   design->getRegionQuery()->initDRObj(design->getTech()->getLayers().size()); // second init from FlexDR.cpp
   // test
-  /*
-  frBox box(207.4045*2000, 256.2600*2000, 207.4045*2000, 256.2600*2000);
-  for (frLayerNum i = 0; i < (int)design->getTech()->getLayers().size(); i++) {
-    vector<rq_rptr_value_t<frBlockObject> > result;
-    design->getRegionQuery()->query(box, i, result);
-    for (auto &[bBox, rptr]: result) {
-      cout <<"bBox (" <<bg::get<bg::min_corner, 0>(bBox) * 1.0 / design->getTopBlock()->getDBUPerUU() <<", "
-                      <<bg::get<bg::min_corner, 1>(bBox) * 1.0 / design->getTopBlock()->getDBUPerUU() <<") ("
-                      <<bg::get<bg::max_corner, 0>(bBox) * 1.0 / design->getTopBlock()->getDBUPerUU() <<", "
-                      <<bg::get<bg::max_corner, 1>(bBox) * 1.0 / design->getTopBlock()->getDBUPerUU() <<") "
-                      <<design->getTech()->getLayer(i)->getName() <<endl;
-      if (rptr->typeId() == frcInstTerm) {
-        cout <<" instTerm " <<static_cast<frInstTerm*>(rptr)->getInst()->getName() <<"/"
-             <<static_cast<frInstTerm*>(rptr)->getTerm()->getName() <<endl;
-      } else if (rptr->typeId() == frcTerm) {
-        cout <<"     term PIN/" <<static_cast<frTerm*>(rptr)->getName() <<endl;
-      } else if (rptr->typeId() == frcInstBlockage) {
-        cout <<"     inst blk" <<endl;
-      } else if (rptr->typeId() == frcPathSeg) {
-        cout <<"     pseg ";
-        if (static_cast<frPathSeg*>(rptr)->hasNet()) {
-          cout <<static_cast<frPathSeg*>(rptr)->getNet()->getName();
-        }
-        cout <<endl;
-      } else if (rptr->typeId() == frcVia) {
-        cout <<"      via ";
-        if (static_cast<frVia*>(rptr)->hasNet()) {
-          cout <<static_cast<frVia*>(rptr)->getNet()->getName();
-        }
-        cout <<endl;
-      } else {
-        cout <<"Error: unknown type in rq test" <<endl;
-      }
-    }
-  }
-  exit(1);
-  */
+
 }
 
 void io::Parser::postProcessGuide(const string& outputPath) {
@@ -865,7 +697,6 @@ void io::Parser::postProcessGuide(const string& outputPath) {
     writeGuideFile(outputPath);
   }
 }
-
 
 // instantiate RPin and region query for RPin
 void io::Parser::initRPin() {

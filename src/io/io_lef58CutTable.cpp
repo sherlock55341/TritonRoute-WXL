@@ -36,7 +36,6 @@
 #include "db/tech/frConstraint.h"
 #include "db/obj/frNode.h"
 
-
 using namespace std;
 using namespace fr;
 
@@ -407,27 +406,6 @@ int io::Parser::getLef58CutSpacingTable_cutClass(void *data, frLayer* tmpLayer, 
       //cout <<"testXXXX" <<endl;
     }
   }
-
-  //cout <<endl <<"column:";
-  //for (auto &str: colNames) {
-  //  cout <<" " <<str;
-  //}
-  //
-  //cout <<endl <<"row:";
-  //for (auto &str: rowNames) {
-  //  cout <<" " <<str;
-  //}
-
-  //cout <<endl <<"table: ";
-  //for (auto &v1: tmpTbl) {
-  //  cout <<"test here";
-  //  cout <<endl <<"    ";
-  //  for (auto &v2: v1) {
-  //    cout <<"test here";
-  //    cout <<" " <<v2.first <<" " <<v2.second;
-  //  }
-  //}
-  //cout <<flush;
 
   vector<frString> expColNames;
   //cout <<endl <<"new expand column:";

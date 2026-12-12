@@ -138,7 +138,6 @@ bool FlexGCWorker::initDesign_skipObj(frBlockObject* obj) {
   return false;
 }
 
-
 void FlexGCWorker::initDesign() {
   bool enableOutput = false;
   //bool enableOutput = true;
@@ -251,7 +250,6 @@ void FlexGCWorker::addPAObj(frConnFig* obj, frBlockObject* owner) {
   }
 }
 
-
 void FlexGCWorker::initDRObj(drConnFig* obj, gcNet* currNet) {
   if (currNet == nullptr) {
     currNet = getNet(obj);
@@ -262,30 +260,7 @@ void FlexGCWorker::initDRObj(drConnFig* obj, gcNet* currNet) {
   if (obj->typeId() == drcPathSeg) {
     auto pathSeg = static_cast<drPathSeg*>(obj);
     pathSeg->getBBox(box);
-    // debug
-    // if (pathSeg->getLayerNum() == 4 && box.left() < 470300 && box.right() > 470300 && box.bottom() < 100800 && box.top() > 100800) {
-    //   cout << "  @@@ debug: initDRObj catches wire on M2 (";
-    //   auto owner = currNet->getOwner();
-    //   if (owner == nullptr) {
-    //     cout <<" FLOATING";
-    //   } else {
-    //     if (owner->typeId() == frcNet) {
-    //       cout <<static_cast<frNet*>(owner)->getName();
-    //     } else if (owner->typeId() == frcInstTerm) {
-    //       cout <<static_cast<frInstTerm*>(owner)->getInst()->getName() <<"/" 
-    //            <<static_cast<frInstTerm*>(owner)->getTerm()->getName();
-    //     } else if (owner->typeId() == frcTerm) {
-    //       cout <<"PIN/" <<static_cast<frTerm*>(owner)->getName();
-    //     } else if (owner->typeId() == frcInstBlockage) {
-    //       cout <<static_cast<frInstBlockage*>(owner)->getInst()->getName() <<"/OBS";
-    //     } else if (owner->typeId() == frcBlockage) {
-    //       cout <<"PIN/OBS";
-    //     } else {
-    //       cout <<"UNKNOWN";
-    //     }
-    //   }
-    //   cout <<  ") (" << box.left() << ", " << box.bottom() << ") - (" << box.right() << ", " << box.top() << ")\n";
-    // }
+
     currNet->addPolygon(box, pathSeg->getLayerNum());
   } else if (obj->typeId() == drcVia) {
     auto via = static_cast<drVia*>(obj);

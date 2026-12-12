@@ -216,7 +216,6 @@ void FlexTAWorker::initIroute_helper(frGuide* guide, frCoord &maxBegin, frCoord 
   }
 }
 
-
 void FlexTAWorker::initIroute_helper_generic_helper(frGuide* guide, frCoord &wlen2) {
   bool enableOutput = false;
 
@@ -485,8 +484,6 @@ void FlexTAWorker::initIroute(frGuide *guide) {
   //iroutes.push_back(iroute);
 }
 
-
-
 void FlexTAWorker::initIroutes() {
   //bool enableOutput = true;
   bool enableOutput = false;
@@ -506,16 +503,7 @@ void FlexTAWorker::initIroutes() {
     for (auto &[boostb, guide]: result) {
       frPoint pt1, pt2;
       guide->getPoints(pt1, pt2);
-      //if (enableOutput) {
-      //  cout <<"found guide (" 
-      //       <<pt1.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", " 
-      //       <<pt1.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") (" 
-      //       <<pt2.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", " 
-      //       <<pt2.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") " 
-      //       <<guide->getNet()->getName() << "\n";
-      //}
-      //guides.push_back(guide);
-      //cout <<endl;
+
       initIroute(guide);
     }
     //sort(guides.begin(), guides.end(), [](const frGuide *a, const frGuide *b) {return *a < *b;});
@@ -550,8 +538,6 @@ void FlexTAWorker::initIroutes() {
     }
   }
 }
-
-
 
 void FlexTAWorker::initCosts() {
   //bool enableOutput = true;
@@ -739,7 +725,6 @@ void FlexTAWorker::initFixedObjs_helper(const frBox &box, frCoord bloatDist, frL
     }
   }
 }
-
 
 void FlexTAWorker::initFixedObjs() {
   //bool enableOutput = false;

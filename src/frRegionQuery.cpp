@@ -519,17 +519,7 @@ void frRegionQuery::addRPin(frRPin *rpin, vector<vector<rq_rptr_value_t<frRPin> 
   // }
   frLayerNum layerNum = rpin->getLayerNum();
   rpin->getBBox(frb);
-  // if (rpin->getNet()->getName() == string("net70") && rpin->getFrTerm() && rpin->getFrTerm()->typeId() == frcInstTerm) {
-  //   auto instTerm = static_cast<frInstTerm*>(rpin->getFrTerm());
-  //   cout << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << endl;
-  //   cout << "  rpin bbox (" << frb.left() << ", " << frb.bottom() << ") - (" << frb.right() << ", " << frb.top() << ")\n";
-  //   frPoint origin;
-  //   instTerm->getInst()->getOrigin(origin);
-  //   cout << "  inst at (" << origin.x() << ", " << origin.y() << ") orient = " << int(instTerm->getInst()->getOrient()) << endl;
-  //   frPoint pt;
-  //   rpin->getAccessPoint()->getPoint(pt);
-  //   cout << "  access pt at (" << pt.x() << ", " << pt.y() << ") on layer " << rpin->getLayerNum() << "\n";
-  // }
+
   boostb = box_t(point_t(frb.left(), frb.bottom()), point_t(frb.right(), frb.top()));
   allRPins.at(layerNum).push_back(make_pair(boostb, rpin));
 }
@@ -646,14 +636,6 @@ void frRegionQuery::queryMarker(const frBox &box, vector<frMarker*> &result) {
   transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
-//void frRegionQuery::query(const frBox &box, vector<rq_rptr_value_t<frBlockObject> > &result) {
-//  box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-//  for (auto &m: shapes) {
-//    m.query(bgi::intersects(boostb), back_inserter(result));
-//  }
-//  //transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
-//}
-
 void frRegionQuery::init(frLayerNum numLayers, int verbosity) {
   shapes.clear();
   shapes.resize(numLayers);
@@ -700,23 +682,7 @@ void frRegionQuery::init(frLayerNum numLayers, int verbosity) {
       }
     }
   }
-  /*
-  cnt = 0;
-  for (auto &net: design->getTopBlock()->getNets()) {
-    for (auto &shape: net->getShapes()) {
-      add(shape.get(), allShapes);
-    }
-    for (auto &via: net->getVias()) {
-      add(via.get(), allShapes);
-    }
-    cnt++;
-    if (verbosity > 0) {
-      if (cnt % 10000 == 0) {
-        cout <<"  complete " <<cnt <<" nets" <<endl;
-      }
-    }
-  }
-  */
+
   cnt = 0;
   for (auto &net: design->getTopBlock()->getSNets()) {
     for (auto &shape: net->getShapes()) {
@@ -913,7 +879,6 @@ void frRegionQuery::printGRObj() {
     cout <<layerName <<" grObj region query size = " <<grObjs.at(i).size() <<endl <<flush;
   }
 }
-
 
 void frRegionQuery::print() {
   cout <<endl;

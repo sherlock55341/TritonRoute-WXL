@@ -328,7 +328,6 @@ int snetpath(defrCallbackType_e c, defiNet* ppath, defiUserData ud) {
   return 0;
 }
 
-
 int snetwire(defrCallbackType_e c, defiNet* ppath, defiUserData ud) {
   int         i, j, x, y, z, count = 0, newLayer;
   defiPath*   p;
@@ -763,18 +762,7 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
         if (net->propIsNumber(i))
            fprintf(fout, "  + PROPERTY %s %g ", net->propName(i),
                    net->propNumber(i));
-        // switch (net->propType(i)) {
-        //    case 'R': fprintf(fout, "REAL ");
-        //              break;
-        //    case 'I': fprintf(fout, "INTEGER ");
-        //              break;
-        //    case 'S': fprintf(fout, "STRING ");
-        //              break;
-        //    case 'Q': fprintf(fout, "QUOTESTRING ");
-        //              break;
-        //    case 'N': fprintf(fout, "NUMBER ");
-        //              break;
-        // }
+
         fprintf(fout, "\n");
     }
   }

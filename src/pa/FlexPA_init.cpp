@@ -51,7 +51,6 @@ void FlexPA::getPrefTrackPatterns(vector<frTrackPattern*> &prefTrackPatterns) {
   }
 }
 
-
 void FlexPA::initUniqueInstance_refBlock2PinLayerRange(map<frBlock*, tuple<frLayerNum, frLayerNum>, frBlockObjectComp> &refBlock2PinLayerRange) {
   //bool enableOutput = true;
   bool enableOutput = false;
@@ -230,7 +229,6 @@ void FlexPA::initUniqueInstance_main(const map<frBlock*, tuple<frLayerNum, frLay
   //}
 }
 
-
 void FlexPA::initUniqueInstance() {
   vector<frTrackPattern*> prefTrackPatterns;
   getPrefTrackPatterns(prefTrackPatterns);
@@ -406,32 +404,5 @@ void FlexPA::initTrackCoords() {
     }
   }
   
-  // quarter coords
-  //halfTrackCoords.clear();
-  //halfTrackCoords.resize(numLayers);
-  //for (int i = 0; i < numLayers; i++) {
-  //  frCoord prevFullCoord = std::numeric_limits<frCoord>::max();
-  //  for (auto &[currFullCoord, cost]: trackCoords[i]) {
-  //    if (currFullCoord > prevFullCoord) {
-  //      frCoord currHalfGrid = (currFullCoord + prevFullCoord) / 2 / manuGrid * manuGrid;
-  //      if (currHalfGrid != currFullCoord && currHalfGrid != prevFullCoord) {
-  //        halfTrackCoords[i].push_back(currHalfGrid);
-  //      }
-  //    }
-  //    prevFullCoord = currFullCoord;
-  //  }
-  //  for (auto halfCoord: halfTrackCoords[i]) {
-  //    trackCoords[i][halfCoord] = 3; // cost 3 for quarter coords
-  //  }
-  //}
-  //if (enableOutput) {
-  //  cout <<"full+half+quarter coords: " <<endl;
-  //  int cnt = 0;
-  //  for (auto &m: trackCoords) {
-  //    if (!m.empty()) {
-  //      cout <<getDesign()->getTech()->getLayer(cnt)->getName() <<": " <<m.size() <<endl;
-  //    }
-  //    cnt++;
-  //  }
-  //}
+
 }

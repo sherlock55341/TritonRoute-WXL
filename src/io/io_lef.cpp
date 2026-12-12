@@ -36,7 +36,6 @@
 #include "db/tech/frConstraint.h"
 #include "db/obj/frNode.h"
 
-
 using namespace std;
 using namespace fr;
 
@@ -657,46 +656,6 @@ int io::Parser::getLefVias(lefrCallbackType_e type, lefiVia* via, lefiUserData d
     viaDef->setCutClassIdx(cutClassIdx);
   }
 
-  // if (cutLayer->hasLef58CutClassConstraint()) {
-    // bool getCutClass = false;
-    // for (auto &cutClass: cutLayer->getLef58CutClassConstraint()->getCutClasses()) {
-    //   //int  numCut = 0;
-    //   bool flag   = true;
-    //   for (auto &cutFig: viaDef->getCutFigs()) {
-    //     if (cutFig->typeId() == frcRect) {
-    //       frBox box;
-    //       cutFig->getBBox(box);
-    //       auto width  = box.right() - box.left();
-    //       auto height = box.top() - box.bottom();
-    //       if (min(width, height) != cutClass->getViaWidth()) {
-    //         flag = false;
-    //         //break;
-    //       } else if (max(width, height) != cutClass->getViaLength()) {
-    //         flag = false;
-    //         //break;
-    //       }
-    //     } else {
-    //       flag = false;
-    //       cout <<"Warning: cut shape is not a rectable / does not have a cut class" <<endl;
-    //       //break;
-    //     }
-    //     //numCut++;
-    //   }
-    //   //if (flag && numCut == (int)cutClass->getNumCut()) {
-    //   if (flag) {
-    //     viaDef->setCutClass(cutClass);
-    //     //cout <<"CUTCLASS " <<cutClass->getName() <<endl;
-    //     getCutClass = true;
-    //   }
-    // }
-    // if (!getCutClass) {
-    //   cout <<"Warning: no cut class available for via " <<viaDef->getName() <<endl;
-    // }
-  // }
-
-  // if (viaDef->getName() == string("A4_0_50_0_50_HV_Ax")) {
-  //   cout << "@@@ adding A4_0_50_0_50_HV_Ax " << viaDef->getCutLayerNum() <<"\n";
-  // }
   parser.tech->addVia(viaDef);
   return 0;
 }
