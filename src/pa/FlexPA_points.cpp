@@ -161,55 +161,30 @@ void FlexPA::addAccessPoint(vector<unique_ptr<frAccessPoint> > &aps, set<pair<fr
   auto ap = make_unique<frAccessPoint>();
   ap->setPoint(fpt);
   ap->setLayerNum(layerNum);
+  bool horizontal = allowPlanar;
+  bool vertical = allowPlanar;
   if (allowPlanar) {
-    auto lowerLayer = getDesign()->getTech()->getLayer(layerNum);
-    ap->setAccess(frDirEnum::W, true);
-    ap->setAccess(frDirEnum::E, true);
-    ap->setAccess(frDirEnum::S, true);
-    ap->setAccess(frDirEnum::N, true);
-    // rectonly forbid wrongway planar access
-    // rightway on grid only forbid off track rightway planar access
-    // horz layer
-    if (lowerLayer->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir) {
-      if (lowerLayer->getLef58RectOnlyConstraint()) {
-        ap->setAccess(frDirEnum::S, false);
-        ap->setAccess(frDirEnum::N, false);
-      }
-      if (lowerLayer->getLef58RightWayOnGridOnlyConstraint() && lowCost != 0) {
-        ap->setAccess(frDirEnum::W, false);
-        ap->setAccess(frDirEnum::E, false);
-      }
+    auto* layer = getDesign()->getTech()->getLayer(layerNum);
+    const bool preferred = !layer->getLef58RightWayOnGridOnlyConstraint() || lowCost == 0;
+    const bool wrongWay = !layer->getLef58RectOnlyConstraint();
+    if (layer->getDir() == frcHorzPrefRoutingDir) {
+      horizontal = preferred;
+      vertical = wrongWay;
+    } else if (layer->getDir() == frcVertPrefRoutingDir) {
+      horizontal = wrongWay;
+      vertical = preferred;
     }
-    // vert layer
-    if (lowerLayer->getDir() == frPrefRoutingDirEnum::frcVertPrefRoutingDir) {
-      if (lowerLayer->getLef58RectOnlyConstraint()) {
-        ap->setAccess(frDirEnum::W, false);
-        ap->setAccess(frDirEnum::E, false);
-      }
-      if (lowerLayer->getLef58RightWayOnGridOnlyConstraint() && lowCost != 0) {
-        ap->setAccess(frDirEnum::S, false);
-        ap->setAccess(frDirEnum::N, false);
-      }
-    }
-  } else {
-    ap->setAccess(frDirEnum::W, false);
-    ap->setAccess(frDirEnum::E, false);
-    ap->setAccess(frDirEnum::S, false);
-    ap->setAccess(frDirEnum::N, false);
   }
+  ap->setAccess(frDirEnum::W, horizontal);
+  ap->setAccess(frDirEnum::E, horizontal);
+  ap->setAccess(frDirEnum::S, vertical);
+  ap->setAccess(frDirEnum::N, vertical);
   ap->setAccess(frDirEnum::D, false);
-  if (allowVia) {
-    // if (layerNum + 1 <= getDesign()->getTech()->getTopLayerNum()) {
-      ap->setAccess(frDirEnum::U, true);
-      //cout <<"@@@set U valid, check " <<ap->hasAccess(frDirEnum::U) <<endl;
-    // }
-  } else {
-    ap->setAccess(frDirEnum::U, false);
-  }
-  ap->setType((frAccessPointEnum)lowCost, true);
-  ap->setType((frAccessPointEnum)highCost, false);
+  ap->setAccess(frDirEnum::U, allowVia);
+  ap->setType(static_cast<frAccessPointEnum>(lowCost), true);
+  ap->setType(static_cast<frAccessPointEnum>(highCost), false);
   aps.push_back(std::move(ap));
-  apset.insert(make_pair(fpt, layerNum));
+  apset.emplace(fpt, layerNum);
 }
 
 void FlexPA::addAccessPointGrid(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,

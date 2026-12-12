@@ -139,11 +139,7 @@ bool FlexGCWorker::hasAdjacentCuts(gcRect* rect, frLef58CutSpacingConstraint* co
 bool FlexGCWorker::hasTwoCuts(gcRect* rect1,
                               gcRect* rect2,
                               frLef58CutSpacingConstraint* con) {
-  if (meetsTwoCutThreshold(rect1, con) && meetsTwoCutThreshold(rect2, con)) {
-    return true;
-  } else {
-    return false;
-  }
+  return meetsTwoCutThreshold(rect1, con) && meetsTwoCutThreshold(rect2, con);
 }
 
 bool FlexGCWorker::meetsTwoCutThreshold(gcRect* rect,
@@ -207,12 +203,7 @@ bool FlexGCWorker::meetsTwoCutThreshold(gcRect* rect,
   //   cout << "  @@@ debug: cnt = " << cnt << ", reqNumCut = " << reqNumCut << endl;
   // }
 
-  if (cnt >= reqNumCut) {
-    // cout << "meet twoCuts\n";
-    return true;
-  } else {
-    return false;
-  }
+  return cnt >= reqNumCut;
 }
 
 frCoord FlexGCWorker::requiredCutSpacing(gcRect* ptr1, gcRect* ptr2, frLef58CutSpacingConstraint* con) {
