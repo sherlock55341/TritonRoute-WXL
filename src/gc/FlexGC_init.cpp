@@ -347,27 +347,33 @@ void FlexGCWorker::initDRWorker() {
 }
 
 void FlexGCWorker::initNet_pins_polygon(gcNet* net) {
-  int numLayers = getDesign()->getTech()->getLayers().size();
-  // init pin from polygons
-  vector<gtl::polygon_90_set_data<frCoord> > layerPolys(numLayers);
-  vector<gtl::polygon_90_with_holes_data<frCoord> > polys;
-  for (int i = 0; i < numLayers; i++) {
-    polys.clear();
-    using namespace gtl::operators;
-    layerPolys[i] += net->getPolygons(i, false);
-    layerPolys[i] += net->getPolygons(i, true);
-    layerPolys[i].get(polys);
-    for (auto &poly: polys) {
-      net->addPin(poly, i);
+  using namespace gtl::operators;
+  const int numLayers = getDesign()->getTech()->getLayers().size();
+  vector<gtl::polygon_90_with_holes_data<frCoord>> polygons;
+  for (frLayerNum layer = 0; layer < numLayers; ++layer) {
+    const auto& routed = net->getPolygons(layer, false);
+    const auto& fixed = net->getPolygons(layer, true);
+    // Inspect the raw events without normalizing either input polygon set.
+    if (routed.begin() == routed.end() && fixed.begin() == fixed.end()) {
+      continue;
+    }
+    polygons.clear();
+    gtl::polygon_90_set_data<frCoord> metal;
+    metal += routed;
+    metal += fixed;
+    metal.get(polygons);
+    for (const auto& polygon : polygons) {
+      net->addPin(polygon, layer);
     }
   }
-  // init pin from rectangles
-  for (int i = 0; i < numLayers; i++) {
-    for (auto &rect: net->getRectangles(i, false)) {
-      net->addPin(rect, i);
+
+  // Cut rectangles remain separate pins, in routed-then-fixed order.
+  for (frLayerNum layer = 0; layer < numLayers; ++layer) {
+    for (const auto& rect : net->getRectangles(layer, false)) {
+      net->addPin(rect, layer);
     }
-    for (auto &rect: net->getRectangles(i, true)) {
-      net->addPin(rect, i);
+    for (const auto& rect : net->getRectangles(layer, true)) {
+      net->addPin(rect, layer);
     }
   }
 }
@@ -375,40 +381,28 @@ void FlexGCWorker::initNet_pins_polygon(gcNet* net) {
 void FlexGCWorker::initNet_pins_polygonEdges_getFixedPolygonEdges(gcNet* net, vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<gtl::polygon_90_with_holes_data<frCoord> > polys;
-  frPoint bp, ep, firstPt;
-  // get fixed polygon edges from polygons
-  for (int i = 0; i < numLayers; i++) {
-    polys.clear();
-    net->getPolygons(i, true).get(polys);
-    for (auto &poly: polys) {
-      // skip the first pt
-      auto outerIt = poly.begin();
-      bp.set((*outerIt).x(), (*outerIt).y());
-      firstPt.set((*outerIt).x(), (*outerIt).y());
-      outerIt++;
-      // loop from second to last pt (n-1) edges
-      for (; outerIt != poly.end(); outerIt++) {
-        ep.set((*outerIt).x(), (*outerIt).y());
-        fixedPolygonEdges[i].insert(make_pair(bp, ep));
-        bp.set(ep);
+  for (int i = 0; i < numLayers; ++i) {
+    const auto& fixed = net->getPolygons(i, true);
+    if (fixed.begin() == fixed.end()) {
+      continue;
+    }
+    const auto addRing = [&](const auto& ring) {
+      auto it = ring.begin();
+      const frPoint first((*it).x(), (*it).y());
+      frPoint previous = first;
+      for (++it; it != ring.end(); ++it) {
+        const frPoint next((*it).x(), (*it).y());
+        fixedPolygonEdges[i].emplace(previous, next);
+        previous = next;
       }
-      // insert last edge
-      fixedPolygonEdges[i].insert(make_pair(bp, firstPt));
-      for (auto holeIt = poly.begin_holes(); holeIt != poly.end_holes(); holeIt++) {
-        auto &hole_poly = *holeIt;
-        // skip the first pt
-        auto innerIt = hole_poly.begin();
-        bp.set((*innerIt).x(), (*innerIt).y());
-        firstPt.set((*innerIt).x(), (*innerIt).y());
-        innerIt++;
-        // loop from second to last pt (n-1) edges
-        for (; innerIt != hole_poly.end(); innerIt++) {
-          ep.set((*innerIt).x(), (*innerIt).y());
-          fixedPolygonEdges[i].insert(make_pair(bp, ep));
-          bp.set(ep);
-        }
-        // insert last edge
-        fixedPolygonEdges[i].insert(make_pair(bp, firstPt));
+      fixedPolygonEdges[i].emplace(previous, first);
+    };
+    polys.clear();
+    fixed.get(polys);
+    for (const auto& polygon : polys) {
+      addRing(polygon);
+      for (auto hole = polygon.begin_holes(); hole != polygon.end_holes(); ++hole) {
+        addRing(*hole);
       }
     }
   }
@@ -679,29 +673,21 @@ void FlexGCWorker::initNet_pins_polygonCorners(gcNet* net) {
 void FlexGCWorker::initNet_pins_maxRectangles_getFixedMaxRectangles(gcNet* net, vector<set<pair<frPoint, frPoint> > > &fixedMaxRectangles) {
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<gtl::rectangle_data<frCoord> > rects;
-  frPoint bp, ep;
   for (int i = 0; i < numLayers; i++) {
-    //bool flag     = (getDesign()->getTech()->getLayer(i)->getType() == frLayerTypeEnum::ROUTING);
-    //auto minWidth = getDesign()->getTech()->getLayer(i)->getWidth();
-    rects.clear();
-    gtl::get_max_rectangles(rects, net->getPolygons(i, true));
-    for (auto &rect: rects) {
-      // <minwidth max rectangle filtered to match tool and reduce NSMet
-      // processed at nsmetal
-      //if (flag && (gtl::delta(rect, gtl::HORIZONTAL) < minWidth || gtl::delta(rect, gtl::VERTICAL) < minWidth)) {
-      //  continue;
-      //}
-      fixedMaxRectangles[i].insert(make_pair(frPoint(gtl::xl(rect), gtl::yl(rect)), 
-                                             frPoint(gtl::xh(rect), gtl::yh(rect))));
+    const auto addRectangle = [&](const auto& rect) {
+      fixedMaxRectangles[i].emplace(frPoint(gtl::xl(rect), gtl::yl(rect)),
+                                    frPoint(gtl::xh(rect), gtl::yh(rect)));
+    };
+    const auto& fixed = net->getPolygons(i, true);
+    if (fixed.begin() != fixed.end()) {
+      rects.clear();
+      gtl::get_max_rectangles(rects, fixed);
+      for (const auto& rect : rects) {
+        addRectangle(rect);
+      }
     }
-    // for rectangles input --> non-merge scenario
-    for (auto &rect: net->getRectangles(i, true)) {
-      // processed at nsmetal
-      //if (flag && (gtl::delta(rect, gtl::HORIZONTAL) < minWidth || gtl::delta(rect, gtl::VERTICAL) < minWidth)) {
-      //  continue;
-      //}
-      fixedMaxRectangles[i].insert(make_pair(frPoint(gtl::xl(rect), gtl::yl(rect)), 
-                                             frPoint(gtl::xh(rect), gtl::yh(rect))));
+    for (const auto& rect : net->getRectangles(i, true)) {
+      addRectangle(rect);
     }
   }
 }
