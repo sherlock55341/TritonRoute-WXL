@@ -74,114 +74,21 @@ bool FlexPA::prepPoint_pin_checkPoint_planar_ep(frPoint &ep,
   return outside;
 }
 
-void FlexPA::prepPoint_pin_checkPoint_print_helper(frAccessPoint* ap, frPin* pin, frInstTerm* instTerm,
-                                                   frDirEnum dir, int typeGC, int typeDRC,
-                                                   frPoint bp, frPoint ep, frViaDef* viaDef) {
-  //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-  // type == 1 clean; type == 2 drc
-  if (typeDRC != -1) { // compare mode
-    if (typeGC == 1 && typeDRC == 2) {
-      cout <<"  gcmisses";
-    } else if (typeGC == 2 && typeDRC == 1) {
-      cout <<"  gcfalsealarm";
-    } else {
-      return;
-    }
-  } else { // pure gc mode
-    if (typeGC == 1) {
-      cout <<"  gcclean";
-    } else if (typeGC == 2) {
-      cout <<"  gcdirty";
-    } else {
-      return;
-    }
-  }
-  if (viaDef) {
-    cout <<"via";
-  } else {
-    cout <<"seg";
-  }
-  frTransform xform, revertCellXForm;
-  if (instTerm) {
-    frInst* inst = instTerm->getInst();
-    inst->getTransform(xform);
-    revertCellXForm.set(-xform.xOffset(), -xform.yOffset());
-    revertCellXForm.set(frcR0);
-    bp.transform(revertCellXForm);
-    ep.transform(revertCellXForm);
-  }
-  frPoint transSP, transEP;
-  if (bp < ep) {
-    transSP = bp;
-    transEP = ep;
-  } else {
-    transSP = ep;
-    transEP = bp;
-  }
-  map<frOrientEnum, string> orient2Name = {{frcR0, "R0"},
-                                           {frcR90, "R90"},
-                                           {frcR180, "R180"},
-                                           {frcR270, "R270"},
-                                           {frcMY, "MY"},
-                                           {frcMXR90, "MX90"},
-                                           {frcMX, "MX"},
-                                           {frcMYR90, "MY90"}};
-  if (viaDef) {
-    cout <<" " << instTerm->getInst()->getRefBlock()->getName() << " "
-         << instTerm->getTerm()->getName() << " " << viaDef->getName() << " "
-         << bp.x() << " " << bp.y()
-         << " " << orient2Name[instTerm->getInst()->getOrient()] << "\n";
-  } else {
-    frCoord layerWidth = getDesign()->getTech()->getLayer(ap->getLayerNum())->getWidth();
-    if (transSP.x() == transEP.x()) {
-      cout << " " << instTerm->getInst()->getRefBlock()->getName() << " "
-           << instTerm->getTerm()->getName() << " "
-           << transSP.x() << " " << transSP.y() - layerWidth / 2 << " "
-           << transEP.x() << " " << transEP.y() + layerWidth / 2 << " "
-           << orient2Name[instTerm->getInst()->getOrient()]      << " "
-           << getDesign()->getTech()->getLayer(ap->getLayerNum())->getName() << "\n";
-    } else {
-      cout << " " << instTerm->getInst()->getRefBlock()->getName() << " "
-           << instTerm->getTerm()->getName() << " "
-           << transSP.x() - layerWidth / 2 << " " << transSP.y() << " "
-           << transEP.x() + layerWidth / 2 << " " << transEP.y() << " "
-           << orient2Name[instTerm->getInst()->getOrient()]      << " "
-           << getDesign()->getTech()->getLayer(ap->getLayerNum())->getName() << "\n";
-    }
-  }
-}
-
 void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
                                              const vector<gtl::polygon_90_data<frCoord> > &layerPolys,
                                              frDirEnum dir,
                                              frPin* pin, frInstTerm* instTerm) {
-  bool enableOutput = false;
-  //bool enableOutput = true;
-  //bool compMode = false;
   frPoint bp, ep;
   ap->getPoint(bp);
-  // skip viaonly access
   if (!ap->hasAccess(dir)) {
-    //if (enableOutput) {
-    //  prepPoint_pin_checkPoint_print_helper(ap, pin, instTerm, dir, 0, -1, bp, ep, nullptr);
-    //}
     return;
   }
-  const auto cell = pinAccessCell(instTerm);
-  const bool isStdCellPin = cell == PinAccessCell::standard;
-  // if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
-
-  // } else {
-    bool isOutSide = prepPoint_pin_checkPoint_planar_ep(ep, layerPolys, bp, ap->getLayerNum(), dir);
-    // skip if two width within shape for standard cell
-    if (isStdCellPin && !isOutSide) {
-      ap->setAccess(dir, false);
-      if (enableOutput) {
-        prepPoint_pin_checkPoint_print_helper(ap, pin, instTerm, dir, 0, -1, bp, ep, nullptr);
-      }
-      return;
-    }
-  // }
+  const bool isStdCellPin = pinAccessCell(instTerm) == PinAccessCell::standard;
+  const bool outside = prepPoint_pin_checkPoint_planar_ep(ep, layerPolys, bp, ap->getLayerNum(), dir);
+  if (isStdCellPin && !outside) {
+    ap->setAccess(dir, false);
+    return;
+  }
 
   auto ps = make_unique<frPathSeg>();
   auto style = getDesign()->getTech()->getLayer(ap->getLayerNum())->getDefaultSegStyle();
@@ -199,9 +106,6 @@ void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
   } else {
     ps->addToPin(pin);
   }
-
-  // old drcWorker
-  int typeDRC = -1;
 
   FlexGCWorker gcWorker(getDesign());
   gcWorker.setIgnoreMinArea();
@@ -231,28 +135,13 @@ void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
   gcWorker.main();
   gcWorker.end();
 
-  int typeGC  = 0;
-  if (gcWorker.getMarkers().empty()) {
-    ap->setAccess(dir, true);
-
-    typeGC = 1;
-  } else {
-
-    ap->setAccess(dir, false);
-    typeGC = 2;
-  }
-  if (enableOutput) {
-    prepPoint_pin_checkPoint_print_helper(ap, pin, instTerm, dir, typeGC, typeDRC, bp, ep, nullptr);
-  }
+  ap->setAccess(dir, gcWorker.getMarkers().empty());
 }
 
 void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
                                           const gtl::polygon_90_set_data<frCoord> &polyset,
                                           frDirEnum dir,
                                           frPin* pin, frInstTerm* instTerm) {
-  //bool enableOutput = false;
-  //bool enableOutput = true;
-  //bool compMode = false;
   frPoint bp;
   ap->getPoint(bp);
   auto layerNum = ap->getLayerNum();
@@ -354,10 +243,7 @@ void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
 }
 
 bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* instTerm) {
-  bool enableOutput = false;
-  // bool enableOutput = true;
-  //bool compMode = false;
-  frPoint bp, ep;
+  frPoint bp;
   ap->getPoint(bp);
   //auto layerNum = ap->getLayerNum();
 
@@ -366,9 +252,6 @@ bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, 
   } else {
     via->addToPin(pin);
   }
-
-  // old drcWorker
-  int typeDRC = -1;
 
   FlexGCWorker gcWorker(getDesign());
   gcWorker.setIgnoreMinArea();
@@ -395,40 +278,13 @@ bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, 
   gcWorker.main();
   gcWorker.end();
 
-  int typeGC  = 0;
-  bool sol = false;
-  if (gcWorker.getMarkers().empty()) {
-    typeGC = 1;
-    sol = true;
-  } else {
-    typeGC = 2;
-  }
-  if (enableOutput) {
-    // if (instTerm->getInst()->getName() == string("_14797_") && instTerm->getTerm()->getName() == string("Y")) {
-      prepPoint_pin_checkPoint_print_helper(ap, pin, instTerm, frDirEnum::U, typeGC, typeDRC, bp, ep, via->getViaDef());
-
-  }
-  return sol;
+  return gcWorker.getMarkers().empty();
 }
 
 void FlexPA::prepPoint_pin_checkPoint(frAccessPoint* ap,
                                       const gtl::polygon_90_set_data<frCoord> &polyset,
                                       const vector<gtl::polygon_90_data<frCoord> > &polys,
                                       frPin* pin, frInstTerm* instTerm) {
-  bool enableOutput = false;
-  // bool enableOutput = true;
-  if (enableOutput) {
-    double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-    frPoint pt;
-    ap->getPoint(pt);
-    cout <<"checking ap@( " <<pt.x() / dbu <<" " <<pt.y() / dbu <<" ) "
-         <<getDesign()->getTech()->getLayer(ap->getLayerNum())->getName() <<" , cost="
-         <<ap->getCost() <<endl;
-    //if (pt.x() != 28.8 * 2000 && pt.y() != 125.26 * 2000) {
-    //  return;
-    //}
-  }
-
   prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::W, pin, instTerm);
   prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::E, pin, instTerm);
   prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::S, pin, instTerm);

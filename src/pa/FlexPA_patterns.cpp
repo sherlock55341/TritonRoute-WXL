@@ -235,17 +235,6 @@ bool FlexPA::genPatterns_gc(frBlockObject* targetObj, vector<pair<frConnFig*, fr
   gcWorker.main();
   gcWorker.end();
 
-  //int typeGC  = 0;
-  bool sol = false;
-  if (gcWorker.getMarkers().empty()) {
-    //typeGC = 1;
-    sol = true;
-  } else {
-    //typeGC = 2;
-  }
-  //if (enableOutput) {
-    //prepPoint_pin_checkPoint_print_helper(ap, pin, instTerm, frDirEnum::U, typeGC, typeDRC, bp, ep, via->getViaDef());
-  //}
   if (owners) {
     for (auto &marker: gcWorker.getMarkers()) {
       for (auto &src: marker->getSrcs()) {
@@ -253,7 +242,7 @@ bool FlexPA::genPatterns_gc(frBlockObject* targetObj, vector<pair<frConnFig*, fr
       }
     }
   }
-  return sol;
+  return gcWorker.getMarkers().empty();
 }
 
 void FlexPA::genPatterns_perform(std::vector<FlexDPNode> &nodes,

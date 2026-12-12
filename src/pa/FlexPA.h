@@ -153,8 +153,6 @@ namespace fr {
     bool prepPoint_pin_checkPoint_planar_ep(frPoint &ep, 
                                             const std::vector<gtl::polygon_90_data<frCoord> > &layerPolys,
                                             const frPoint &bp, frLayerNum layerNum, frDirEnum dir, int stepSizeMultiplier = 2);
-    void prepPoint_pin_checkPoint_print_helper(frAccessPoint* ap, frPin* pin, frInstTerm* instTerm, frDirEnum dir, int typeGC, int typeDRC, 
-                                               frPoint bp, frPoint ep, frViaDef* viaDef);
     void prepPoint_pin_checkPoint_via(frAccessPoint* ap, const gtl::polygon_90_set_data<frCoord> &polyset, frDirEnum dir, frPin* pin, frInstTerm* instTerm);
     bool prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* instTerm);
     void prepPoint_pin_updateStat(const std::vector<std::unique_ptr<frAccessPoint> > &tmpAps, frPin* pin, frInstTerm* instTerm);
