@@ -821,18 +821,11 @@ void FlexTAWorker::assignIroute_bestTrack_helper(taPin* iroute, frLayerNum lNum,
   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
   auto trackLoc = getTrackLocs(lNum)[trackIdx];
   auto currCost = assignIroute_getCost(iroute, trackLoc, drcCost);
-  if (isInitTA()) {
-    if (currCost < bestCost) {
-      bestCost = currCost;
-      bestTrackLoc = trackLoc;
-      bestTrackIdx = trackIdx;
-    }
-  } else {
-    if (drcCost < bestCost) {
-      bestCost = drcCost;
-      bestTrackLoc = trackLoc;
-      bestTrackIdx = trackIdx;
-    }
+  auto selectionCost = isInitTA() ? currCost : drcCost;
+  if (selectionCost < bestCost) {
+    bestCost = selectionCost;
+    bestTrackLoc = trackLoc;
+    bestTrackIdx = trackIdx;
   }
   if (enableOutput) {
     cout <<"  try track@" <<trackLoc / dbu <<", cost/drc=" <<currCost <<"/" <<drcCost <<endl;
@@ -847,6 +840,18 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
   int     bestTrackIdx = -1;
   frUInt4 bestCost = std::numeric_limits<frUInt4>::max();
   frUInt4 drcCost = 0;
+  auto tryTrack = [&](int trackIdx) {
+    assignIroute_bestTrack_helper(
+        iroute, lNum, trackIdx, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
+    return drcCost != 0;
+  };
+  auto tryRange = [&](int first, int last, int step) {
+    for (int i = first; (step > 0) ? (i <= last) : (i >= last); i += step) {
+      if (!tryTrack(i)) {
+        break;
+      }
+    }
+  };
   //while (1) {
   // if wlen2, then try from  wlen2
   // else try from wlen1 dir
@@ -860,19 +865,9 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
       int startTrackIdx = int(std::lower_bound(trackLocs[lNum].begin(), trackLocs[lNum].end(), wlen2coord) - trackLocs[lNum].begin());
       startTrackIdx = min(startTrackIdx, idx2);
       startTrackIdx = max(startTrackIdx, idx1);
-      for (int i = startTrackIdx; i <= idx2; i++) {
-        assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-        if (!drcCost) {
-          break;
-        }
-      }
+      tryRange(startTrackIdx, idx2, 1);
       if (drcCost) {
-        for (int i = startTrackIdx - 1; i >= idx1; i--) {
-          assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-          if (!drcCost) {
-            break;
-          }
-        }
+        tryRange(startTrackIdx - 1, idx1, -1);
       }
     } else if (iroute->getWlenHelper() == 0) {
       if (enableOutput) {
@@ -885,14 +880,14 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
       for (int i = 0; i <= idx2 - idx1; i++) {
         int currTrackIdx = startTrackIdx + i;
         if (currTrackIdx >= idx1 && currTrackIdx <= idx2) {
-          assignIroute_bestTrack_helper(iroute, lNum, currTrackIdx, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
+          tryTrack(currTrackIdx);
         }
         if (!drcCost) {
           break;
         }
         currTrackIdx = startTrackIdx - i - 1;
         if (currTrackIdx >= idx1 && currTrackIdx <= idx2) {
-          assignIroute_bestTrack_helper(iroute, lNum, currTrackIdx, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
+          tryTrack(currTrackIdx);
         }
         if (!drcCost) {
           break;
@@ -905,19 +900,9 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
       int startTrackIdx = int(std::lower_bound(trackLocs[lNum].begin(), trackLocs[lNum].end(), wlen2coord) - trackLocs[lNum].begin());
       startTrackIdx = min(startTrackIdx, idx2);
       startTrackIdx = max(startTrackIdx, idx1);
-      for (int i = startTrackIdx; i >= idx1; i--) {
-        assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-        if (!drcCost) {
-          break;
-        }
-      }
+      tryRange(startTrackIdx, idx1, -1);
       if (drcCost) {
-        for (int i = startTrackIdx + 1; i <= idx2; i++) {
-          assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-          if (!drcCost) {
-            break;
-          }
-        }
+        tryRange(startTrackIdx + 1, idx2, 1);
       }
     }
   } else {
@@ -926,40 +911,20 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
       if (enableOutput) {
         cout <<" use wlen@" <<iroute->getWlenHelper() <<endl;
       }
-      for (int i = idx2; i >= idx1; i--) {
-        assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-        if (!drcCost) {
-          break;
-        }
-      }
+      tryRange(idx2, idx1, -1);
     } else if (iroute->getWlenHelper() == 0) {
       if (enableOutput) {
         cout <<" use wlen@" <<iroute->getWlenHelper() <<endl;
       }
-      for (int i = (idx1 + idx2) / 2; i <= idx2; i++) {
-        assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-        if (!drcCost) {
-          break;
-        }
-      }
+      tryRange((idx1 + idx2) / 2, idx2, 1);
       if (drcCost) {
-        for (int i = (idx1 + idx2) / 2 - 1; i >= idx1; i--) {
-          assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-          if (!drcCost) {
-            break;
-          }
-        }
+        tryRange((idx1 + idx2) / 2 - 1, idx1, -1);
       }
     } else {
       if (enableOutput) {
         cout <<" use wlen@" <<iroute->getWlenHelper() <<endl;
       }
-      for (int i = idx1; i <= idx2; i++) {
-        assignIroute_bestTrack_helper(iroute, lNum, i, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
-        if (!drcCost) {
-          break;
-        }
-      }
+      tryRange(idx1, idx2, 1);
     }
   }
   if (bestTrackIdx == -1) {
