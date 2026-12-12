@@ -43,7 +43,6 @@ namespace fr {
     frTrackPattern(bool tmpIsH, frCoord tmpSC, frUInt4 tmpNT, frUInt4 tmpTS, frLayerNum tmpLN) :
       horizontal(tmpIsH), startCoord(tmpSC), numTracks(tmpNT), trackSpacing(tmpTS), layerNum(tmpLN) {}
     // getters
-    // vertical track has horizontal = true;
     bool isHorizontal() const {
       return horizontal;
     }
@@ -60,7 +59,6 @@ namespace fr {
       return layerNum;
     }
     // setters
-    // vertical track has horizontal = true;
     void setHorizontal(bool tmpIsHorizontal) {
       horizontal = tmpIsHorizontal;
     }

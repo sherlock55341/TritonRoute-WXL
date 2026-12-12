@@ -63,8 +63,6 @@ namespace fr {
       void writeRefDef(ReferenceDef& reference);
       void initRPin();
       // rtree init
-      //void buildRtree4Routes();
-      //void buildRtree4Insts();
       std::map<frBlock*, std::map<frOrient, std::map<std::vector<frCoord>, std::set<frInst*, frBlockObjectComp> > >, frBlockObjectComp> &getTrackOffsetMap() {
         return trackOffsetMap;
       }
@@ -157,7 +155,6 @@ namespace fr {
       void initCutLayerWidth();
       void initConstraintLayerIdx();
       
-
       // instance analysis
       void instAnalysis();
 
@@ -202,7 +199,6 @@ namespace fr {
     class Writer {
     public:
       // constructors
-      //Writer(): tech(std::make_shared<frTechObject>()), design(std::make_shared<frDesign>()) {};
       Writer(frDesign* designIn, int verbosityIn = RouterSettings::defaultVerbosity)
           : tech(designIn->getTech()), design(designIn), verbosity(verbosityIn) {}
       // getters
@@ -221,7 +217,6 @@ namespace fr {
       frTechObject*                                  tech;
       frDesign*                                      design;
       const int                                      verbosity;
-      //std::list< // temp for merge and split
       
       void fillViaDefs();
       void fillConnFigs(bool isTA);
@@ -233,6 +228,5 @@ namespace fr {
     };
   }
 }
-
 
 #endif

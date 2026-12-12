@@ -87,7 +87,6 @@ void FlexGRWorkerRegionQuery::add(grConnFig* connFig) {
   }
 }
 
-
 void FlexGRWorkerRegionQuery::add(grConnFig* connFig, vector<vector<rq_rptr_value_t<grConnFig> > > &allShapes) {
   frBox frb;
   box_t boostb;
@@ -223,8 +222,5 @@ void FlexGRWorkerRegionQuery::init(bool includeExt) {
     shapes.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<grConnFig>, bgi::quadratic<16> >(allShapes.at(i)));
     allShapes.at(i).clear();
     allShapes.at(i).shrink_to_fit();
-    //if (VERBOSE > 0) {
-    //  cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<endl;
-    //}
   }
 }

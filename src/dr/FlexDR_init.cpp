@@ -137,7 +137,7 @@ void FlexDRWorker::initNets_numPinsIn() {
 }
 
 void FlexDRWorker::initNets_boundaryArea() {
-  frPoint bp, psBp, psEp, pt2/*, psBp2, psEp2*/;
+  frPoint bp, psBp, psEp, pt2;
   frLayerNum lNum;
   auto &workerRegionQuery = getWorkerRegionQuery();
   vector<rq_rptr_value_t<drConnFig> > results;
@@ -147,7 +147,6 @@ void FlexDRWorker::initNets_boundaryArea() {
   frCoord currArea = 0;
   frSegStyle segStyle;
   frBox viaBox2;
-  //frSegStyle segStyle2;
   for (auto &uNet: nets) {
     auto net = uNet.get();
     for (auto &pin: net->getPins()) {
@@ -182,15 +181,6 @@ void FlexDRWorker::initNets_boundaryArea() {
                 if (connFig2->getNet() != net) {
                   continue;
                 }
-                //if (connFig2->typeId() == drcPathSeg) {
-                //  auto obj2 = static_cast<drPathSeg*>(connFig2);
-                //  obj2->getPoints(psBp2, psEp2);
-                //  if (psBp2 == psBp && psEp2 == psEp) {
-                //    continue;
-                //  }
-                //  obj2->getStyle(segStyle2);
-                //  currArea += (abs(psEp2.x() - psBp2.x()) + abs(psEp2.y() - psBp2.y())) * segStyle2.getWidth();
-                //}
                 if (connFig2->typeId() == drcVia) {
                   auto obj2 = static_cast<drVia*>(connFig2);
                   obj2->getOrigin(pt2);
@@ -206,7 +196,6 @@ void FlexDRWorker::initNets_boundaryArea() {
                   if (pt2 == psEp) {
                     viaBox2.set(boostB2.min_corner().x(), boostB2.min_corner().y(),
                                 boostB2.max_corner().x(), boostB2.max_corner().y());
-                    //currArea += viaBox2.width() * viaBox2.length() / 2;
                     currArea += viaBox2.width() * viaBox2.length(); // patch wire no need / 2
                     break;
                   }
@@ -225,15 +214,6 @@ void FlexDRWorker::initNets_boundaryArea() {
                 if (connFig2->getNet() != net) {
                   continue;
                 }
-                //if (connFig2->typeId() == drcPathSeg) {
-                //  auto obj2 = static_cast<drPathSeg*>(connFig2);
-                //  obj2->getPoints(psBp2, psEp2);
-                //  if (psBp2 == psBp && psEp2 == psEp) {
-                //    continue;
-                //  }
-                //  obj2->getStyle(segStyle2);
-                //  currArea += (abs(psEp2.x() - psBp2.x()) + abs(psEp2.y() - psBp2.y())) * segStyle2.getWidth();
-                //}
                 if (connFig2->typeId() == drcVia) {
                   auto obj2 = static_cast<drVia*>(connFig2);
                   obj2->getOrigin(pt2);
@@ -249,7 +229,6 @@ void FlexDRWorker::initNets_boundaryArea() {
                   if (pt2 == psBp) {
                     viaBox2.set(boostB2.min_corner().x(), boostB2.min_corner().y(),
                                 boostB2.max_corner().x(), boostB2.max_corner().y());
-                    //currArea += viaBox2.width() * viaBox2.length() / 2;
                     currArea += viaBox2.width() * viaBox2.length();
                     break;
                   }
@@ -275,7 +254,7 @@ void FlexDRWorker::initNets() {
   if (isInitDR()) {
     buildInitialSubnets(nets, netRouteObjs, netExtObjs, netOrigGuides);
   } else {
-    // find inteTerm/terms using netRouteObjs;
+    // Find instance and top-level terminals from the routed objects.
     buildRepairSubnets(nets, netRouteObjs, netExtObjs, netOrigGuides);
   }
   initNets_regionQuery();

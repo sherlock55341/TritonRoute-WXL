@@ -35,7 +35,6 @@
 #include "frDesign.h"
 #include "db/obj/frBlock.h"
 
-
 extern int BATCHSIZE ;
 extern int BATCHSIZETA;
 extern int MTSAFEDIST ;
@@ -43,7 +42,6 @@ extern int DRCSAFEDIST ;
 extern bool ALLOW_PIN_AS_FEEDTHROUGH;
 extern bool RESERVE_VIA_ACCESS;
 extern bool ENABLE_BOUNDARY_MAR_FIX;
-//extern int TEST;
 extern fr::frLayerNum VIAONLY_MACROCELLPIN_BOTTOMLAYERNUM;
 extern fr::frLayerNum VIAONLY_MACROCELLPIN_TOPLAYERNUM;
 extern fr::frLayerNum VIAONLY_STDCELLPIN_BOTTOMLAYERNUM;
@@ -55,7 +53,6 @@ extern fr::frLayerNum VIA_ACCESS_LAYERNUM;
 extern int MINNUMACCESSPOINT_MACROCELLPIN;
 extern int MINNUMACCESSPOINT_STDCELLPIN;
 extern int ACCESS_PATTERN_END_ITERATION_NUM;
-
 
 extern fr::frUInt4 TAVIACOST;
 extern fr::frUInt4 TAPINCOST;
@@ -90,8 +87,6 @@ extern int CONGCOST;
 #define GRWAVEFRONTBITSIZE (GRWAVEFRONTBUFFERSIZE * DIRBITSIZE)
 #define GRWAVEFRONTBUFFERHIGHMASK (111 << ((GRWAVEFRONTBUFFERSIZE - 1) * DIRBITSIZE))
 
-
-
 namespace fr {
   extern frCoord getGCELLGRIDX();
   extern frCoord getGCELLGRIDY();
@@ -108,14 +103,8 @@ extern std::ostream& operator<< (std::ostream& os, const fr::frPin &pinIn);
 extern std::ostream& operator<< (std::ostream& os, const fr::frRect &pinFig);
 extern std::ostream& operator<< (std::ostream& os, const fr::frPolygon &pinFig);
 extern std::ostream& operator<< (std::ostream& os, const fr::frNet &net);
-//extern std::ostream& operator<< (std::ostream& os, const fr::frLayerBlockage &blk);
 
 extern std::ostream& operator<< (std::ostream& os, const fr::frPoint &pIn);
 extern std::ostream& operator<< (std::ostream& os, const fr::frBox &box);
-
-//extern size_t getPeakRSS();
-//extern size_t getCurrentRSS();
-
-//extern void printAllMacros(const std::shared_ptr<fr::frDesign> &design);
 
 #endif

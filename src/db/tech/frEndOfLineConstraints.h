@@ -217,7 +217,6 @@ namespace fr {
     bool    twoSides;
   };
 
-
   class frLef58SpacingEndOfLineWithinConstraint : public frConstraint {
   public:
     // constructors

@@ -145,10 +145,8 @@ void FlexPA::checkViaAccess(frAccessPoint* ap,
   frPoint bp;
   ap->getPoint(bp);
   auto layerNum = ap->getLayerNum();
-  //cout <<"@@@mmm" <<endl;
   // skip planar only access
   if (!ap->hasAccess(dir)) {
-    //cout <<"no via access, check " <<ap->hasAccess(frDirEnum::U) <<endl;
     return;
   }
 
@@ -191,7 +189,6 @@ void FlexPA::checkViaAccess(frAccessPoint* ap,
     via->setOrigin(bp);
     via->getLayer1BBox(box);
     gtl::rectangle_data<frCoord> viarect(box.left(), box.bottom(), box.right(), box.top());
-    //auto viarectArea = gtl::area(viarect);
     using namespace boost::polygon::operators;
     gtl::polygon_90_set_data<frCoord> intersection = polyset & viarect;
     gtl::rectangle_data<frCoord> intersection_extRect;
@@ -206,7 +203,6 @@ void FlexPA::checkViaAccess(frAccessPoint* ap,
     if (isLRBound && !viainpin) {
       maxExt = std::max(leftExt, rightExt);
     }
-    //cout <<"@@@?????" <<endl;
     if (viainpin && maxExt > 0) {
         continue;
     }
@@ -228,9 +224,7 @@ void FlexPA::checkViaAccess(frAccessPoint* ap,
       }
     }
 
-    //cout <<"@@@start" <<endl;
     if (isViaLegal(ap, via.get(), pin, instTerm)) {
-      //cout <<"@@@clean" <<endl;
       validViaDefs.insert(make_tuple(maxExt, idx, viaDef));
     }
   }
@@ -245,7 +239,6 @@ void FlexPA::checkViaAccess(frAccessPoint* ap,
 bool FlexPA::isViaLegal(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* instTerm) {
   frPoint bp;
   ap->getPoint(bp);
-  //auto layerNum = ap->getLayerNum();
 
   if (instTerm && instTerm->hasNet()) {
     via->addToNet(instTerm->getNet());
@@ -263,7 +256,6 @@ bool FlexPA::isViaLegal(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* i
   } else {
     gcWorker.setTargetObj(pin->getTerm());
   }
-  //cout <<flush;
   gcWorker.initPA0();
   if (instTerm) {
     if (instTerm->hasNet()) {
@@ -303,11 +295,6 @@ void FlexPA::checkAccessPoints(AccessPoints &aps,
     auto layerNum = ap->getLayerNum();
     frPoint pt;
     ap->getPoint(pt);
-    //if (pt.x() == 189.3 * 2000 && pt.y() == 175.7 * 2000) {
-    //  ;
-    //} else {
-    //  continue;
-    //}
     checkAccessPoint(ap.get(), layerPolysets[layerNum], layerPolys[layerNum], pin, instTerm);
   }
 }

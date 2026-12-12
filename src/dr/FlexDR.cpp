@@ -50,30 +50,17 @@ int FlexDRWorker::main() {
                 <<routeBox.top()    * 1.0 / getTech()->getDBUPerUU() <<" )" <<endl;
     cout <<ss.str() <<flush;
   }
-  //return 0;
 
   init();
-  //FlexMazeRoute mazeInst(getDesign(), routeBox, extBox);
-  //mazeInst.setInitDR(isInitDR());
-  //mazeInst.init();
   high_resolution_clock::time_point t1 = high_resolution_clock::now();
-  //mazeInst.route();
-  // if (getFixMode() != 9) {
     route();
-  // } else {
-    // runRepairQueue();
-  // }
   high_resolution_clock::time_point t2 = high_resolution_clock::now();
   end();
-  //mazeInst.end();
   high_resolution_clock::time_point t3 = high_resolution_clock::now();
 
   duration<double> time_span0 = duration_cast<duration<double>>(t1 - t0);
-  //time_span_init  += time_span0;
   duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
-  //time_span_route += time_span1;
   duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
-  //time_span_end   += time_span2;
 
   if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
@@ -103,14 +90,9 @@ int FlexDRWorker::runBatch(FlexGridGraph::AStarStorage storage) {
                 <<routeBox.top()    * 1.0 / getTech()->getDBUPerUU() <<" )" <<endl;
     cout <<ss.str() <<flush;
   }
-  //return 0;
 
   prepareWorker(storage);
-  //FlexMazeRoute mazeInst(getDesign(), routeBox, extBox);
-  //mazeInst.setInitDR(isInitDR());
-  //mazeInst.init();
   high_resolution_clock::time_point t1 = high_resolution_clock::now();
-  //mazeInst.route();
   if (getFixMode() != 9) {
     route();
   } else {
@@ -118,16 +100,11 @@ int FlexDRWorker::runBatch(FlexGridGraph::AStarStorage storage) {
   }
   high_resolution_clock::time_point t2 = high_resolution_clock::now();
   cleanup();
-  // end();
-  //mazeInst.end();
   high_resolution_clock::time_point t3 = high_resolution_clock::now();
 
   duration<double> time_span0 = duration_cast<duration<double>>(t1 - t0);
-  //time_span_init  += time_span0;
   duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
-  //time_span_route += time_span1;
   duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
-  //time_span_end   += time_span2;
 
   if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
@@ -161,19 +138,9 @@ void FlexDR::initFromTA() {
         }
       }
     }
-    //net->clearGuides(); // should not clear guide because of initGCellBoundary
+    // Keep net and region-query guides until GCell boundary pins are initialized.
     cnt++;
-    //if (cnt < 100000) {
-    //  if (cnt % 10000 == 0) {
-    //    cout <<"  initFromTA complete " <<cnt <<" nets" <<endl;
-    //  }
-    //} else {
-    //  if (cnt % 100000 == 0) {
-    //    cout <<"  initFromTA complete " <<cnt <<" nets" <<endl;
-    //  }
-    //}
   }
-  //getRegionQuery()->clearGuides(); // should not clear guide because of initGCellBoundary
 
   if (enableOutput) {
     for (auto &net: getDesign()->getTopBlock()->getNets()) {
@@ -190,12 +157,6 @@ void FlexDR::initGCell2BoundaryPin() {
   auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
-  //frCoord GCELLGRIDX   = xgp.getSpacing();
-  //frCoord GCELLGRIDY   = ygp.getSpacing();
-  //frCoord GCELLOFFSETX = xgp.getStartCoord();
-  //frCoord GCELLOFFSETY = ygp.getStartCoord();
-  //frCoord GCELLCNTX    = xgp.getCount();
-  //frCoord GCELLCNTY    = ygp.getCount();
   auto tmpVec = vector<map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> >((int)ygp.getCount());
   gcell2BoundaryPin = vector<vector<map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> > >((int)xgp.getCount(), tmpVec);
   for (auto &net: getDesign()->getTopBlock()->getNets()) {
@@ -215,15 +176,9 @@ void FlexDR::initGCell2BoundaryPin() {
           frPoint idx1, idx2;
           getDesign()->getTopBlock()->getGCellIdx(bp, idx1);
           getDesign()->getTopBlock()->getGCellIdx(ep, idx2);
-          //frBox gcellBox1, gcellBox2;
-          //getDesign()->getTopBlock()->getGCellBox(idx1, gcellBox1);
-          //getDesign()->getTopBlock()->getGCellBox(idx2, gcellBox2);
           // update gcell2BoundaryPin
           // horizontal
           if (bp.y() == ep.y()) {
-            //int x1 = (bp.x() - xgp.getStartCoord()) / xgp.getSpacing();
-            //int x2 = (ep.x() - xgp.getStartCoord()) / xgp.getSpacing();
-            //int y  = (bp.y() - ygp.getStartCoord()) / ygp.getSpacing();
             int x1 = idx1.x();
             int x2 = idx2.x();
             int y  = idx1.y();
@@ -231,8 +186,6 @@ void FlexDR::initGCell2BoundaryPin() {
             for (auto x = x1; x <= x2; ++x) {
               frBox gcellBox;
               getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), gcellBox);
-              //frCoord leftBound  = x * xgp.getSpacing() + xgp.getStartCoord();
-              //frCoord rightBound = (x == (int)GCELLCNTX - 1) ? dieBox.right() : (x + 1) * xgp.getSpacing() + xgp.getStartCoord();
               frCoord leftBound  = gcellBox.left();
               frCoord rightBound = gcellBox.right();
               bool hasLeftBound  = true;
@@ -273,9 +226,6 @@ void FlexDR::initGCell2BoundaryPin() {
               }
             }
           } else if (bp.x() == ep.x()) {
-            //int x  = (bp.x() - xgp.getStartCoord()) / xgp.getSpacing();
-            //int y1 = (bp.y() - ygp.getStartCoord()) / ygp.getSpacing();
-            //int y2 = (ep.y() - ygp.getStartCoord()) / ygp.getSpacing();
             int x  = idx1.x();
             int y1 = idx1.y();
             int y2 = idx2.y();
@@ -283,8 +233,6 @@ void FlexDR::initGCell2BoundaryPin() {
             for (auto y = y1; y <= y2; ++y) {
               frBox gcellBox;
               getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), gcellBox);
-              //frCoord bottomBound = y * ygp.getSpacing() + ygp.getStartCoord();
-              //frCoord topBound    = (y == (int)GCELLCNTY - 1) ? dieBox.top() : (y + 1) * ygp.getSpacing() + ygp.getStartCoord();
               frCoord bottomBound = gcellBox.bottom();
               frCoord topBound    = gcellBox.top();
               bool hasBottomBound = true;
@@ -338,13 +286,8 @@ void FlexDR::init() {
   if (config.settings.verbose > 0) {
     cout <<endl <<"start routing data preparation" <<endl;
   }
-  //initFromTA(); // this does not help much for conservative boundary patch metal in initDR
   initGCell2BoundaryPin();
-  //if (config.settings.verbose > 0) {
-  //  cout <<endl <<"init dr objs ..." <<endl;
-  //}
   getRegionQuery()->initDRObj(getTech()->getLayers().size()); // first init in postProcess
-  //getRegionQuery()->printDRObj();
 
   init_halfViaEncArea();
   init_via2viaMinLen();
@@ -400,8 +343,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   }
 
   frTime t;
-  //bool TEST = false;
-  //bool TEST = true;
   if (config.settings.verbose > 0) {
     cout <<endl <<"start " <<iter;
     string suffix;
@@ -418,8 +359,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   }
   frBox dieBox;
   getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
-  //getRegionQuery()->initDRObj(getTech()->getLayers().size());
-  //getRegionQuery()->printDRObj();
   auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
@@ -431,7 +370,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   bool isExceed = false;
   if (TEST) {
     cout <<"search and repair test mode" <<endl <<flush;
-    //FlexDRWorker worker(getDesign());
     FlexDRWorker worker(this);
     frBox routeBox;
 
@@ -446,8 +384,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     worker.setDrcBox(drcBox);
     worker.setMazeEndIter(mazeEndIter);
     worker.setTest(true);
-    //worker.setQuickDRCTest(true);
-    //worker.setDRCTest(true);
     worker.setDRIter(iter);
     if (!iter) {
       // set boundary pin (need to manulally calculate for test mode)
@@ -458,101 +394,17 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     worker.setRipupMode(ripupMode);
     worker.setFollowGuide(followGuide);
     worker.setFixMode(fixMode);
-    //worker.setNetOrderingMode(netOrderingMode);
     worker.setCost(workerDRCCost, workerMarkerCost, workerMarkerBloatWidth, workerMarkerBloatDepth);
     worker.routeBatch();
     numQuickMarkers += worker.getNumQuickMarkers();
     cout <<"done"  <<endl <<flush;
-  /*} else if (config.settings.threads == 1) {
-    //vector<FlexDRWorker> workers;
-    int clipSize = size;
-    int cnt = 0;
-    int tot = (((int)xgp.getCount() - 1 - offset) / clipSize + 1) * (((int)ygp.getCount() - 1 - offset) / clipSize + 1);
-    int prev_perc = 0;
-    bool isExceed = false;
-    //for (int i = offset; i < (int)xgp.getCount(); i += clipSize) {
-    //  for (int j = offset; j < (int)ygp.getCount(); j += clipSize) {
-    //    cnt++;
-    //  }
-    //}
-    //cout <<"tot/cnt=" <<tot <<"/" <<cnt <<endl;
-    //cnt = 0;
-    for (int i = offset; i < (int)xgp.getCount(); i += clipSize) {
-      for (int j = offset; j < (int)ygp.getCount(); j += clipSize) {
-    //for (int i = 312; i < 330; i += 3) {
-    //  for (int j = 300; j < 318; j += 3) {
-        //FlexDRWorker worker(getDesign());
-        FlexDRWorker worker(this);
-        frBox routeBox1;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(i, j), routeBox1);
-        //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //std::cout <<"routeBox1 (" <<routeBox1.left() / dbu <<", " <<routeBox1.bottom() / dbu <<") ("
-        //                          <<routeBox1.right()/ dbu <<", " <<routeBox1.top()    / dbu <<")" <<std::endl;
-        frBox routeBox2;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + clipSize-1),
-                                                        min((int)ygp.getCount(), j + clipSize-1)), routeBox2);
-        frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
-        frBox extBox;
-        frBox drcBox;
-        routeBox.bloat(2000, extBox);
-        routeBox.bloat(500, drcBox);
-        worker.setRouteBox(routeBox);
-        worker.setExtBox(extBox);
-        worker.setDrcBox(drcBox);
-        worker.setMazeEndIter(mazeEndIter);
-        worker.setDRIter(iter);
-        worker.setEnableDRC(enableDRC);
-        worker.setRipupMode(ripupMode);
-        worker.setFollowGuide(followGuide);
-        //worker.setNetOrderingMode(netOrderingMode);
-        worker.setFixMode(fixMode);
-        worker.setCost(workerDRCCost, workerMarkerCost, workerMarkerBloatWidth, workerMarkerBloatDepth);
-        //workers.push_back(worker);
-        worker.main();
-        //if (iter == 2) {
-        //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //  if (routeBox.left()    == 63     * dbu &&
-        //      routeBox.right()   == 84     * dbu &&
-        //      routeBox.bottom()  == 139.65 * dbu &&
-        //      routeBox.top()     == 159.6  * dbu) {
-        //    return;
-        //  }
-        //}
-        numQuickMarkers += worker.getNumQuickMarkers();
-        cnt++;
-        if (config.settings.verbose > 0) {
-          if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1) {
-            if (prev_perc == 0 && t.isExceed(0)) {
-              isExceed = true;
-            }
-            prev_perc += 10;
-            //if (true) {
-            if (isExceed) {
-              if (enableDRC) {
-                cout <<"    completing " <<prev_perc <<"% with " <<getDesign()->getTopBlock()->getNumMarkers() <<" violations" <<endl;
-              } else {
-                cout <<"    completing " <<prev_perc <<"% with " <<numQuickMarkers <<" quick violations" <<endl;
-              }
-              cout <<"    " <<t <<endl <<flush;
-            }
-          }
-        }
-        //if (cnt > 10000 && ) {
-        //  cout <<"    completing " <<cnt <<"/" <<tot <<endl;
-        //  cout <<"    " <<t <<endl;
-        //  //cout <<"  completing XX% with YY violations" <<endl;
-        //  //cout <<"  elapsed time = 00:04:55, memory = ZZZZ.ZZ (MB)" <<endl;
-        //}
-      }
-    }*/
+
   } else {
 
     vector<unique_ptr<FlexDRWorker> > uworkers;
     int batchStepX, batchStepY;
 
     getBatchInfo(batchStepX, batchStepY);
-    // batchSizeX = ((int)xgp.getCount() / size + 1) / batchStepX + 1;
-    // batchSizeY = ((int)ygp.getCount() / size + 1) / batchStepY + 1;
 
     vector<vector<vector<unique_ptr<FlexDRWorker> > > > workers(batchStepX * batchStepY);
 
@@ -560,7 +412,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     for (int i = offset; i < (int)xgp.getCount(); i += clipSize) {
       for (int j = offset; j < (int)ygp.getCount(); j += clipSize) {
         auto worker = make_unique<FlexDRWorker>(this);
-        // auto &worker = *(uworker.get());
         frBox routeBox1;
         getDesign()->getTopBlock()->getGCellBox(frPoint(i, j), routeBox1);
         frBox routeBox2;
@@ -577,9 +428,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         worker->setMazeEndIter(mazeEndIter);
         worker->setDRIter(iter);
         if (!iter) {
-          // if (routeBox.left() == 441000 && routeBox.bottom() == 816100) {
-          //   cout << "@@@ debug: " << i << " " << j << endl;
-          // }
           // set boundary pin
           auto bp = initDR_mergeBoundaryPin(i, j, size, routeBox);
           worker->setDRIter(0, bp);
@@ -587,7 +435,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         worker->setEnableDRC(enableDRC);
         worker->setRipupMode(ripupMode);
         worker->setFollowGuide(followGuide);
-        //worker->setNetOrderingMode(netOrderingMode);
         worker->setFixMode(fixMode);
         worker->setCost(workerDRCCost, workerMarkerCost, workerMarkerBloatWidth, workerMarkerBloatDepth);
 
@@ -604,9 +451,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     }
 
     omp_set_num_threads(config.settings.threads);
-    // if (iter >= 2) {
-    //   omp_set_num_threads(1);
-    // }
 
     // parallel execution
     for (auto &workerBatch: workers) {
@@ -624,7 +468,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
                   isExceed = true;
                 }
                 prev_perc += 10;
-                //if (true) {
                 if (isExceed) {
                   if (enableDRC) {
                     cout <<"    completing " <<prev_perc <<"% with " <<getDesign()->getTopBlock()->getNumMarkers() <<" violations" <<endl;
@@ -645,7 +488,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
       }
     }
   }
-  //cout <<"  number of violations = " <<numMarkers <<endl;
   if (!iter) {
     removeGCell2BoundaryPin();
   }
@@ -655,7 +497,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         isExceed = true;
       }
       prev_perc += 10;
-      //if (true) {
       if (isExceed) {
         if (enableDRC) {
           cout <<"    completing " <<prev_perc <<"% with " <<getDesign()->getTopBlock()->getNumMarkers() <<" violations" <<endl;
@@ -674,11 +515,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     } else {
       cout <<"  number of quick violations = " <<numQuickMarkers <<endl;
     }
-    //cout <<"    by layer and type :" <<endl;
-    //cout <<"           MetSpc EOLSpc Loop CutSpc AdjCut CorSpc Others Totals" <<endl;
-    //cout <<"    Metal1      0      0    0      0      0      0      0      0" <<endl;
-    //cout <<"    Totals      0      0    0      0      0      0      0      0" <<endl;
-    //cout <<"cpu time = 00:00:00, elapsed time = 00:00:00, memory = 0000.00 (MB), peak = 0000.00 (MB)" <<endl;
     t.print();
     cout <<flush;
   }

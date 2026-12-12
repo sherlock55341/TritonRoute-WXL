@@ -32,7 +32,6 @@
 #include "db/obj/frFig.h"
 #include "db/infra/frSegStyle.h"
 
-
 namespace fr {
   class frNet;
   class frPin;
@@ -48,7 +47,6 @@ namespace fr {
     // getters
     virtual frLayerNum getLayerNum() const = 0;
     // others
-    //frBlockObjectEnum typeId() const override = 0;
 
     /* from frPinFig
      * hasPin
@@ -199,9 +197,6 @@ namespace fr {
                                         origin(in.origin), layer(in.layer), owner(in.owner) {}
     frPatchWire(const drPatchWire &in);
     // setters
-    // void setBBox (const frBox &boxIn) {
-    //   box.set(boxIn);
-    // }
     void setOffsetBox (const frBox &in) {
       offsetBox.set(in);
     }
@@ -282,14 +277,10 @@ namespace fr {
     void getOffsetBox (frBox &boxIn) const {
       boxIn.set(offsetBox);
     }
-    // frPoint getOrigin() const {
-    //   return origin;
-    // }
     void getOrigin(frPoint &in) const {
       in.set(origin);
     }
     void move(const frTransform &xform) override {
-      // offsetBox.transform(xform);
     }
     bool overlaps(const frBox &box) const override {
       frBox rectBox;
@@ -305,7 +296,6 @@ namespace fr {
     }
 
   protected:
-    // frBox          box;
     frBox          offsetBox;
     frPoint        origin;
     frLayerNum     layer;
@@ -435,7 +425,6 @@ namespace fr {
     frBlockObject*       owner;
     frListIter<std::unique_ptr<frShape> > iter;
   };
-
 
   class frPathSeg: public frShape {
   public:

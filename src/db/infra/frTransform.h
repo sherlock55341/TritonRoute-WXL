@@ -70,7 +70,6 @@ namespace fr {
     // util
     void updateXform(frPoint &size) {
       switch(orient()) {
-        //case frcR0: == default
         case frcR90:
           set(xOffset() + size.y(), yOffset()           );
           break;

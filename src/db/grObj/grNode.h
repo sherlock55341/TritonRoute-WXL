@@ -32,7 +32,6 @@
 #include <memory>
 #include <iostream>
 #include "frBaseTypes.h"
-// #include "db/obj/frNode.h"
 #include "db/grObj/grBlockObject.h"
 
 namespace fr {
@@ -44,7 +43,7 @@ namespace fr {
   public:
     // constructor
     grNode(): grBlockObject(), net(nullptr), loc(), layerNum(0), connFig(nullptr), pin(nullptr),
-              type(frNodeTypeEnum::frcSteiner), /*fNode(nullptr),*/ parent(nullptr), children() {}
+              type(frNodeTypeEnum::frcSteiner), parent(nullptr), children() {}
     grNode(grNode &in): grBlockObject(), net(in.net), loc(in.loc), layerNum(in.layerNum), connFig(in.connFig),
                         pin(in.pin), type(in.type), parent(in.parent), children(in.children) {}
     grNode(frNode &in): grBlockObject(), net(nullptr), loc(in.loc), layerNum(in.layerNum), connFig(nullptr),
@@ -160,7 +159,6 @@ namespace fr {
     frBlockObject *pin; // term / instTerm / null if boundary pin or steiner
     frNodeTypeEnum type;
 
-    // frNode *fNode; // corresponding frNode
     grNode *parent;
     std::list<grNode*> children;
 

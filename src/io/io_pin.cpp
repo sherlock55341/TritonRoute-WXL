@@ -33,13 +33,11 @@ using namespace fr;
 
 void io::Parser::instAnalysis() {
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (verbosity > 0) {
     cout <<endl <<"libcell analysis ..." <<endl;
   }
   trackOffsetMap.clear();
   prefTrackPatterns.clear();
-  //vector<frTrackPattern*> prefTrackPatterns;
   for (auto &trackPattern: design->getTopBlock()->getTrackPatterns()) {
     auto isVerticalTrack = trackPattern->isHorizontal(); // yes = vertical track
     if (design->getTech()->getLayer(trackPattern->getLayerNum())->getDir() == frcHorzPrefRoutingDir) {
@@ -81,12 +79,10 @@ void io::Parser::instAnalysis() {
            <<design->getTech()->getLayer(maxLayerNum)->getName() <<")" <<endl;
     }
   }
-  //cout <<"  refBlock pin layer range done" <<endl;
 
   if (verbosity > 0) {
     cout <<endl <<"instance analysis ..." <<endl;
   }
-  //map<frBlock*, map<frOrient, map<vector<frCoord>, frInst*> > > trackOffsetMap;
   vector<frCoord> offset;
   int cnt = 0;
   for (auto &inst: design->getTopBlock()->getInsts()) {
@@ -100,16 +96,11 @@ void io::Parser::instAnalysis() {
         // vertical track
         if (tp->isHorizontal()) {
           offset.push_back(origin.x() % tp->getTrackSpacing());
-          //cout <<"inst/offset/layer " <<inst->getName() <<" " <<origin.y() % tp->getTrackSpacing() 
-          //     <<" " <<design->getTech()->getLayer(tp->getLayerNum())->getName() <<endl;
         } else {
           offset.push_back(origin.y() % tp->getTrackSpacing());
-          //cout <<"inst/offset/layer " <<inst->getName() <<" " <<origin.x() % tp->getTrackSpacing()
-          //     <<" " <<design->getTech()->getLayer(tp->getLayerNum())->getName() <<endl;
         }
       }
     }
-    // trackOffsetMap[inst->getRefBlock()][orient][offset] = inst.get();
     trackOffsetMap[inst->getRefBlock()][orient][offset].insert(inst.get());
     cnt++;
     if (verbosity > 0) {

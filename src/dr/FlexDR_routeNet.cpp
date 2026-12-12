@@ -39,9 +39,7 @@ using namespace fr;
 void FlexDRWorker::routeNet_prep(drNet* net, set<drPin*, frBlockObjectComp> &unConnPins,
                                  map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins,
                                  set<FlexMazeIdx> &apMazeIdx,
-                                 set<FlexMazeIdx> &realPinAPMazeIdx/*,
-                                 map<FlexMazeIdx, frViaDef*> &apSVia*/) {
-  //bool enableOutput = true;
+                                 set<FlexMazeIdx> &realPinAPMazeIdx) {
   bool enableOutput = false;
   for (auto &pin: net->getPins()) {
     if (enableOutput) {
@@ -54,13 +52,6 @@ void FlexDRWorker::routeNet_prep(drNet* net, set<drPin*, frBlockObjectComp> &unC
       mazeIdx2unConnPins[mi].insert(pin.get());
       if (pin->hasFrTerm()) {
         realPinAPMazeIdx.insert(mi);
-        // if (net->getFrNet()->getName() == string("pci_devsel_oe_o")) {
-        //   cout <<"apMazeIdx (" <<mi.x() <<", " <<mi.y() <<", " <<mi.z() <<")\n";
-        //   auto routeBox = getRouteBox();
-        //   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //   std::cout <<"routeBox (" <<routeBox.left() / dbu <<", " <<routeBox.bottom() / dbu <<") ("
-        //                            <<routeBox.right()/ dbu <<", " <<routeBox.top()    / dbu <<")" <<std::endl;
-        // }
       }
       apMazeIdx.insert(mi);
       gridGraph.setDst(mi);
@@ -160,14 +151,6 @@ drPin* FlexDRWorker::routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &c
   frCoord currDist = std::numeric_limits<frCoord>::max();
   drPin* nextDst = nullptr;
 
-  // for (auto &[mazeIdx, setS]: mazeIdx2unConnPins) {
-  //   gridGraph.getPoint(pt, mazeIdx.x(), mazeIdx.y());
-  //   if (pt.y() >= ll.y() && pt.y() <= ur.y()) {
-  //     nextDst = *(setS.begin());
-  //     break;
-  //   }
-  // }
-
   if (!nextDst)
     for (auto &[mazeIdx, setS]: mazeIdx2unConnPins) {
       gridGraph.getPoint(pt, mazeIdx.x(), mazeIdx.y());
@@ -175,17 +158,10 @@ drPin* FlexDRWorker::routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &c
       frCoord dy = max(max(ll.y() - pt.y(), pt.y() - ur.y()), 0);
       frCoord dz = max(max(gridGraph.getZHeight(ccMazeIdx1.z()) - gridGraph.getZHeight(mazeIdx.z()),
                            gridGraph.getZHeight(mazeIdx.z()) - gridGraph.getZHeight(ccMazeIdx2.z())), 0);
-      // if (DBPROCESSNODE == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
-      //   if (dx + MISALIGNMENTCOST * dy + dz < currDist) {
-      //     currDist = dx + MISALIGNMENTCOST * dy + dz;
-      //     nextDst = *(setS.begin());
-      //   }
-      // } else {
         if (dx + dy + dz < currDist) {
           currDist = dx + dy + dz;
           nextDst = *(setS.begin());
         }
-      // }
       if (currDist == 0) {
         break;
       }
@@ -208,7 +184,6 @@ void FlexDRWorker::updateMazeSources(vector<FlexMazeIdx> &path, vector<FlexMazeI
     auto mi = path[0];
     vector<drPin*> tmpPins;
     for (auto pin: mazeIdx2unConnPins[mi]) {
-      //unConnPins.erase(pin);
       tmpPins.push_back(pin);
     }
     for (auto pin: tmpPins) {
@@ -261,25 +236,21 @@ void FlexDRWorker::updateMazeSources(vector<FlexMazeIdx> &path, vector<FlexMazeI
       for (auto currX = std::min(startX, endX); currX <= std::max(startX, endX); ++currX) {
         localConnComps.insert(FlexMazeIdx(currX, startY, startZ));
         gridGraph.setSrc(currX, startY, startZ);
-        //gridGraph.resetDst(currX, startY, startZ);
       }
     // vertical wire
     } else if (startX == endX && startY != endY && startZ == endZ) {
       for (auto currY = std::min(startY, endY); currY <= std::max(startY, endY); ++currY) {
         localConnComps.insert(FlexMazeIdx(startX, currY, startZ));
         gridGraph.setSrc(startX, currY, startZ);
-        //gridGraph.resetDst(startX, currY, startZ);
       }
     // via
     } else if (startX == endX && startY == endY && startZ != endZ) {
       for (auto currZ = std::min(startZ, endZ); currZ <= std::max(startZ, endZ); ++currZ) {
         localConnComps.insert(FlexMazeIdx(startX, startY, currZ));
         gridGraph.setSrc(startX, startY, currZ);
-        //gridGraph.resetDst(startX, startY, currZ);
       }
     // zero length
     } else if (startX == endX && startY == endY && startZ == endZ) {
-      //root.addPinGrid(startX, startY, startZ);
       std::cout << "Warning: zero-length path in updateFlexPin\n";
     } else {
       std::cout << "Error: non-colinear path in updateFlexPin\n";
@@ -297,9 +268,7 @@ void FlexDRWorker::updateMazeSources(vector<FlexMazeIdx> &path, vector<FlexMazeI
 }
 
 void FlexDRWorker::writeMazePath(drNet* net, vector<FlexMazeIdx> &points,
-                                 const set<FlexMazeIdx> &apMazeIdx/*,
-                                 const map<FlexMazeIdx, frViaDef*> &apSVia*/) {
-  //bool enableOutput = true;
+                                 const set<FlexMazeIdx> &apMazeIdx) {
   bool enableOutput = false;
   if (points.empty()) {
     if (enableOutput) {
@@ -423,7 +392,6 @@ void FlexDRWorker::writeMazePath(drNet* net, vector<FlexMazeIdx> &points,
       for (auto currZ = startZ; currZ < endZ; ++currZ) {
         frPoint loc;
         frLayerNum startLayerNum = gridGraph.getLayerNum(currZ);
-        //frLayerNum endLayerNum = gridGraph.getLayerNum(currZ + 1);
         gridGraph.getPoint(loc, startX, startY);
         FlexMazeIdx mi(startX, startY, currZ);
         auto cutLayerDefaultVia = getTech()->getLayer(startLayerNum + 1)->getDefaultViaDef();
@@ -464,7 +432,6 @@ void FlexDRWorker::routeNet_postRouteAddPathCost(drNet* net) {
     addPathCost(connFig.get());
     cnt++;
   }
-  //cout <<"updated " <<cnt <<" connfig costs" <<endl;
 }
 
 void FlexDRWorker::routeNet_prepAreaMap(drNet* net, map<FlexMazeIdx, frCoord> &areaMap) {

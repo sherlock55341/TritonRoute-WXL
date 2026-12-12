@@ -327,15 +327,6 @@ void frRegionQuery::add(frInstTerm* instTerm) {
   frBox frb;
   box_t boostb;
 
-  //frTransform xform;
-  //instTerm->getInst()->getTransform(xform);
-
-  //frBox mbox;
-  //instTerm->getInst()->getRefBlock()->getBoundaryBBox(mbox);
-  //// add origin
-  //xform.set(xform.xOffset() + mbox.left(), xform.yOffset() + mbox.bottom());
-  //frPoint size(mbox.right(), mbox.top());
-  //xform.updateXform(size);
   frTransform xform;
   instTerm->getInst()->getUpdatedXform(xform);
 
@@ -358,11 +349,6 @@ inline void frRegionQuery::add(frInstTerm* instTerm, vector<vector<rq_rptr_value
   frBox frb;
   box_t boostb;
 
-  //frTransform xform;
-  //instTerm->getInst()->getTransform(xform);
-
-  //instTerm->getInst()->getRefBlock()->getBoundaryBBox(frb);
-  //xform.updateXform(frb.upperRight());
   frTransform xform;
   instTerm->getInst()->getUpdatedXform(xform);
 
@@ -512,11 +498,6 @@ inline void frRegionQuery::addGuide(frGuide* guide, vector<vector<rq_rptr_value_
 void frRegionQuery::addRPin(frRPin *rpin, vector<vector<rq_rptr_value_t<frRPin> > > &allRPins) {
   frBox frb;
   box_t boostb;
-  // cout << rpin->getNet()->getName() << endl << flush;
-  // if (rpin->getNet()->getName() == string("netMA") && rpin->getFrTerm() && rpin->getFrTerm()->typeId() == frcInstTerm) {
-  //   auto instTerm = static_cast<frInstTerm*>(rpin->getFrTerm());
-  //   cout << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << endl << flush;
-  // }
   frLayerNum layerNum = rpin->getLayerNum();
   rpin->getBBox(frb);
 
@@ -535,13 +516,11 @@ inline void frRegionQuery::addOrigGuide(frNet* net, const frRect &rect, vector<v
 void frRegionQuery::query(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<frBlockObject> > &result) {
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   shapes.at(layerNum).query(bgi::intersects(boostb), back_inserter(result));
-  //transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::queryGuide(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<frGuide> > &result) {
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   guides.at(layerNum).query(bgi::intersects(boostb), back_inserter(result));
-  //transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::queryGuide(const frBox &box, frLayerNum layerNum, vector<frGuide*> &result) {
@@ -568,7 +547,6 @@ void frRegionQuery::queryRPin(const frBox &box, frLayerNum layerNum, vector<rq_r
 void frRegionQuery::queryOrigGuide(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<frNet> > &result) {
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   origGuides.at(layerNum).query(bgi::intersects(boostb), back_inserter(result));
-  //transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::queryGRPin(const frBox &box, vector<frBlockObject*> &result) {
@@ -756,9 +734,6 @@ void frRegionQuery::initOrigGuide(frLayerNum numLayers, map<frNet*, vector<frRec
 
 void frRegionQuery::initGuide(frLayerNum numLayers, int verbosity) {
   // guides
-  //if (verbosity > 0) {
-  //  ;
-  //}
   guides.clear();
   guides.resize(numLayers);
   vector<vector<rq_rptr_value_t<frGuide> > > allGuides(numLayers);

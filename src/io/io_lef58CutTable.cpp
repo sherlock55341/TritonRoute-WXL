@@ -40,7 +40,6 @@ using namespace std;
 using namespace fr;
 
 int io::Parser::getLef58CutSpacingTable(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl <<"  PROPERTY LEF58_SPACINGTABLE \"";
@@ -66,11 +65,6 @@ int io::Parser::getLef58CutSpacingTable(void *data, frLayer* tmpLayer, const str
 }
 
 int io::Parser::getLef58CutSpacingTable_helper(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
-  //bool enableOutput = false;
-  //if (enableOutput) {
-  //  cout <<endl <<"  PROPERTY LEF58_SPACINGTABLE \"" <<endl;
-  //}
 
   string keyword = "";
 
@@ -82,19 +76,10 @@ int io::Parser::getLef58CutSpacingTable_helper(void *data, frLayer* tmpLayer, co
       keyword = "";
       ss.str("");
       ss <<word;
-      //if (enableOutput) {
-      //  cout <<"  SPACINGTABLE";
-      //}
     } else if (word == string("CENTERSPACING")) {
-      //if (enableOutput) {
-      //  cout <<" CENTERSPACING";
-      //}
       keyword = "CENTERSPACING";
       ss <<" " <<word;
     } else if (word == string("ORTHOGONAL")) {
-      //if (enableOutput) {
-      //  cout <<" CENTERSPACING";
-      //}
       keyword = "ORTHOGONAL";
       ss <<" " <<word;
     } else {
@@ -110,18 +95,12 @@ int io::Parser::getLef58CutSpacingTable_helper(void *data, frLayer* tmpLayer, co
     getLef58CutSpacingTable_others(data, tmpLayer, ss.str());
   }
 
-  //if (enableOutput) {
-  //  cout <<"\" ;" <<endl;
-  //}
-
   return 0;
 
 }
 
 int io::Parser::getLef58CutSpacingTable_default(void *data, frLayer* tmpLayer, const string &sIn,
     const shared_ptr<frLef58CutSpacingTableConstraint> &con) {
-  //cout <<sIn <<endl;
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   frCoord defaultCutSpacing = 0;
@@ -151,8 +130,6 @@ int io::Parser::getLef58CutSpacingTable_default(void *data, frLayer* tmpLayer, c
 
 int io::Parser::getLef58CutSpacingTable_prl(void *data, frLayer* tmpLayer, const string &sIn,
     const shared_ptr<frLef58CutSpacingTableConstraint> &con) {
-  //cout <<sIn <<endl;
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   frCoord prl          = 0;
@@ -207,7 +184,6 @@ int io::Parser::getLef58CutSpacingTable_prl(void *data, frLayer* tmpLayer, const
 int io::Parser::getLef58CutSpacingTable_layer(void *data, frLayer* tmpLayer, const string &sIn,
     const shared_ptr<frLef58CutSpacingTableConstraint> &con, frLayerNum &secondLayerNum) {
 
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   frString secondLayerName    = "";
@@ -237,7 +213,6 @@ int io::Parser::getLef58CutSpacingTable_layer(void *data, frLayer* tmpLayer, con
   }
 
   auto ptr = make_shared<frLef58CutSpacingTableLayerConstraint>();
-  //cout <<secondLayerName <<endl <<flush;
   secondLayerNum = ((io::Parser*)data)->tech->name2layer.at(secondLayerName)->getLayerNum();
   ptr->setSecondLayerNum(secondLayerNum);
   ptr->setNonZeroEnc(isNonZeroEnclosure);
@@ -248,16 +223,12 @@ int io::Parser::getLef58CutSpacingTable_layer(void *data, frLayer* tmpLayer, con
 
 int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &sIn,
     const shared_ptr<frLef58CutSpacingTableConstraint> &con, bool hasSecondLayer, frLayerNum secondLayerNum) {
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   auto defaultCutSpacing = con->getDefaultCutSpacing();
   // 2d spacing table
-  //frCollection<frString> rowVals, colVals;
   frCollection<frCollection<pair<frCoord, frCoord> > > tblVals;
-  //frCollection<pair<frCoord, frCoord> > tblRowVals;
 
-  //cout <<endl <<sIn <<endl;
   // check numRows and numCols
   istringstream istr1(sIn);
   string word;
@@ -288,7 +259,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
   }
 
   numCols /= 2;
-  //cout <<endl <<"#rows/cols = " <<numRows <<"/" <<numCols <<endl;
 
   vector<frString> colNames;
   vector<int>      dupColNames; //duplicate side and all
@@ -305,9 +275,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
   int readNum = 0; // numbers read in a row
   while (istr2 >> word) {
     // "-" is treated as number 0
-    //if (word == ";") {
-    //  cout <<"found ;" <<endl;
-    //}
     if (word == "-") {
       word = to_string(defaultCutSpacing * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU());
     }
@@ -327,7 +294,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
       if (enableOutput) {
         cout <<" " <<word;
       }
-      //cout <<"testX" <<endl;
     } else if (stage == 0 && (int)colNames.size() == numCols) {
       // last word of column
       if (word == "SIDE" || word == "END") {
@@ -345,13 +311,11 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
         }
       }
       stage = 1;
-      //cout <<"testXX" <<endl;
     } else if (word == ";") {
       if (enableOutput) {
         cout <<" ;";
       }
       tmpTbl.push_back(tmpTblRow);
-      //cout <<"testXXX" <<endl;
     } else if (stage == 1) {
       if (word == "SIDE" || word == "END") {
         *(--rowNames.end()) = *(--rowNames.end()) + word;
@@ -362,7 +326,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
       } else {
         stringstream ss(word);
         double firstNum;
-        //cout <<"test: " <<word <<endl;
         // number
         if (ss >> firstNum) {
           frCoord val1 = frCoord(round(firstNum * ((io::Parser*)data)->tech->getDBUPerUU()));
@@ -403,39 +366,32 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
           readNum = 0;
         }
       }
-      //cout <<"testXXXX" <<endl;
     }
   }
 
   vector<frString> expColNames;
-  //cout <<endl <<"new expand column:";
   for (int i = 0; i < (int)colNames.size(); i++) {
     if (dupColNames.at(i) == 2) {
       string name1 = colNames.at(i) + "SIDE";
       string name2 = colNames.at(i) + "END";
       expColNames.push_back(name1);
       expColNames.push_back(name2);
-      //cout <<" " <<name1 <<" " <<name2;
     } else {
       string name = colNames.at(i);
       expColNames.push_back(name);
-      //cout <<" " <<name;
     };
   }
 
   vector<frString> expRowNames;
-  //cout <<endl <<"new expand rows:";
   for (int i = 0; i < (int)rowNames.size(); i++) {
     if (dupRowNames.at(i) == 2) {
       string name1 = rowNames.at(i) + "SIDE";
       string name2 = rowNames.at(i) + "END";
       expRowNames.push_back(name1);
       expRowNames.push_back(name2);
-      //cout <<" " <<name1 <<" " <<name2;
     } else {
       string name = rowNames.at(i);
       expRowNames.push_back(name);
-      //cout <<" " <<name;
     };
   }
 
@@ -453,13 +409,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
       expTmpTbl.push_back(expTmpTblRow);
     }
   }
-  //cout <<"new expand table: ";
-  //for (auto &v1: expTmpTbl) {
-  //  cout <<endl <<"    ";
-  //  for (auto &v2: v1) {
-  //    cout <<" " <<v2.first <<" " <<v2.second;
-  //  }
-  //}
 
   vector<pair<frString, int> > expColNames_helper;
   for (int i = 0; i < (int)expColNames.size(); i++) {
@@ -470,11 +419,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
        {return a.first < b.first;});
   sort(expColNames.begin(), expColNames.end());
 
-  //cout <<endl <<"sorted expand column:";
-  //for (auto &it: expColNames_helper) {
-  //  cout <<" " <<it.first;
-  //}
-
   vector<pair<frString, int> > expRowNames_helper;
   for (int i = 0; i < (int)expRowNames.size(); i++) {
     expRowNames_helper.push_back(make_pair(expRowNames.at(i), i));
@@ -484,20 +428,12 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
        {return a.first < b.first;});
   sort(expRowNames.begin(), expRowNames.end());
 
-  //cout <<endl <<"sorted expand row:";
-  //for (auto &it: expRowNames_helper) {
-  //  cout <<" " <<it.first;
-  //}
-
   tblVals = expTmpTbl;
-  //cout <<endl <<"sorted tbl:";
   for (int i = 0; i < (int)expRowNames_helper.size(); i++) {
-    //cout <<endl;
     for (int j = 0; j < (int)expColNames_helper.size(); j++) {
       int orig_i = expRowNames_helper.at(i).second;
       int orig_j = expColNames_helper.at(j).second;
       tblVals.at(i).at(j) = expTmpTbl.at(orig_i).at(orig_j);
-      //cout <<" " <<tblVals.at(i).at(j).first <<" " <<tblVals.at(i).at(j).second;
     }
   }
 
@@ -512,7 +448,6 @@ int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &s
 
 // lefdef ref 2nd spacing table, no orthogonal case
 int io::Parser::getLef58CutSpacingTable_others(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   istringstream istr(sIn);
@@ -603,15 +538,6 @@ int io::Parser::getLef58CutSpacingTable_others(void *data, frLayer* tmpLayer, co
   } else {
     tmpLayer->lef58CutSpacingTableConstraints.push_back(con);
     ((io::Parser*)data)->tech->addConstraint(con);
-
-    //if (ssLayer.str() == "") {
-    //  if (tmpLayer->getLayerNum() == 3) {
-    //    auto result = con->getCutClassTbl()->find(string("VxaSIDE"), string("VxaEND"));
-    //    cout <<"VxaSIDE/VxaEND " <<result.first <<" " <<result.second <<endl;
-    //    result = con->getCutClassTbl()->find(string("VxaLRGEND"), string("VxaRECTSIDE"));
-    //    cout <<"VxaLRGEND/VxaRECTSIDE " <<result.first <<" " <<result.second <<endl;
-    //  }
-    //}
 
   }
 

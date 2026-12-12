@@ -115,7 +115,6 @@ void FlexDRWorker::endRemoveNets_pathSeg(frPathSeg* pathSeg,
 }
 
 void FlexDRWorker::endRemoveNets_via(frVia* via) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   auto gridBBox = getRouteBox();
   auto regionQuery = getRegionQuery();
@@ -133,7 +132,6 @@ void FlexDRWorker::endRemoveNets_via(frVia* via) {
 }
 
 void FlexDRWorker::endRemoveNets_patchWire(frPatchWire* pwire) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   auto gridBBox = getRouteBox();
   auto regionQuery = getRegionQuery();
@@ -370,7 +368,6 @@ void FlexDRWorker::endAddMarkers() {
   auto regionQuery = getRegionQuery();
   auto topBlock = getDesign()->getTopBlock();
   frBox mBox;
-  //for (auto &m: getMarkers()) {
   for (auto &m: getBestMarkers()) {
     m.getBBox(mBox);
     if (getDrcBox().overlaps(mBox)) {
@@ -411,11 +408,10 @@ void FlexDRWorker::end() {
     return;
   // do not write back if current clip is worse than input
   } else if (isEnableDRC() && getDRIter() && getRipupMode() == 0 && getBestNumMarkers() > getInitNumMarkers()) {
-    //cout <<"skip clip with #init/final = " <<getInitNumMarkers() <<"/" <<getNumMarkers() <<endl;
     return;
   } else if (isEnableDRC() && getDRIter() && getRipupMode() == 1 && getInitNumMarkers() && getBestNumMarkers() > 5 * getInitNumMarkers()) {
     return;
-  } else if (isEnableDRC() && getDRIter() && getRipupMode() == 2 && /*getInitNumMarkers() &&*/ getBestNumMarkers() > 2 * getInitNumMarkers()) {
+  } else if (isEnableDRC() && getDRIter() && getRipupMode() == 2 &&  getBestNumMarkers() > 2 * getInitNumMarkers()) {
     return;
   }
 

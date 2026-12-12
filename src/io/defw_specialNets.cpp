@@ -341,7 +341,6 @@ int snetwire(defrCallbackType_e c, defiNet* ppath, defiUserData ud) {
   if (ud != userData) dataError();
 
   // LW block
-  //fprintf (fout, "SPECIALNET wire data\n");
 
   fprintf(fout, "- %s ", ppath->name());
 
@@ -542,7 +541,6 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
       fprintf(fout, "BOGUS NET TYPE  ");
 
 // 5/6/2004 - don't need since I have a callback for the name
-//  fprintf(fout, "- %s ", net->name());
 
   count = 0;
   // compName & pinName
@@ -577,10 +575,6 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
                 while ((path = (int)p->next()) != DEFIPATH_DONE) {
                   count++;
                   // Don't want the line to be too long
-                  //if (count >= 5) {
-                  //    fprintf(fout, "\n");
-                  //    count = 0;
-                  //}
                   switch (path) {
                     case DEFIPATH_LAYER:
                          if (newLayer == 0) {
@@ -588,7 +582,6 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
                              newLayer = 1;
                          } else
                              // LW mod
-                             //fprintf(fout, "NEW %s ", p->getLayer());
                              fprintf(fout, "\n    NEW %s ", p->getLayer());
                          break;
                     case DEFIPATH_VIA:
@@ -636,7 +629,6 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
                 }
             }
         }
-        //fprintf(fout, "\n");
         count = 0;
      }
   }
@@ -876,7 +868,5 @@ int snetf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
 
   fprintf (fout, ";\n");
   --numObjs;
-  //if (numObjs <= 0)
-  //    fprintf(fout, "END SPECIALNETS\n");
   return 0;
 }

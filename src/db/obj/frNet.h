@@ -31,7 +31,6 @@
 
 #include <atomic>
 
-//#include <boost/graph/adjacency_list.hpp>
 #include "frBaseTypes.h"
 #include "db/obj/frBlockObject.h"
 #include "db/obj/frGuide.h"
@@ -49,7 +48,6 @@ namespace fr {
   class frNet: public frBlockObject {
   public:
     // constructors
-    //frNet(): frBlockObject() {}
     frNet(const frString &in): frBlockObject(), name(in), instTerms(), terms(), shapes(), vias(), 
                                pwires(), grShapes(), grVias(), nodes(), root(nullptr), rootGCellNode(nullptr), 
                                firstNonRPinNode(nullptr), rpins(), guides(), type(frNetEnum::frcNormalNet), 
@@ -202,7 +200,6 @@ namespace fr {
       auto rptr = in.get();
       rptr->addToNet(this);
       guides.push_back(std::move(in));
-      //rptr->setIter(--vias.end());
     }
     void clearGuides() {
       guides.clear();
@@ -265,7 +262,6 @@ namespace fr {
     frNode*                                   rootGCellNode;
     frNode*                                   firstNonRPinNode;
     std::vector<std::unique_ptr<frRPin> >     rpins;
-    //std::list<std::unique_ptr<frGuide> >    guides;
     std::vector<std::unique_ptr<frGuide> >    guides;
     frNetEnum                                 type;
     // Workers can mark the same net. Connectivity consumes the flag after the worker join.

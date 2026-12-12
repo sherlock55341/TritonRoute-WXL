@@ -56,9 +56,7 @@ void FlexGCWorker::patchMetalShape_helper() {
       continue;
     }
 
-    // bool isPatchable = false;
     // TODO: check whether there is empty space for patching
-    // isPatchable = true;
 
     frBox markerBBox;
     frPoint origin;
@@ -113,7 +111,6 @@ void FlexGCWorker::patchMetalShape_helper() {
 }
 
 int FlexGCWorker::main() {
-  //printMarker = true;
   // minStep patching for GF14
   if (surgicalFixEnabled && getDRWorker() && getDesign()->getTech()->isGF14()) {
     patchMetalShape();

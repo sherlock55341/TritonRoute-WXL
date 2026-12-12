@@ -100,7 +100,6 @@ void FlexDRWorker::initNetObjs_via(frVia* via,
                                           set<frNet*, frBlockObjectComp> &nets,
                                           map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                                           map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   auto gridBBox = getRouteBox();
   auto net = via->getNet();
@@ -131,7 +130,6 @@ void FlexDRWorker::initNetObjs_patchWire(frPatchWire* pwire,
                                          set<frNet*, frBlockObjectComp> &nets,
                                          map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                                          map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   auto gridBBox = getRouteBox();
   auto net = pwire->getNet();
@@ -163,7 +161,6 @@ void FlexDRWorker::initNetObjs(set<frNet*, frBlockObjectComp> &nets,
                                map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
                                map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   vector<frBlockObject*> result;
   getRegionQuery()->queryDRObj(getExtBox(), result);
   int cnt1 = 0;
@@ -227,9 +224,6 @@ void FlexDRWorker::initNetObjs(set<frNet*, frBlockObjectComp> &nets,
         }
         box.set(boostb.min_corner().x(), boostb.min_corner().y(),
                 boostb.max_corner().x(), boostb.max_corner().y());
-        //if (getExtBox().overlaps(box, false)) {
-        //  continue;
-        //}
         rect.setBBox(box);
         rect.setLayerNum(lNum);
         netOrigGuides[net].push_back(rect);
@@ -313,16 +307,13 @@ void FlexDRWorker::buildInitialSubnets(set<frNet*, frBlockObjectComp> &nets,
   }
 }
 
-// copied to FlexDR::checkConnectivity_pin2epMap_helper
 void FlexDRWorker::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum,
                                   map<frBlockObject*,
                                   set<pair<frPoint, frLayerNum> >,
                                   frBlockObjectComp > &pin2epMap) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   auto regionQuery = getRegionQuery();
   vector<rq_rptr_value_t<frBlockObject> > result;
-  //result.clear();
   regionQuery->query(frBox(bp, bp), lNum, result);
   for (auto &[bx, rqObj]: result) {
     if (rqObj->typeId() == frcInstTerm) {
@@ -332,10 +323,6 @@ void FlexDRWorker::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum
           cout <<"found instTerm" <<endl;
         }
         pin2epMap[rqObj].insert(make_pair(bp, lNum));
-        // if (instTerm->getInst()->getName() == string("_435747_") && instTerm->getTerm()->getName() == string("B")) {
-        //   cout << "  @@@ debug @@@ (" <<bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << "(" << bp.x() << ")" << ", "
-        //               <<bp.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << "(" << bp.y() << ") " <<") lNum = " << lNum << "\n";
-        // }
       } else {
         if (enableOutput) {
           cout <<"found other instTerm" <<endl;
@@ -359,16 +346,12 @@ void FlexDRWorker::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum
 
 void FlexDRWorker::collectPinEndpoints(frNet* net,
                                        vector<unique_ptr<drConnFig> > &netRouteObjs,
-                                       /*vector<unique_ptr<drConnFig> > &netExtObjs,*/
-                                       /*vector<frBlockObject> &netPins,*/
+
                                        map<frBlockObject*,
                                        set<pair<frPoint, frLayerNum> >,
-                                       frBlockObjectComp> &pin2epMap/*,
-                                       map<pair<frPoint, frLayerNum>, set<int> > &nodeMap*/) {
+                                       frBlockObjectComp> &pin2epMap) {
   bool enableOutput = false;
   frPoint bp, ep;
-  //auto regionQuery = getRegionQuery();
-  //vector<rq_rptr_value_t<frBlockObject> > result;
   // should not count extObjs in union find
   for (auto &uPtr: netRouteObjs) {
     auto connFig = uPtr.get();
@@ -387,22 +370,12 @@ void FlexDRWorker::collectPinEndpoints(frNet* net,
         if (enableOutput) {
           cout <<"query bp" <<endl;
         }
-        // if (bp.x() == 1658879 && bp.y() == 2370048) {
-        //   cout << "bp @ (1658879, 2370048)\n";
-        //   cout << "  ep @ (" << ep.x() << ", " << ep.y() << ")\n";
-        //   cout << "lNum = " << lNum << endl;
-        // }
         addPinEndpoint(net, bp, lNum, pin2epMap);
       }
       if (style.getEndStyle() == frEndStyle(frcTruncateEndStyle) && getRouteBox().contains(ep)) {
         if (enableOutput) {
           cout <<"query ep" <<endl;
         }
-        // if (ep.x() == 1658879 && ep.y() == 2370048) {
-        //   cout << "ep @ (1658879, 2370048)\n";
-        //   cout << "  bp @ (" << bp.x() << ", " << bp.y() << ")\n";
-        //   cout << "lNum = " << lNum << endl;
-        // }
         addPinEndpoint(net, ep, lNum, pin2epMap);
       }
     } else if (connFig->typeId() == drcVia) {
@@ -415,10 +388,6 @@ void FlexDRWorker::collectPinEndpoints(frNet* net,
              <<getTech()->getLayer(l1Num)->getName() <<endl;
       }
       if (getRouteBox().contains(bp)) {
-        // if (bp.x() == 1511039 && bp.y() == 3519744) {
-        //   cout << "bp @ (1511039, 3519740)\n";
-        //   cout << "  via\n";
-        // }
         if (enableOutput) {
           cout <<"query bp l1" <<endl;
         }
@@ -433,7 +402,6 @@ void FlexDRWorker::collectPinEndpoints(frNet* net,
       cout <<"Error: initNets_searchRepair_pin2epMap unsupported type" <<endl;
     }
   }
-  //cout <<net->getName() <<" " <<pin2epMap.size() <<endl;
 }
 
 void FlexDRWorker::indexRouteEndpoints(frNet* net, vector<unique_ptr<drConnFig> > &netRouteObjs,
@@ -623,7 +591,6 @@ void FlexDRWorker::findSubnetComponents(frNet* net,
   vector<vector<int> > adjVec(nCnt, vector<int>());
   vector<bool> adjVisited(nCnt, false);
   for (auto &[pr, idxS]: nodeMap) {
-    //auto &[pt, lNum] = pr;
     for (auto it1 = idxS.begin(); it1 != idxS.end(); it1++) {
       auto it2 = it1;
       it2++;
@@ -684,9 +651,6 @@ void FlexDRWorker::findSubnetComponents(frNet* net,
     it = find(adjVisited.begin(), adjVisited.end(), false);
     ++currNetIdx;
   }
-  //if (currNetIdx > 1) {
-  //  cout <<"@@debug " <<net->getName() <<" union find get " <<currNetIdx <<" subnets" <<endl;
-  //}
 }
 
 void FlexDRWorker::buildRepairSubnets(set<frNet*, frBlockObjectComp> &nets,

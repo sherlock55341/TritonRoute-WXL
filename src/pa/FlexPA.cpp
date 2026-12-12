@@ -61,7 +61,6 @@ void FlexPA::prep() {
 }
 
 int FlexPA::main() {
-  //bool enableOutput = true;
   frTime t;
   if (verbosity > 0) {
     cout <<endl <<endl <<"start pin access" <<endl;

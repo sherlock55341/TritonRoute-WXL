@@ -38,7 +38,6 @@ using namespace std;
 using namespace fr;
 
 void FlexPA::genInstPattern(std::vector<frInst*> &insts) {
-  // bool enableOutput = false;
   if (insts.empty()) {
     return;
   }
@@ -46,7 +45,6 @@ void FlexPA::genInstPattern(std::vector<frInst*> &insts) {
   // TODO: change to a global constant
 
   int numNode = (insts.size() + 2) * maxAccessPatternSize;
-  // int numEdge = numNode *maxAccessPatternSize;
 
   std::vector<FlexDPNode> nodes(numNode);
 
@@ -59,7 +57,6 @@ void FlexPA::genInstPattern(std::vector<frInst*> &insts) {
 // init dp node array for valide access patterns
 void FlexPA::genInstPattern_init(std::vector<FlexDPNode> &nodes,
                                  const std::vector<frInst*> &insts) {
-  // bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout << "  genInstPattern_init\n" << flush;
@@ -88,11 +85,7 @@ void FlexPA::genInstPattern_init(std::vector<FlexDPNode> &nodes,
 
 void FlexPA::genInstPattern_perform(std::vector<FlexDPNode> &nodes,
                                     const std::vector<frInst*> &insts) {
-  //bool enableOutput = true;
   bool enableOutput = false;
-  //if (enableOutput) {
-  //  cout << "  genInstPattern_perform\n" << flush;
-  //}
   for (int currIdx1 = 0; currIdx1 <= (int)insts.size(); currIdx1++) {
     bool isSet = false;
     if (enableOutput) {
@@ -132,9 +125,7 @@ void FlexPA::genInstPattern_perform(std::vector<FlexDPNode> &nodes,
 
 void FlexPA::genInstPattern_commit(std::vector<FlexDPNode> &nodes,
                                    const std::vector<frInst*> &insts) {
-  //bool enableOutput = true;
   bool enableOutput = false;
-  //bool isDebugMode = true;
   bool isDebugMode = false;
   if (enableOutput) {
     cout << "  genInstPattern_commit\n" << flush;
@@ -167,7 +158,6 @@ void FlexPA::genInstPattern_commit(std::vector<FlexDPNode> &nodes,
         }
 
         int pinIdx = 0;
-        //for (auto &pin: instTerm->getTerm()->getPins()) {
         // to avoid unused variable warning in GCC
         for (int i = 0; i < (int)(instTerm->getTerm()->getPins().size()); i++) {
           auto &accessPoint = accessPoints[accessPointIdx];
@@ -190,11 +180,6 @@ void FlexPA::genInstPattern_commit(std::vector<FlexDPNode> &nodes,
   if (instCnt != -1) {
     cout << "Error: valid access pattern combination not found\n";
   }
-
-  // for (int i = 0; i < (int)instAccessPatternIdx.size(); i++) {
-  //   cout << instAccessPatternIdx[i] << " ";
-  // }
-  // cout << "\n";
 
   if (isDebugMode) {
     genInstPattern_print(nodes, insts);
@@ -238,7 +223,6 @@ void FlexPA::genInstPattern_print(std::vector<FlexDPNode> &nodes,
           continue;
         }
 
-        //for (auto &pin: instTerm->getTerm()->getPins()) {
         // to avoid unused variable warning in GCC
         for (int i = 0; i < (int)(instTerm->getTerm()->getPins().size()); i++) {
           auto &accessPoint = accessPoints[accessPointIdx];
@@ -250,7 +234,6 @@ void FlexPA::genInstPattern_print(std::vector<FlexDPNode> &nodes,
                  << pt.x() << " " << pt.y() << " "
                  << orient2Name[inst->getOrient()] << "\n";
             instTermValidViaApCnt++;
-            // cout << instTermValidViaApCnt << endl;
           }
           accessPointIdx++;
         }
@@ -325,14 +308,9 @@ void FlexPA::addAccessPatternObj(frInst* inst,
       continue;
     }
 
-    //for (auto &pin: instTerm->getTerm()->getPins()) {
     // to avoid unused variable warning in GCC
     for (int i = 0; i < (int)(instTerm->getTerm()->getPins().size()); i++) {
       auto &accessPoint = accessPoints[accessPointIdx];
-      //cout <<"@@@test: isPrev = " <<isPrev <<", apoint "
-      //     <<accessPoint <<", leftAPoint "
-      //     <<accessPattern->getBoundaryAP(true) <<", rightAPoint "
-      //     <<accessPattern->getBoundaryAP(false) <<endl <<flush;
       if (isPrev && accessPoint != accessPattern->getBoundaryAP(false)) {
         accessPointIdx++;
         continue;
@@ -341,7 +319,6 @@ void FlexPA::addAccessPatternObj(frInst* inst,
         accessPointIdx++;
         continue;
       }
-      //cout <<"@@@find something" <<endl;
       if (accessPoint->hasAccess(frDirEnum::U)) {
         std::unique_ptr<frVia> via = std::make_unique<frVia>(accessPoint->getViaDef());
         frPoint pt(accessPoint->getPoint());

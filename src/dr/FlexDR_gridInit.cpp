@@ -35,8 +35,6 @@ using namespace fr;
 void FlexDRWorker::initTrackCoords_route(drNet* net,
                                          map<frCoord, map<frLayerNum, frTrackPattern*> > &xMap,
                                          map<frCoord, map<frLayerNum, frTrackPattern*> > &yMap) {
-  //auto rbox = getRouteBox();
-  //auto ebox = getExtBox();
   // add for routes
   vector<drConnFig*> allObjs;
   for (auto &uConnFig: net->getExtConnFigs()) {
@@ -45,7 +43,6 @@ void FlexDRWorker::initTrackCoords_route(drNet* net,
   for (auto &uConnFig: net->getRouteConnFigs()) {
     allObjs.push_back(uConnFig.get());
   }
-  //for (auto &uConnFig: net->getExtConnFigs()) {
   for (auto &uConnFig: allObjs) {
     if (uConnFig->typeId() == drcPathSeg) {
       auto obj = static_cast<drPathSeg*>(uConnFig);
@@ -64,15 +61,12 @@ void FlexDRWorker::initTrackCoords_route(drNet* net,
             cout <<"Error: initTrackCoords cannot add non-pref track" <<endl;
           }
           // add bp, ep
-          //if (!isInitDR()) {
             yMap[bp.y()][lNum] = nullptr;
             yMap[ep.y()][lNum] = nullptr;
-          //}
         // pref dir
         } else {
           xMap[bp.x()][lNum] = nullptr;
           // add bp, ep
-          //if (!isInitDR()) {
             if (lNum + 2 <= getTech()->getTopLayerNum()) {
               yMap[bp.y()][lNum + 2] = nullptr; // default add track to upper layer
               yMap[ep.y()][lNum + 2] = nullptr; // default add track to upper layer
@@ -82,7 +76,6 @@ void FlexDRWorker::initTrackCoords_route(drNet* net,
             } else {
               cout <<"Error: initTrackCoords cannot add non-pref track" <<endl;
             }
-          //}
         }
       // horizontal
       } else {
@@ -96,14 +89,11 @@ void FlexDRWorker::initTrackCoords_route(drNet* net,
             cout <<"Error: initTrackCoords cannot add non-pref track" <<endl;
           }
           // add bp, ep
-          //if (!isInitDR()) {
             xMap[bp.x()][lNum] = nullptr;
             xMap[ep.x()][lNum] = nullptr;
-          //}
         } else {
           yMap[bp.y()][lNum] = nullptr;
           // add bp, ep
-          //if (!isInitDR()) {
             if (lNum + 2 <= getTech()->getTopLayerNum()) {
               xMap[bp.x()][lNum + 2] = nullptr; // default add track to upper layer
               xMap[ep.x()][lNum + 2] = nullptr; // default add track to upper layer
@@ -113,7 +103,6 @@ void FlexDRWorker::initTrackCoords_route(drNet* net,
             } else {
               cout <<"Error: initTrackCoords cannot add non-pref track" <<endl;
             }
-          //}
         }
       }
     } else if (uConnFig->typeId() == drcVia) {
@@ -145,17 +134,12 @@ void FlexDRWorker::initTrackCoords_route(drNet* net,
 void FlexDRWorker::initTrackCoords_pin(drNet* net,
                                        map<frCoord, map<frLayerNum, frTrackPattern*> > &xMap,
                                        map<frCoord, map<frLayerNum, frTrackPattern*> > &yMap) {
-  //auto rbox = getRouteBox();
-  //auto ebox = getExtBox();
   // add for aps
   for (auto &pin: net->getPins()) {
     for (auto &ap: pin->getAccessPatterns()) {
       frPoint pt;
       ap->getPoint(pt);
       // ap must be within rbox
-      //if (!ebox.contains(pt)) {
-      //  continue;
-      //}
       auto lNum = ap->getBeginLayerNum();
       frLayerNum lNum2 = 0;
       if (lNum + 2 <= getTech()->getTopLayerNum()) {
@@ -212,7 +196,6 @@ void FlexDRWorker::buildGridGraph(FlexGridGraph::AStarStorage storage) {
   initTrackCoords(xMap, yMap);
   gridGraph.setCost(workerDRCCost, workerMarkerCost);
   gridGraph.initialize(getRouteBox(), getExtBox(), xMap, yMap, isInitDR(), isFollowGuide(), storage);
-  //gridGraph.print();
 }
 
 void FlexDRWorker::initMazeIdx_connFig(drConnFig *connFig) {
@@ -228,7 +211,6 @@ void FlexDRWorker::initMazeIdx_connFig(drConnFig *connFig) {
       gridGraph.getMazeIdx(bi, bp, lNum);
       gridGraph.getMazeIdx(ei, ep, lNum);
       obj->setMazeIdx(bi, ei);
-      //cout <<"has idx pathseg" <<endl;
     } else {
       cout <<"Error: initMazeIdx_connFig pathseg no idx ("
            << bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()  <<", "
@@ -249,7 +231,6 @@ void FlexDRWorker::initMazeIdx_connFig(drConnFig *connFig) {
       gridGraph.getMazeIdx(bi, bp, layer1Num);
       gridGraph.getMazeIdx(ei, bp, layer2Num);
       obj->setMazeIdx(bi, ei);
-      //cout <<"has idx via" <<endl;
     } else {
       cout <<"Error: initMazeIdx_connFig via no idx ("
            << bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()  <<", "
@@ -284,7 +265,6 @@ void FlexDRWorker::initMazeIdx_ap(drAccessPattern *ap) {
         ap->setOnTrack(false, false);
       }
     }
-    //cout <<"has idx via" <<endl;
   } else {
     cout <<"Error: initMazeIdx_ap no idx ("
          << bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()  <<", "
@@ -308,7 +288,6 @@ void FlexDRWorker::initMazeIdx_ap(drAccessPattern *ap) {
         ap->setOnTrack(false, false);
       }
     }
-    //cout <<"has idx via" <<endl;
   } else {
     ;
   }
@@ -388,10 +367,8 @@ void FlexDRWorker::initMazeCost_ap_planar_helper(const FlexMazeIdx &mi, const fr
       break;
     }
     if (isAddPathCost) {
-      // gridGraph.setShapePlanar(x, y, z);
       gridGraph.addShapeCostPlanar(x, y, z);
     } else {
-      // gridGraph.resetShapePlanar(x, y, z);
       gridGraph.subShapeCostPlanar(x, y, z);
     }
     switch(dir) {
@@ -426,8 +403,6 @@ void FlexDRWorker::initMazeCost_ap_helper(drNet* net, bool isAddPathCost) {
   FlexMazeIdx mi;
   frLayerNum lNum;
   frCoord defaultWidth;
-  //int planarBloatNumWidth = 3;
-  // int planarGridBloatNumWidth = 5;
   int planarGridBloatNumWidth = 10;
   for (auto &pin: net->getPins()) {
     bool isStdCellPin = true;
@@ -440,14 +415,11 @@ void FlexDRWorker::initMazeCost_ap_helper(drNet* net, bool isAddPathCost) {
             static_cast<frInstTerm*>(term)->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::PAD_POWER ||
             static_cast<frInstTerm*>(term)->getInst()->getRefBlock()->getMacroClass() == MacroClassEnum::RING) {
           isStdCellPin = false;
-          //cout <<"curr dPin is macro pin" <<endl;
         } else {
-          //cout <<"curr dPin is stdcell pin" <<endl;
         }
       // IO
       } else if (term->typeId() == frcTerm) {
         isStdCellPin = false;
-        //cout <<"curr dPin is io pin" <<endl;
       }
     } else {
       continue;
@@ -495,40 +467,28 @@ void FlexDRWorker::initMazeCost_ap_helper(drNet* net, bool isAddPathCost) {
         }
 
         if (isAddPathCost) {
-          // gridGraph.setShapeVia(mi.x(), mi.y(), mi.z());
-          // gridGraph.addShapeCostVia(mi.x(), mi.y(), mi.z());
           gridGraph.resetOverrideShapeCostVia(mi.x(), mi.y(), mi.z());
         } else {
-          // gridGraph.resetShapeVia(mi.x(), mi.y(), mi.z());
-          // gridGraph.subShapeCostVia(mi.x(), mi.y(), mi.z());
           gridGraph.setOverrideShapeCostVia(mi.x(), mi.y(), mi.z());
         }
       }
 
       if (ap->hasValidAccess(frDirEnum::W)) {
-        //initMazeCost_ap_planar_helper(mi, frDirEnum::W, planarBloatNumWidth * defaultWidth, isAddPathCost);
-        // if (!ap->isOnTrack(true) && !isStdCellPin) {
         if (!isStdCellPin) {
           adjustPlanarGridCost(mi, frDirEnum::W, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
       if (ap->hasValidAccess(frDirEnum::E)) {
-        //initMazeCost_ap_planar_helper(mi, frDirEnum::E, planarBloatNumWidth * defaultWidth, isAddPathCost);
-        // if (!ap->isOnTrack(true) && !isStdCellPin) {
         if (!isStdCellPin) {
           adjustPlanarGridCost(mi, frDirEnum::E, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
       if (ap->hasValidAccess(frDirEnum::S)) {
-        //initMazeCost_ap_planar_helper(mi, frDirEnum::S, planarBloatNumWidth * defaultWidth, isAddPathCost);
-        // if (!ap->isOnTrack(false) && !isStdCellPin) {
         if (!isStdCellPin) {
           adjustPlanarGridCost(mi, frDirEnum::S, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
       if (ap->hasValidAccess(frDirEnum::N)) {
-        //initMazeCost_ap_planar_helper(mi, frDirEnum::N, planarBloatNumWidth * defaultWidth, isAddPathCost);
-        // if (!ap->isOnTrack(false) && !isStdCellPin) {
         if (!isStdCellPin) {
           adjustPlanarGridCost(mi, frDirEnum::N, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
@@ -539,7 +499,6 @@ void FlexDRWorker::initMazeCost_ap_helper(drNet* net, bool isAddPathCost) {
 
 void FlexDRWorker::initMazeCost_ap() {
   bool enableOutput = false;
-  //bool enableOutput = true;
   int cnt = 0;
   FlexMazeIdx mi;
   for (auto &net: nets) {

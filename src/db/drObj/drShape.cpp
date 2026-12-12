@@ -33,7 +33,6 @@
 using namespace std;
 using namespace fr;
 
-
 drPathSeg::drPathSeg(const frPathSeg &in): layer(in.getLayerNum()), 
                                            owner(nullptr), 
                                            beginMazeIdx(), endMazeIdx(), patchSeg(false) {

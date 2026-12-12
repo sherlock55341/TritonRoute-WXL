@@ -41,13 +41,8 @@ namespace fr {
     gcFig(): gcBlockObject() {}
     gcFig(const gcFig& in): gcBlockObject(in) {}
     // getters
-    //virtual void getBBox(frBox &box) const = 0;
-    //virtual void getBBox(box_t &box) const = 0;
     // setters
     // others
-    //frBlockObjectEnum typeId() const override {
-    //  return gccFig;
-    //}
   protected:
   };
 
@@ -64,9 +59,6 @@ namespace fr {
     virtual void addToNet(gcNet* in) = 0;
     virtual void removeFromNet() = 0;
     // others
-    //frBlockObjectEnum typeId() const override {
-    //  return gccConnFig;
-    //}
 
     /* from gcFig
      * getBBox
@@ -88,9 +80,6 @@ namespace fr {
     virtual void addToPin(gcPin* in) = 0;
     virtual void removeFromPin() = 0;
     // others
-    //frBlockObjectEnum typeId() const override {
-    //  return gccPinFig;
-    //}
 
     /* from gcConnFig
      * hasNet

@@ -80,4 +80,3 @@ frUInt4 taTrack::getCost(frCoord x1, frCoord x2, int type, taPinFig* fig) const 
   return cost;
 }
 
-

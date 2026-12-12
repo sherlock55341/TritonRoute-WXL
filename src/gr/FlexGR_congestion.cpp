@@ -36,7 +36,6 @@
 #include "db/infra/frTime.h"
 #include <omp.h>
 
-
 using namespace std;
 using namespace fr;
 
@@ -133,17 +132,7 @@ void FlexGR::reportCong2D(FlexGRCMap *cmap2D) {
   cout << "    H        " << setw(8) << numOverConGCellH << "   " << setw(6) << fixed << numOverConGCellH * 100.0 / numGCell << "%\n";
   cout << "    V        " << setw(8) << numOverConGCellV << "   " << setw(6) << fixed << numOverConGCellV * 100.0 / numGCell << "%\n";
   cout << "worstConH: " << setw(6) << fixed << worstConH << "%\n";
-  // cout << "  25-pencentile congestion H: " << conH[int(conH.size() * 0.25)] << "%\n";
-  // cout << "  50-pencentile congestion H: " << conH[int(conH.size() * 0.50)] << "%\n";
-  // cout << "  75-pencentile congestion H: " << conH[int(conH.size() * 0.75)] << "%\n";
-  // cout << "  90-pencentile congestion H: " << conH[int(conH.size() * 0.90)] << "%\n";
-  // cout << "  95-pencentile congestion H: " << conH[int(conH.size() * 0.95)] << "%\n";
   cout << "worstConV: " << setw(6) << fixed << worstConV << "%\n";
-  // cout << "  25-pencentile congestion V: " << conV[int(conV.size() * 0.25)] << "%\n";
-  // cout << "  50-pencentile congestion V: " << conV[int(conV.size() * 0.50)] << "%\n";
-  // cout << "  75-pencentile congestion V: " << conV[int(conV.size() * 0.75)] << "%\n";
-  // cout << "  90-pencentile congestion V: " << conV[int(conV.size() * 0.90)] << "%\n";
-  // cout << "  95-pencentile congestion V: " << conV[int(conV.size() * 0.95)] << "%\n";
 
   cout << endl;
 }
@@ -208,17 +197,7 @@ void FlexGR::reportCong2D() {
   cout << "    H        " << setw(8) << numOverConGCellH << "   " << setw(6) << fixed << numOverConGCellH * 100.0 / numGCell << "%\n";
   cout << "    V        " << setw(8) << numOverConGCellV << "   " << setw(6) << fixed << numOverConGCellV * 100.0 / numGCell << "%\n";
   cout << "worstConH: " << setw(6) << fixed << worstConH << "%\n";
-  // cout << "  25-pencentile congestion H: " << conH[int(conH.size() * 0.25)] << "%\n";
-  // cout << "  50-pencentile congestion H: " << conH[int(conH.size() * 0.50)] << "%\n";
-  // cout << "  75-pencentile congestion H: " << conH[int(conH.size() * 0.75)] << "%\n";
-  // cout << "  90-pencentile congestion H: " << conH[int(conH.size() * 0.90)] << "%\n";
-  // cout << "  95-pencentile congestion H: " << conH[int(conH.size() * 0.95)] << "%\n";
   cout << "worstConV: " << setw(6) << fixed << worstConV << "%\n";
-  // cout << "  25-pencentile congestion V: " << conV[int(conV.size() * 0.25)] << "%\n";
-  // cout << "  50-pencentile congestion V: " << conV[int(conV.size() * 0.50)] << "%\n";
-  // cout << "  75-pencentile congestion V: " << conV[int(conV.size() * 0.75)] << "%\n";
-  // cout << "  90-pencentile congestion V: " << conV[int(conV.size() * 0.90)] << "%\n";
-  // cout << "  95-pencentile congestion V: " << conV[int(conV.size() * 0.95)] << "%\n";
 
   cout << endl;
 }
@@ -325,12 +304,6 @@ void FlexGR::reportCong3D(FlexGRCMap *cmap) {
 
     cout << "numOverConGCell: " << numOverConGCell << ", %OverConGCell: " << setw(6) << fixed << numOverConGCell * 100.0 / numGCell << "%\n";
 
-    // cout << "  25-pencentile congestion: " << con[int(con.size() * 0.25)] << "%\n";
-    // cout << "  50-pencentile congestion: " << con[int(con.size() * 0.50)] << "%\n";
-    // cout << "  75-pencentile congestion: " << con[int(con.size() * 0.75)] << "%\n";
-    // cout << "  90-pencentile congestion: " << con[int(con.size() * 0.90)] << "%\n";
-    // cout << "  95-pencentile congestion: " << con[int(con.size() * 0.95)] << "%\n";
-
     cmapLayerIdx++;
   }
 
@@ -404,12 +377,6 @@ void FlexGR::reportCong3D() {
 
     cout << "numOverConGCell: " << numOverConGCell << ", %OverConGCell: " << setw(6) << fixed << numOverConGCell * 100.0 / numGCell << "%\n";
 
-    // cout << "  25-pencentile congestion: " << con[int(con.size() * 0.25)] << "%\n";
-    // cout << "  50-pencentile congestion: " << con[int(con.size() * 0.50)] << "%\n";
-    // cout << "  75-pencentile congestion: " << con[int(con.size() * 0.75)] << "%\n";
-    // cout << "  90-pencentile congestion: " << con[int(con.size() * 0.90)] << "%\n";
-    // cout << "  95-pencentile congestion: " << con[int(con.size() * 0.95)] << "%\n";
-
     cmapLayerIdx++;
   }
 
@@ -454,13 +421,7 @@ void FlexGR::initGR_updateCongestion_net(frNet *net) {
       ep = loc;
     }
 
-    // auto uPathSeg = make_unique<grPathSeg>();
-    // uPathSeg->setChild(node.get());
-    // uPathSeg->setParent(node->getParent());
-    // uPathSeg->addToNet(net);
-    // uPathSeg->setPoints(bp, ep);
-    // // 2D shapes are all on layerNum == 2 to be consistent with zIdx = layerNum / 2 - 1
-    // uPathSeg->setLayerNum(2);
+    // 2D shapes are all on layerNum == 2 to be consistent with zIdx = layerNum / 2 - 1
 
     frPoint bpIdx, epIdx;
     design->getTopBlock()->getGCellIdx(bp, bpIdx);
@@ -487,10 +448,7 @@ void FlexGR::initGR_updateCongestion2D_net(frNet *net) {
     if (node->getParent() == nullptr) {
       continue;
     }
-    // // only create shape and update congestion if haven't done before
-    // if (node->getConnFig()) {
-    //   continue;
-    // }
+    // only create shape and update congestion if haven't done before
 
     if (node->getType() != frNodeTypeEnum::frcSteiner || node->getParent()->getType() != frNodeTypeEnum::frcSteiner) {
       continue;
@@ -512,13 +470,7 @@ void FlexGR::initGR_updateCongestion2D_net(frNet *net) {
       ep = loc;
     }
 
-    // auto uPathSeg = make_unique<grPathSeg>();
-    // uPathSeg->setChild(node.get());
-    // uPathSeg->setParent(node->getParent());
-    // uPathSeg->addToNet(net);
-    // uPathSeg->setPoints(bp, ep);
-    // // 2D shapes are all on layerNum == 2 to be consistent with zIdx = layerNum / 2 - 1
-    // uPathSeg->setLayerNum(2);
+    // 2D shapes are all on layerNum == 2 to be consistent with zIdx = layerNum / 2 - 1
 
     frPoint bpIdx, epIdx;
     design->getTopBlock()->getGCellIdx(bp, bpIdx);

@@ -26,7 +26,6 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #include "gr/FlexGRGridGraph.h"
 #include "gr/FlexGR.h"
 #include <iostream>

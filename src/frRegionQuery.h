@@ -56,7 +56,6 @@ namespace fr {
     void add(frBlockage* in);
     void add(frInstBlockage* in);
     void addGuide(frGuide* in);
-    //void addGRPin(frBlockObject* in);
     // The net owns routed segments. The detail-routing index borrows their
     // addresses. Unindex a segment before changing its layer or bounds.
     // If Boost throws while mutating a tree, its entries may be incomplete.
@@ -88,7 +87,6 @@ namespace fr {
     void addDRObj(frVia* in,   std::vector<std::vector<rq_rptr_value_t<frBlockObject> > > &allShapes);
     void addGRObj(grShape* in, std::vector<std::vector<rq_rptr_value_t<grBlockObject> > > &allShapes);
     void addGRObj(grVia* in, std::vector<std::vector<rq_rptr_value_t<grBlockObject> > > &allShapes);
-    //void addGRPin(frBlockObject* in, const frPoint &pt, std::vector<std::vector<rq_rptr_value_t<frBlockObject> > > &allShapes);
     void query(const frBox &box, frLayerNum layerNum, std::vector<rq_rptr_value_t<frBlockObject> > &result);
     void queryGuide(const frBox &box, frLayerNum layerNum, std::vector<rq_rptr_value_t<frGuide> > &result);
     void queryGuide(const frBox &box, frLayerNum layerNum, std::vector<frGuide*> &result);
@@ -105,8 +103,6 @@ namespace fr {
     void queryMarker(const frBox &box, frLayerNum layerNum, std::vector<frMarker*> &result);
     void queryMarker(const frBox &box, std::vector<frMarker*> &result);
 
-    //void query(const frBox &box, std::vector<rq_rptr_value_t<frBlockObject> > &result);
-    
     void clearGuides();
     void removeDRObj(frShape* in);
     void removeDRObj(frVia*   in);

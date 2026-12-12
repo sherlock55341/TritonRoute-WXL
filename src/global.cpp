@@ -32,7 +32,6 @@
 using namespace std;
 using namespace fr;
 
-
 int    BATCHSIZE     = 1024;
 int    BATCHSIZETA   = 8;
 int    MTSAFEDIST    = 2000;
@@ -43,18 +42,11 @@ bool   ENABLE_BOUNDARY_MAR_FIX = true;
 
 frLayerNum VIAONLY_MACROCELLPIN_BOTTOMLAYERNUM = std::numeric_limits<frLayerNum>::max();
 frLayerNum VIAONLY_MACROCELLPIN_TOPLAYERNUM    = std::numeric_limits<frLayerNum>::max();
-//frLayerNum VIAONLY_STDCELLPIN_BOTTOMLAYERNUM   = std::numeric_limits<frLayerNum>::max();
-//frLayerNum VIAONLY_STDCELLPIN_TOPLAYERNUM      = std::numeric_limits<frLayerNum>::max();
-// frLayerNum VIAONLY_STDCELLPIN_BOTTOMLAYERNUM   = 2;
-// frLayerNum VIAONLY_STDCELLPIN_TOPLAYERNUM      = 2;
 int        MINNUMACCESSPOINT_MACROCELLPIN      = 3;
 int        MINNUMACCESSPOINT_STDCELLPIN        = 3;
-// int        MINNUMACCESSPOINT_STDCELLPIN        = 5;
 int        ACCESS_PATTERN_END_ITERATION_NUM    = 5;
 
-
 frLayerNum VIA_ACCESS_LAYERNUM = 2;
-
 
 frUInt4 TAVIACOST       = 1;
 frUInt4 TAPINCOST       = 4;
@@ -185,14 +177,6 @@ ostream& operator<< (ostream& os, const frViaDef &viaDefIn) {
   return os;
 }
 
-//ostream& operator<< (ostream& os, const frLayerBlockage &blkIn) {
-//  os <<"BLK (LAYER) " <<blkIn.getLayerNum();
-//  for (auto &point: blkIn.getPoints()) {
-//    os <<endl <<"  " <<point.x() <<" " <<point.y();
-//  }
-//  return os;
-//}
-
 ostream& operator<< (ostream& os, const frBlock &blockIn) {
   frBox box;
   blockIn.getBBox(box);
@@ -202,13 +186,6 @@ ostream& operator<< (ostream& os, const frBlock &blockIn) {
   for (auto &m: blockIn.getTerms()) {
     os <<endl <<*m;
   }
-  //for (auto &m: blockIn.getBlockages()) {
-  //  if (m->typeId() == frcLayerBlockage) {
-  //    os <<endl <<*(static_cast<frLayerBlockage*>(m.get()));
-  //  } else {
-  //    os <<endl <<"Unsupported macro blockage!";
-  //  }
-  //}
   return os;
 }
 

@@ -81,13 +81,7 @@ bool FlexGCWorker::hasAdjacentCuts(gcRect* rect, frLef58CutSpacingConstraint* co
   auto layerNum = rect->getLayerNum();
   auto layer = getDesign()->getTech()->getLayer(layerNum);
 
-  // // rect is obs larger than min. size cut, must check against cutWithin
-  // if (rect->getNet()->getOwner() &&
-  //     (rect->getNet()->getOwner()->typeId() == frcInstBlockage ||
-  //      rect->getNet()->getOwner()->typeId() == frcBlockage) &&
-  //     rect->width() > int(layer->getWidth())) {
-  //   return true;
-  // }
+  // rect is obs larger than min. size cut, must check against cutWithin
 
   auto conCutClassIdx = con->getCutClassIdx();
 
@@ -114,15 +108,7 @@ bool FlexGCWorker::hasAdjacentCuts(gcRect* rect, frLef58CutSpacingConstraint* co
     if (distSquare >= cutWithinSquare) {
       continue;
     }
-    // // if target is a cut blockage shape larger than min. size, assume it is a blockage from MACRO
-    // if (ptr->getNet()->getOwner() &&
-    //     (ptr->getNet()->getOwner()->typeId() == frcInstBlockage ||
-    //      ptr->getNet()->getOwner()->typeId() == frcBlockage) &&
-    //     ptr->width() > int(layer->getWidth())) {
-    //   cnt += reqNumCut;
-    // } else {
-    //   cnt++;
-    // }
+    // if target is a cut blockage shape larger than min. size, assume it is a blockage from MACRO
 
     auto cutClassIdx = layer->getCutClassIdx(ptr->width(), ptr->length());
     if (cutClassIdx == conCutClassIdx) {
@@ -147,13 +133,7 @@ bool FlexGCWorker::meetsTwoCutThreshold(gcRect* rect,
   auto layerNum = rect->getLayerNum();
   auto layer = getDesign()->getTech()->getLayer(layerNum);
 
-  // // rect is obs larger than min. size cut, must check against cutWithin
-  // if (rect->getNet()->getOwner() &&
-  //     (rect->getNet()->getOwner()->typeId() == frcInstBlockage ||
-  //      rect->getNet()->getOwner()->typeId() == frcBlockage) &&
-  //     rect->width() > int(layer->getWidth())) {
-  //   return true;
-  // }
+  // rect is obs larger than min. size cut, must check against cutWithin
 
   auto conCutClassIdx = con->getCutClassIdx();
 
@@ -180,28 +160,13 @@ bool FlexGCWorker::meetsTwoCutThreshold(gcRect* rect,
     if (distSquare >= cutWithinSquare) {
       continue;
     }
-    // // if target is a cut blockage shape larger than min. size, assume it is a blockage from MACRO
-    // if (ptr->getNet()->getOwner() &&
-    //     (ptr->getNet()->getOwner()->typeId() == frcInstBlockage ||
-    //      ptr->getNet()->getOwner()->typeId() == frcBlockage) &&
-    //     ptr->width() > int(layer->getWidth())) {
-    //   cnt += reqNumCut;
-    // } else {
-    //   cnt++;
-    // }
+    // if target is a cut blockage shape larger than min. size, assume it is a blockage from MACRO
 
     auto cutClassIdx = layer->getCutClassIdx(ptr->width(), ptr->length());
     if (cutClassIdx == conCutClassIdx) {
       cnt++;
     }
-    // if (center1.x() == 692782 && center1.y() == 618112) {
-    //   cout << "  @@@ debug: cutClassIdx = " << cutClassIdx << ", conCutClassIdx = " << conCutClassIdx << endl;
-    // }
   }
-
-  // if (center1.x() == 692782 && center1.y() == 618112) {
-  //   cout << "  @@@ debug: cnt = " << cnt << ", reqNumCut = " << reqNumCut << endl;
-  // }
 
   return cnt >= reqNumCut;
 }
@@ -233,14 +198,11 @@ void FlexGCWorker::checkAdjacentCutSpacing(gcRect* rect1,
                                            gcRect* rect2,
                                            const gtl::rectangle_data<frCoord> &markerRect,
                                            frLef58CutSpacingConstraint* con) {
-  // bool enableOutput = true;
   bool enableOutput = false;
 
   auto layerNum = rect1->getLayerNum();
   auto net1 = rect1->getNet();
   auto net2 = rect2->getNet();
-  // auto reqSpcVal = con->getCutSpacing();
-  // auto reqSpcValSquare = reqSpcVal * reqSpcVal;
 
   bool isSkip = true;
   if (hasAdjacentCuts(rect1, con)) {
@@ -253,7 +215,6 @@ void FlexGCWorker::checkAdjacentCutSpacing(gcRect* rect1,
   if (isSkip) {
     return;
   }
-  // cout << "here\n";
 
   if (con->hasExactAligned()) {
     cout << "Warning: unsupported branch EXACTALIGNED in checkLef58CutSpacing_spc_adjCut\n";
@@ -388,7 +349,6 @@ void FlexGCWorker::checkAdjacentCutSpacing(gcRect* rect1,
         }
       }
       cout <<endl;
-      // cout << "  reqSpcValSquare = " << reqSpcValSquare / dbu / dbu << ", distSquare = " << distSquare / dbu / dbu << endl;
     }
   }
 
@@ -450,7 +410,6 @@ void FlexGCWorker::checkLayerCutSpacing(gcRect* rect1,
     auto conCutClassIdx = con->getCutClassIdx();
     auto cutClassIdx = getDesign()->getTech()->getLayer(layerNum)->getCutClassIdx(rect1->width(), rect1->length());
     if (cutClassIdx != conCutClassIdx) {
-      // cout << "cutClassIdx mismatch, conCutClassIdx = " << conCutClassIdx << ", cutClassIdx = " << cutClassIdx << "\n";
       return;
     }
 
@@ -638,9 +597,6 @@ void FlexGCWorker::checkLayerCutSpacing(gcRect* rect1,
           edgeY = min(edgeY, int(gtl::length(*(corner->getPrevEdge()))));
         }
         // outside of keepout zone
-        // cout << "check keepout zone, dx = " << dx << ", dy = " << dy << ", edgeX = " << edgeX << ", edgeY = " << edgeY <<"\n";
-        // cout << "  corner (" << corner->x() << ", " << corner->y() << "), cutRect (" << gtl::xl(*rect1) << ", " << gtl::yl(*rect1) << ") - ("
-        //                                                                              << gtl::xh(*rect1) << ", " << gtl::yh(*rect1) << ")\n";
         if (edgeX * dy + edgeY * dx >= edgeX * edgeY) {
           continue;
         }
@@ -664,7 +620,6 @@ void FlexGCWorker::checkLayerCutSpacing(gcRect* rect1,
                                                           frBox(corner->x(), corner->y(), corner->x(), corner->y()),
                                                           corner->isFixed()));
         if (addMarker(marker)) {
-          // cout << "NONEOLCONVEXCORNER violation\n";
           if (enableOutput) {
             double dbu = getDesign()->getTopBlock()->getDBUPerUU();
             cout <<"CutSpc@(" <<gtl::xl(markerRect) / dbu <<", " <<gtl::yl(markerRect) / dbu <<") ("
@@ -727,7 +682,6 @@ void FlexGCWorker::checkLayerCutSpacing(gcRect* rect1,
 // check short for every spacing rule except layer
 
 void FlexGCWorker::checkLef58CutSpacing_main(gcRect* rect, frLef58CutSpacingConstraint* con, bool skipDiffNet) {
-  // bool enableOutput = false;
   auto layerNum = rect->getLayerNum();
   auto maxSpcVal = maxLef58CutSpacing(con);
   box_t queryBox;

@@ -74,17 +74,12 @@ void FlexGR::layerAssign() {
       }
     }
   };
-  // sort(sortedNets.begin(), sortedNets.end(), [](const auto& x, const auto& y){return (x.first == y.first) ? (x.second->getId() < y.second->getId()) : x.first < y.first;});
   sort(sortedNets.begin(), sortedNets.end(), sort_net());
 
   for (auto &[ratio, net]: sortedNets) {
-    // cout << net->getName() << " " << ratio << endl;
     layerAssign_net(net);
   }
 
-  // for (auto &net: design->getTopBlock()->getNets()) {
-  //   layerAssign_net(net.get());
-  // }
   cout << "done layer assignment...\n";
 }
 
@@ -95,11 +90,7 @@ void FlexGR::layerAssign_net(frNet *net) {
     return;
   }
 
-  // auto regionQuery = getRegionQuery();
-  // // remove existing shapes for 2D
-  // for (auto &uShape: net->getGRShapes()) {
-  //   regionQuery->removeGRObj(uShape.get());
-  // }
+  // remove existing shapes for 2D
 
   // update net2GCellNode2RPinNodes
   auto &gcellNode2RPinNodes = net2GCellNode2RPinNodes[net];
@@ -125,8 +116,6 @@ void FlexGR::layerAssign_net(frNet *net) {
   auto &nodes = net->getNodes();
   unsigned rpinNodeCnt = 0;
 
-  // cout << net->getName() << endl << flush;
-
   for (auto &node: nodes) {
     if (node.get() == net->getRoot()) {
       node->getChildren().front()->setParent(nullptr);
@@ -146,11 +135,6 @@ void FlexGR::layerAssign_net(frNet *net) {
     node->setConnFig(nullptr);
   }
 
-  // cout << net->getName() << " " << net2GCellNodes[net].size() + net2SteinerNodes[net].size() << endl << flush;
-
-  // vector<vector<unsigned> > bestLayerCosts(net2GCellNodes[net].size() + net2SteinerNodes[net].size(), vector<unsigned>(cmap->getNumLayers(), UINT_MAX));
-  // vector<vector<unsigned> > bestLayerCombs(net2GCellNodes[net].size() + net2SteinerNodes[net].size(), vector<unsigned>(cmap->getNumLayers(), 0));
-
   int numNodes = net->getNodes().size() - net->getRPins().size();
   vector<vector<unsigned> > bestLayerCosts(numNodes, vector<unsigned>(cmap->getNumLayers(), UINT_MAX));
   vector<vector<unsigned> > bestLayerCombs(numNodes, vector<unsigned>(cmap->getNumLayers(), 0));
@@ -164,16 +148,11 @@ void FlexGR::layerAssign_net(frNet *net) {
   int rootIdx = distance(net->getFirstNonRPinNode()->getIter(), net->getRootGCellNode()->getIter());
 
   for (frLayerNum layerNum = 0; layerNum < cmap->getNumLayers(); layerNum++) {
-    // cout << " layerNum == " << layerNum << ", cost = " << bestLayerCosts[rootIdx][layerNum] << endl;
     if (bestLayerCosts[rootIdx][layerNum] < minCost) {
       minCostLayerNum = layerNum;
       minCost = bestLayerCosts[rootIdx][layerNum];
     }
   }
-  // frPoint rootLoc;
-  // net2GCellNodes[net][0]->getLoc(rootLoc);
-  // cout << "  root layerNum == " << minCostLayerNum << endl;
-  // cout << "  root at (" << rootLoc.x() / 2000.0 << ", " << rootLoc.y() / 2000.0 << ")\n";
   layerAssign_node_commit(net->getRootGCellNode(), net, minCostLayerNum, bestLayerCombs);
 
   // create shapes and update congestion
@@ -285,7 +264,6 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
     numComb *= cmap->getNumLayers();
   }
   int currNodeIdx = distance(net->getFirstNonRPinNode()->getIter(), currNode->getIter());
-  // cout << "   currNodeIdx = " << currNodeIdx << endl;
 
   // iterate over all combinations and get the combination with lowest overall cost
   for (int layerNum = 0; layerNum < cmap->getNumLayers(); layerNum++) {
@@ -332,15 +310,12 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
         downstreamCost += bestLayerCosts[childNodeIdx][childLayerNum];
       }
 
-      // downstreamViaCost = (zHeights[max(layerNum, max(maxPinLayerNum, downstreamMaxLayerNum)) / 2 - 1] -
-      //                     zHeights[min(layerNum, min(minPinLayerNum, downstreamMinLayerNum)) / 2 - 1]) * VIACOST;
       // TODO: tune the via cost here
       downstreamViaCost = (max(layerNum, max(maxPinLayerNum, downstreamMaxLayerNum)) -
                            min(layerNum, min(minPinLayerNum, downstreamMinLayerNum))) * VIACOST;
 
       // get upstream edge congestion cost
       unsigned congestionCost = 0;
-      // bool isLayerBlocked = layerNum <= (VIA_ACCESS_LAYERNUM / 2 - 1);
       bool isLayerBlocked = false;
       bool throughOverFlow = false;
 
@@ -374,9 +349,6 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
           int yIdx = beginIdx.y();
           for (int xIdx = beginIdx.x(); xIdx < endIdx.x(); xIdx++) {
             auto supply = cmap->getRawSupply(xIdx, yIdx, layerNum, frDirEnum::E);
-            // if (supply == 0) {
-            //   supply = 1;
-            // }
             auto demand = cmap->getRawDemand(xIdx, yIdx, layerNum, frDirEnum::E);
             // block cost
             if (isLayerBlocked || cmap->hasBlock(xIdx, yIdx, layerNum, frDirEnum::E)) {
@@ -386,14 +358,10 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
             if (demand > supply / 4) {
               congestionCost += (demand * 10 / (supply + 1));
             }
-            // if (true) {
-            //   congestionCost += (demand * 8 / (1.0 + exp(supply - demand)) / (supply + 1));
-            // }
 
             // overflow
             if (demand >= supply) {
               congestionCost += MARKERCOST * 8;
-              // throughOverFlow = true;
             }
           }
         } else {
@@ -403,9 +371,6 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
           int xIdx = beginIdx.x();
           for (int yIdx = beginIdx.y(); yIdx < endIdx.y(); yIdx++) {
             auto supply = cmap->getRawSupply(xIdx, yIdx, layerNum, frDirEnum::N);
-            // if (supply == 0) {
-            //   supply = 1;
-            // }
             auto demand = cmap->getRawDemand(xIdx, yIdx, layerNum, frDirEnum::N);
             if (isLayerBlocked || cmap->hasBlock(xIdx, yIdx, layerNum, frDirEnum::N)) {
               congestionCost += BLOCKCOST * 100;
@@ -414,26 +379,17 @@ void FlexGR::layerAssign_node_compute(frNode *currNode,
             if (demand > supply / 4) {
               congestionCost += (demand * 10 / (supply + 1));
             }
-            // if (true) {
-            //   congestionCost += (demand * 8 / (1.0 + exp(supply - demand)) / (supply + 1));
-            // }
             // overflow
             if (demand >= supply) {
               congestionCost += MARKERCOST * 8;
-              // throughOverFlow = true;
             }
           }
         }
       }
 
-      // if (throughOverFlow) {
-      //   currLayerCost = upstreamViaCost + downstreamViaCost + 10000 * congestionCost + downstreamCost;
-      // } else {
         currLayerCost = upstreamViaCost + downstreamCost + downstreamViaCost + congestionCost;
-      // }
 
       // get overall cost
-      // currLayerCost = upstreamViaCost + downstreamViaCost + congestionCost + downstreamCost;
 
       if (currLayerCost < currLayerBestCost) {
         currLayerBestCost = currLayerCost;
@@ -555,10 +511,6 @@ void FlexGR::layerAssign_node_commit(frNode *currNode,
       layerNum2SubNode[layerNum] = currNode;
     }
   }
-  // if (layerNum2SubNode.find(currNode->getLayerNum()) == layerNum2SubNode.end()) {
-  //   cout << "Error: currNode is not inserted as subNode\n";
-  //   exit(1);
-  // }
 
   // update connectivity between children and current sub nodes
   currNode->clearChildren();
@@ -594,12 +546,7 @@ void FlexGR::layerAssign_node_commit(frNode *currNode,
   // update connectivity if there is local rpin node
   for (auto &[layerNum, rpinNodes]: layerNum2RPinNodes) {
     for (auto rpinNode: rpinNodes) {
-      // rpinNode->reset();
       if (rpinNode == net->getRoot()) {
-        // if (layerNum2SubNode[layerNum]->getParent()) {
-        //   cout << "Error: root gcellNode already has parent\n";
-        //   exit(1);
-        // }
         layerNum2SubNode[layerNum]->setParent(rpinNode);
         rpinNode->addChild(layerNum2SubNode[layerNum]);
       } else {

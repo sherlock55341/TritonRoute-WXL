@@ -109,10 +109,6 @@ void FlexGCWorker::getParallelEdgeQueryBox(gcSegment *edge, frSpacingEndOfLineCo
   gtl::xh(queryRect, queryBox.max_corner().x());
   gtl::yh(queryRect, queryBox.max_corner().y());
 
-  //bg::set<bg::min_corner, 0>(queryBox, queryBox.min_corner().x() + 1);
-  //bg::set<bg::min_corner, 1>(queryBox, queryBox.min_corner().y() + 1);
-  //bg::set<bg::max_corner, 0>(queryBox, queryBox.max_corner().x() - 1);
-  //bg::set<bg::max_corner, 1>(queryBox, queryBox.max_corner().y() - 1);
 }
 
 void FlexGCWorker::getParallelEdgeRect(gcSegment *edge, gtl::rectangle_data<frCoord> &rect) {
@@ -171,7 +167,6 @@ bool FlexGCWorker::hasParallelEdgeAtEnd(gcSegment *edge, frSpacingEndOfLineConst
     sol = true;
     if (!hasRoute && !ptr->isFixed()) {
       tmpPoly.clear();
-      //getParallelEdgeRect(ptr, triggerRect);
       // tmpPoly is the intersection of queryRect and minimum paralleledge rect
       using namespace boost::polygon::operators;
       tmpPoly += queryRect;
@@ -385,7 +380,6 @@ void FlexGCWorker::checkLineEnd(gcSegment *edge, frSpacingEndOfLineConstraint *c
   }
   auto layerNum = edge->getLayerNum();
   // check left/right parallel edge
-  //auto hasRoute = edge->isFixed() ? false : true;
   // check if current eol edge has route shapes
   bool hasRoute = false;
   if (!edge->isFixed()) {
@@ -411,11 +405,9 @@ void FlexGCWorker::checkLineEnd(gcSegment *edge, frSpacingEndOfLineConstraint *c
 }
 
 void FlexGCWorker::checkPinLineEnds(gcPin* pin) {
-  //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
   auto layerNum = poly->getLayerNum();
-  //auto net = poly->getNet();
 
   auto &cons = design->getTech()->getLayer(layerNum)->getEolSpacing();
   if (cons.empty()) {

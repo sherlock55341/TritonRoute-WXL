@@ -39,7 +39,6 @@ using namespace fr;
 
 void FlexPA::genPatterns(const std::vector<std::pair<frPin*, frInstTerm*> > &pins, int currUniqueInstIdx) {
   bool enableOutput = false;
-  // bool enableOutput = true;
 
   if (pins.empty()) {
     return;
@@ -117,7 +116,6 @@ void FlexPA::genPatterns(const std::vector<std::pair<frPin*, frInstTerm*> > &pin
     cout << "Error: no valid pattern for unique instance "
          << inst->getName() <<", refBlock is "
          << inst->getRefBlock()->getName() <<endl;
-    //int paIdx = unique2paidx[pins[0].second->getInst()];
     double dbu = getDesign()->getTopBlock()->getDBUPerUU();
     frTransform shiftXform;
     inst->getTransform(shiftXform);
@@ -128,14 +126,11 @@ void FlexPA::genPatterns(const std::vector<std::pair<frPin*, frInstTerm*> > &pin
       for (auto &ap: pin->getPinAccess(paIdx)->getAccessPoints()) {
         frPoint pt;
         ap->getPoint(pt);
-        //auto bNum = ap->getLayerNum();
-        //auto bLayer = getDesign()->getTech()->getLayer(bNum);
         pt.transform(shiftXform);
         cout <<" (" <<pt.x() / dbu <<", " <<pt.y() / dbu <<")";
       }
       cout <<endl;
     }
-    //cout << "Error: no valid pattern for unique instance " ;
   }
 
 }
@@ -220,13 +215,11 @@ bool FlexPA::genPatterns_gc(frBlockObject* targetObj, vector<pair<frConnFig*, fr
     ury = std::max(llx, bbox.top());
   }
   frBox extBox(llx - 3000, lly - 3000, urx + 3000, ury + 3000);
-  // frBox extBox(llx - 1000, lly - 1000, urx + 1000, ury + 1000);
   gcWorker.setExtBox(extBox);
   gcWorker.setDrcBox(extBox);
 
   gcWorker.setTargetObj(targetObj);
   gcWorker.setIgnoreDB();
-  //cout <<flush;
   gcWorker.initPA0();
   for (auto &[connFig, owner]: objs) {
     gcWorker.addPAObj(connFig, owner);
@@ -314,7 +307,6 @@ int FlexPA::getEdgeCost(int prevNodeIdx,
     auto targetObj = instTerm1->getInst();
     int paIdx = unique2paidx[targetObj];
     auto pa1 = pin1->getPinAccess(paIdx);
-    // unique_ptr<frVia> via1 = make_unique<frVia>(pa1->getAccessPoint(prevIdx2)->getViaDef());
     unique_ptr<frVia> via1;
     if (pa1->getAccessPoint(prevIdx2)->hasAccess(frDirEnum::U)) {
       via1 = make_unique<frVia>(pa1->getAccessPoint(prevIdx2)->getViaDef());
@@ -330,7 +322,6 @@ int FlexPA::getEdgeCost(int prevNodeIdx,
 
     auto &[pin2, instTerm2] = pins[currIdx1];
     auto pa2 = pin2->getPinAccess(paIdx);
-    // unique_ptr<frVia> via2 = make_unique<frVia>(pa2->getAccessPoint(currIdx2)->getViaDef());
     unique_ptr<frVia> via2;
     if (pa2->getAccessPoint(currIdx2)->hasAccess(frDirEnum::U)) {
       via2 = make_unique<frVia>(pa2->getAccessPoint(currIdx2)->getViaDef());
@@ -357,7 +348,6 @@ int FlexPA::getEdgeCost(int prevNodeIdx,
         if (prevPrevIdx1 != -1) {
           auto &[pin3, instTerm3] = pins[prevPrevIdx1];
           auto pa3 = pin3->getPinAccess(paIdx);
-          // unique_ptr<frVia> via3 = make_unique<frVia>(pa3->getAccessPoint(prevPrevIdx2)->getViaDef());
           unique_ptr<frVia> via3;
           if (pa3->getAccessPoint(prevPrevIdx2)->hasAccess(frDirEnum::U)) {
             via3 = make_unique<frVia>(pa3->getAccessPoint(prevPrevIdx2)->getViaDef());
@@ -378,8 +368,6 @@ int FlexPA::getEdgeCost(int prevNodeIdx,
   }
 
   if (!hasVio) {
-  // if (true) {
-    // edgeCost = std::abs(pt1.x() - pt2.x()) + std::abs(pt1.y() + pt2.y());
     // add penalty to cost if either boundary pin access points has been used before
     if ((prevIdx1 == 0 && usedAccessPoints.find(std::make_pair(prevIdx1, prevIdx2)) != usedAccessPoints.end()) ||
         (currIdx1 == (int)pins.size() - 1 && usedAccessPoints.find(std::make_pair(currIdx1, currIdx2)) != usedAccessPoints.end())) {
@@ -409,7 +397,6 @@ bool FlexPA::genPatterns_commit(std::vector<FlexDPNode> &nodes,
                                 int maxAccessPointSize) {
   bool hasNewPattern = false;
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (enableOutput) {
     cout << "  commit\n" << flush;
   }
@@ -435,12 +422,6 @@ bool FlexPA::genPatterns_commit(std::vector<FlexDPNode> &nodes,
     cout << "Error: valid access pattern not found\n";
   }
 
-  // if (enableOutput) {
-  //   for (auto &apIdx: accessPattern) {
-  //     cout << " " << apIdx;
-  //   }
-  //   cout << "\n";
-  // }
   // add to pattern set if unique
   if (instAccessPatterns.find(accessPattern) == instAccessPatterns.end()) {
     instAccessPatterns.insert(accessPattern);
@@ -460,7 +441,6 @@ bool FlexPA::genPatterns_commit(std::vector<FlexDPNode> &nodes,
       auto pa = pin->getPinAccess(paIdx);
       auto accessPoint = pa->getAccessPoint(idx2);
       pin2AP[pin] = accessPoint;
-      // pinAccessPattern->addAccessPoint(accessPoint);
 
       // add objs
       unique_ptr<frVia> via;
@@ -512,28 +492,13 @@ bool FlexPA::genPatterns_commit(std::vector<FlexDPNode> &nodes,
         }
       }
     }
-    //if (leftAP == nullptr) {
-    //  cout <<"@@@Warning leftAP == nullptr " <<instTerm->getInst()->getName() <<endl;
-    //}
-    //if (rightAP == nullptr) {
-    //  cout <<"@@@Warning rightAP == nullptr " <<instTerm->getInst()->getName() <<endl;
-    //}
     pinAccessPattern->setBoundaryAP(true,  leftAP);
     pinAccessPattern->setBoundaryAP(false, rightAP);
 
     set<frBlockObject*> owners;
     if (targetObj != nullptr && genPatterns_gc(targetObj, objs, &owners)) {
       pinAccessPattern->updateCost();
-      //cout <<"commit ap:";
-      //for (auto &ap: pinAccessPattern->getPattern()) {
-      //  cout <<" " <<ap;
-      //}
-      //cout <<endl <<"l/r = "
-      //     <<pinAccessPattern->getBoundaryAP(true) <<"/"
-      //     <<pinAccessPattern->getBoundaryAP(false) <<", "
-      //     <<currUniqueInstIdx <<", " <<uniqueInstances[currUniqueInstIdx]->getName() <<endl;
       uniqueInstPatterns[currUniqueInstIdx].push_back(std::move(pinAccessPattern));
-      // genPatterns_print(nodes, pins, maxAccessPointSize);
       isValid = true;
     } else {
       for (int idx1 = 0; idx1 < (int)pins.size(); idx1++) {
@@ -541,11 +506,11 @@ bool FlexPA::genPatterns_commit(std::vector<FlexDPNode> &nodes,
         auto &[pin, instTerm] = pins[idx1];
         if (instTerm->hasNet()) {
           if (owners.find(instTerm->getNet()) != owners.end()) {
-            violAccessPoints.insert(make_pair(idx1, idx2));// idx ;
+            violAccessPoints.insert(make_pair(idx1, idx2));
           }
         } else {
           if (owners.find(instTerm) != owners.end()) {
-            violAccessPoints.insert(make_pair(idx1, idx2));// idx ;
+            violAccessPoints.insert(make_pair(idx1, idx2));
           }
         }
       }
@@ -562,7 +527,6 @@ bool FlexPA::genPatterns_commit(std::vector<FlexDPNode> &nodes,
 void FlexPA::genPatterns_print_debug(std::vector<FlexDPNode> &nodes,
                                const std::vector<std::pair<frPin*, frInstTerm*> > &pins,
                                int maxAccessPointSize) {
-  // bool enableOutput = false;
   int currNodeIdx = getFlatIdx(pins.size(), 0, maxAccessPointSize);
   auto currNode = &(nodes[currNodeIdx]);
   int pinCnt = pins.size();
@@ -572,11 +536,9 @@ void FlexPA::genPatterns_print_debug(std::vector<FlexDPNode> &nodes,
   if (instTerm) {
     frInst* inst = instTerm->getInst();
     inst->getTransform(xform);
-  //   revertCellXForm.set(-xform.xOffset(), -xform.yOffset());
     xform.set(frcR0);
   }
 
-  // auto inst = instTerm->getInst();
   cout << "failed pattern:";
 
   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
@@ -590,7 +552,6 @@ void FlexPA::genPatterns_print_debug(std::vector<FlexDPNode> &nodes,
       auto pa = pin->getPinAccess(paIdx);
       int currIdx1, currIdx2;
       getNestedIdx(currNodeIdx, currIdx1, currIdx2, maxAccessPointSize);
-      //unique_ptr<frVia> via = make_unique<frVia>(pa->getAccessPoint(currIdx2)->getViaDef());
       frPoint pt(pa->getAccessPoint(currIdx2)->getPoint());
       pt.transform(xform);
       cout << " ("
@@ -610,7 +571,6 @@ void FlexPA::genPatterns_print_debug(std::vector<FlexDPNode> &nodes,
 void FlexPA::genPatterns_print(std::vector<FlexDPNode> &nodes,
                                const std::vector<std::pair<frPin*, frInstTerm*> > &pins,
                                int maxAccessPointSize) {
-  // bool enableOutput = false;
   int currNodeIdx = getFlatIdx(pins.size(), 0, maxAccessPointSize);
   auto currNode = &(nodes[currNodeIdx]);
   int pinCnt = pins.size();
@@ -624,16 +584,6 @@ void FlexPA::genPatterns_print(std::vector<FlexDPNode> &nodes,
                                            {frcMX, "MX"},
                                            {frcMYR90, "MY90"}};
 
-  // frTransform xform, revertCellXForm;
-  // auto &[pin, instTerm] = pins[0];
-  // if (instTerm) {
-  //   frInst* inst = instTerm->getInst();
-  //   inst->getTransform(xform);
-  //   revertCellXForm.set(-xform.xOffset(), -xform.yOffset());
-  //   revertCellXForm.set(frcR0);
-  // }
-
-  // auto inst = instTerm->getInst();
   cout << "new pattern\n";
 
   while (currNode->getPrevNodeIdx() != -1) {
@@ -647,7 +597,6 @@ void FlexPA::genPatterns_print(std::vector<FlexDPNode> &nodes,
       getNestedIdx(currNodeIdx, currIdx1, currIdx2, maxAccessPointSize);
       unique_ptr<frVia> via = make_unique<frVia>(pa->getAccessPoint(currIdx2)->getViaDef());
       frPoint pt(pa->getAccessPoint(currIdx2)->getPoint());
-      // pt.transform(revertCellXForm);
       cout << " gccleanvia " << instTerm->getInst()->getRefBlock()->getName() << " "
            << instTerm->getTerm()->getName() << " " << via->getViaDef()->getName() << " "
            << pt.x() << " " << pt.y() << " "

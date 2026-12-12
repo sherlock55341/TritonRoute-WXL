@@ -81,32 +81,6 @@ namespace fr {
         std::cout << "Warning: child already exists\n";
       }
     }
-    // void addChild1(frNode *in) {
-    //   bool exist = false;
-    //   for (auto child: children) {
-    //     if (child == in) {
-    //       exist = true;
-    //     }
-    //   }
-    //   if (!exist) {
-    //     children.push_back(in);
-    //   } else {
-    //     std::cout << "Warning1: child already exists\n";
-    //   }
-    // }
-    // void addChild2(frNode *in) {
-    //   bool exist = false;
-    //   for (auto child: children) {
-    //     if (child == in) {
-    //       exist = true;
-    //     }
-    //   }
-    //   if (!exist) {
-    //     children.push_back(in);
-    //   } else {
-    //     std::cout << "Warning2: child already exists\n";
-    //   }
-    // }
     void clearChildren() {
       children.clear();
     }
@@ -187,6 +161,5 @@ namespace fr {
     friend class grNode;
   };
 }
-
 
 #endif

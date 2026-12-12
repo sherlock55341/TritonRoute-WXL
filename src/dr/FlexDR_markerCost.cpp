@@ -61,21 +61,12 @@ void FlexDRWorker::initMazeCost_marker_fixMode_0(const frMarker &marker) {
          <<getDesign()->getTech()->getLayer(lNum)->getName() <<" " <<bloatDist
          <<endl;
   }
-  //bool markerHasDir = marker.hasDir();
-  //bool isHSpc = marker.isH();
   workerRegionQuery.query(bloatBox, lNum, results);
   frBox objBox;
   for (auto &[boostB, connFig]: results) {
     objBox.set(boostB.min_corner().x(), boostB.min_corner().y(), boostB.max_corner().x(), boostB.max_corner().y());
     // for pathseg-related marker, bloat marker by half width and add marker cost planar
     if (connFig->typeId() == drcPathSeg) {
-      //cout <<"@@pathseg" <<endl;
-      //if (markerHasDir && isHSpc && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //}
-      //if (markerHasDir && !isHSpc && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       // update marker dist
       auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
       auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);
@@ -85,7 +76,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_0(const frMarker &marker) {
       if (enableOutput) {
         cout <<"ripup pathseg from " <<connFig->getNet()->getFrNet()->getName() <<endl;
       }
-      // new
       gridGraph.getIdxBox(mIdx1, mIdx2, bloatBox);
       auto obj = static_cast<drPathSeg*>(connFig);
       FlexMazeIdx psMIdx1, psMIdx2;
@@ -113,13 +103,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_0(const frMarker &marker) {
 
     // for via-related marker, add marker cost via
     } else if (connFig->typeId() == drcVia) {
-      //cout <<"@@via" <<endl;
-      //if (markerHasDir && isHSpc && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //}
-      //if (markerHasDir && !isHSpc && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       if (getDesign()->getTech()->getLayer(lNum)->getType() == frLayerTypeEnum::ROUTING &&
           marker.getConstraint()->typeId() == frConstraintTypeEnum::frcShortConstraint) {
         continue;
@@ -169,7 +152,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_0(const frMarker &marker) {
 }
 
 void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool keepViaNet) {
-  //bool enableOutput = false;
   bool enableOutput = true;
 
   auto &workerRegionQuery = getWorkerRegionQuery();
@@ -181,25 +163,12 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
 
   marker.getBBox(mBox);
   auto lNum   = marker.getLayerNum();
-  //if (enableOutput) {
-  //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-  //  cout <<"marker @(" <<mBox.left()  / dbu <<", " <<mBox.bottom() / dbu <<") ("
-  //                     <<mBox.right() / dbu <<", " <<mBox.top()    / dbu <<") "
-  //       <<getDesign()->getTech()->getLayer(lNum)->getName()
-  //       <<endl;
-  //}
   // skip if marker outside of routebox, ignore drcbox here because we would like to push wire
   if (!getRouteBox().overlaps(mBox)) {
-    //if (enableOutput) {
-    //  cout <<"  out of route box" <<endl;
-    //}
     return;
   }
   // skip if marker not metal layer
   if (!(getDesign()->getTech()->getLayer(lNum)->getType() == frLayerTypeEnum::ROUTING)) {
-    //if (enableOutput) {
-    //  cout <<"  not routing layer" <<endl;
-    //}
     return;
   }
   // skip if marker is unknown type
@@ -208,9 +177,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
         marker.getConstraint()->typeId() == frConstraintTypeEnum::frcSpacingEndOfLineConstraint ||
         marker.getConstraint()->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint ||
         marker.getConstraint()->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint)) {
-    //if (enableOutput) {
-    //  cout <<"  unknown type" <<endl;
-    //}
     return;
   }
   // skip if not fat via
@@ -229,7 +195,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
   drNet* viaNet = nullptr;
   for (auto &[boostB, connFig]: results) {
     if (connFig->typeId() == drcVia) {
-      //cout <<"@@via" <<endl;
       objBox.set(boostB.min_corner().x(), boostB.min_corner().y(), boostB.max_corner().x(), boostB.max_corner().y());
       viaNet = connFig->getNet();
       if (marker.hasDir()) { // spacing violation
@@ -278,22 +243,15 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
   }
   // skip if no via or more than one via
   if (numVias != 1) {
-    //if (enableOutput) {
-    //  cout <<"  #vias=" <<numVias <<endl;
-    //}
     return;
   }
   // skip if no fat via
   if (!hasFatVia) {
-    //if (enableOutput) {
-    //  cout <<"  not fat via or spacing dir not perp to pref dir" <<endl;
-    //}
     return;
   }
 
   // calc bloat box
   frCoord bloatDist;
-  //bloatDist = getDesign()->getTech()->getLayer(lNum)->getWidth() * workerMarkerBloatWidth;
   bloatDist = getDesign()->getTech()->getLayer(lNum)->getWidth() * viaWidth;
   mBox.bloat(bloatDist, bloatBox);
   bloatBox.set(bloatXn ? bloatBox.left()   : mBox.left(),
@@ -316,7 +274,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
     objBox.set(boostB.min_corner().x(), boostB.min_corner().y(), boostB.max_corner().x(), boostB.max_corner().y());
     // do not add marker cost for ps, rely on DRCCOST
     if (connFig->typeId() == drcPathSeg) {
-      //cout <<"@@pathseg" <<endl;
       auto currNet = connFig->getNet();
       // update marker dist
       auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
@@ -332,27 +289,16 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
       }
     // add marker cost via
     } else if (connFig->typeId() == drcVia) {
-      //cout <<"@@via" <<endl;
       // update marker dist
-      //auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
-      //auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);
-      //connFig->getNet()->updateMarkerDist(dx * dx + dy * dy);
 
       if (!keepViaNet) {
-        //if (viaNet == currNet) {
           connFig->getNet()->updateMarkerDist(-1);
-        //}
         auto obj = static_cast<drVia*>(connFig);
         obj->getMazeIdx(mIdx1, mIdx2);
         connFig->getNet()->setRipup();
-        //gridGraph.addMarkerCostVia(mIdx1.x(), mIdx1.y(), mIdx1.z());
         if (enableOutput) {
           cout <<"ripup via from " <<connFig->getNet()->getFrNet()->getName() <<endl;
         }
-        //if (enableOutput) {
-        //  cout <<"add marker cost via @(" <<mIdx1.x() <<", " <<mIdx1.y() <<", " <<mIdx1.z() <<")" <<endl;
-        //}
-        //viaHistoryMarkers.insert(mIdx1);
       }
     } else if (connFig->typeId() == drcPatchWire) {
       // TODO: could add marker // for now we think the other part in the violation would not be patchWire
@@ -364,9 +310,6 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
 
 void FlexDRWorker::addQueueHistoryCost(const frMarker &marker) {
   bool enableOutput = false;
-  //bool enableOutput = true;
-  // bool isSameNetCut = false;
-  // int sameNetViaCnt = 0;
 
   auto &workerRegionQuery = getWorkerRegionQuery();
   vector<rq_rptr_value_t<drConnFig> > results;
@@ -453,10 +396,8 @@ void FlexDRWorker::addQueueHistoryCost(const frMarker &marker) {
         }
         if (isH && max(objMIdx1.x(), mIdx1.x()) >= min(objMIdx2.x(), mIdx2.x())) {
           bloatBox.bloat(width, bloatBox);
-          //cout <<"i=" <<i <<" " <<width <<", " <<bloatBox <<endl;
         } else if ((!isH) && max(objMIdx1.y(), mIdx1.y()) >= min(objMIdx2.y(), mIdx2.y())) {
           bloatBox.bloat(width, bloatBox);
-          //cout <<bloatBox <<endl;
         } else {
           break;
         }
@@ -487,11 +428,6 @@ void FlexDRWorker::addQueueHistoryCost(const frMarker &marker) {
         continue;
       }
       // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       if (vioNets.find(obj->getNet()) == vioNets.end()) {
         // add history cost
         obj->getMazeIdx(objMIdx1, objMIdx2);
@@ -513,7 +449,6 @@ void FlexDRWorker::addQueueHistoryCost(const frMarker &marker) {
         continue;
       }
       // add history cost
-      // gridGraph.getMazeIdx(objMIdx1, bp, lNum);
       frBox patchBBox;
       obj->getBBox(patchBBox);
       frPoint patchLL = patchBBox.lowerLeft();
@@ -535,8 +470,6 @@ void FlexDRWorker::addQueueHistoryCost(const frMarker &marker) {
 }
 
 bool FlexDRWorker::addMarkerHistoryCost(const frMarker &marker) {
-  // bool enableOutput = false;
-  // bool enableOutput = true;
 
   frBox mBox, bloatBox;
   FlexMazeIdx mIdx1, mIdx2;
@@ -579,7 +512,6 @@ bool FlexDRWorker::addMarkerHistoryCost(const frMarker &marker) {
 // return fixable
 bool FlexDRWorker::updateMarkerHistory(const frMarker &marker) {
   bool enableOutput = false;
-  //bool enableOutput = true;
 
   auto &workerRegionQuery = getWorkerRegionQuery();
   vector<rq_rptr_value_t<drConnFig> > results;
@@ -607,11 +539,6 @@ bool FlexDRWorker::updateMarkerHistory(const frMarker &marker) {
       }
       fixable = true;
       // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       // add history cost
       // get points to mark up, markup up to "width" grid points to the left and right of pathseg
       obj->getStyle(segStyle);
@@ -673,10 +600,8 @@ bool FlexDRWorker::updateMarkerHistory(const frMarker &marker) {
         }
         if (isH && max(objMIdx1.x(), mIdx1.x()) >= min(objMIdx2.x(), mIdx2.x())) {
           bloatBox.bloat(width, bloatBox);
-          //cout <<"i=" <<i <<" " <<width <<", " <<bloatBox <<endl;
         } else if ((!isH) && max(objMIdx1.y(), mIdx1.y()) >= min(objMIdx2.y(), mIdx2.y())) {
           bloatBox.bloat(width, bloatBox);
-          //cout <<bloatBox <<endl;
         } else {
           break;
         }
@@ -708,11 +633,6 @@ bool FlexDRWorker::updateMarkerHistory(const frMarker &marker) {
       }
       fixable = true;
       // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       // add history cost
       obj->getMazeIdx(objMIdx1, objMIdx2);
       gridGraph.addMarkerCostVia(objMIdx1.x(), objMIdx1.y(), objMIdx1.z());
@@ -729,15 +649,8 @@ bool FlexDRWorker::updateMarkerHistory(const frMarker &marker) {
       }
       fixable = true;
       // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       // add history cost
       gridGraph.getMazeIdx(objMIdx1, bp, lNum);
-      //frBox offsetBox;
-      //obj->getOffsetBox(offsetBox);
       //gridGraph.get
       gridGraph.addMarkerCostPlanar(objMIdx1.x(), objMIdx1.y(), objMIdx1.z());
       gridGraph.addMarkerCost(objMIdx1.x(), objMIdx1.y(), objMIdx1.z(), frDirEnum::U); // always block upper via in case stack via
@@ -775,9 +688,6 @@ void FlexDRWorker::markNetsForRipup(const frMarker &marker) {
          <<endl;
   }
 
-  // auto lNumMin = max(getDesign()->getTech()->getBottomLayerNum(), lNum - (int)workerMarkerBloatDepth);
-  // auto lNumMax = min(getDesign()->getTech()->getTopLayerNum(),    lNum + (int)workerMarkerBloatDepth);
-  // for (auto currLNum = lNumMin; currLNum <= lNumMax; currLNum++) {
   auto currLNum = lNum;
     results.clear();
     workerRegionQuery.query(bloatBox, currLNum, results);
@@ -794,16 +704,8 @@ void FlexDRWorker::markNetsForRipup(const frMarker &marker) {
       }
       // for pathseg-related marker, bloat marker by half width and add marker cost planar
       if (connFig->typeId() == drcPathSeg) {
-        //cout <<"@@pathseg" <<endl;
         auto obj = static_cast<drPathSeg*>(connFig);
         obj->getPoints(bp, ep);
-        //bool isPsH = (bp.y() == ep.y());
-        //bool isLayerH = (getDesign()->getTech()->getLayer(currLNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-        //if ((!marker.hasDir()) &&
-        //    ((getFixMode() == 4 && (isPsH != isLayerH)) ||
-        //     (getFixMode() == 5 && (isPsH == isLayerH)))) {
-        //  continue;
-        //}
         // update marker dist
         auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
         auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);
@@ -815,39 +717,24 @@ void FlexDRWorker::markNetsForRipup(const frMarker &marker) {
         }
       // for via-related marker, add marker cost via
       } else if (connFig->typeId() == drcVia) {
-        //cout <<"@@via" <<endl;
-        //if ((!marker.hasDir()) && getFixMode() == 4) {
-        //  continue;
-        //}
-        //if (getDesign()->getTech()->getLayer(lNum)->getType() == frLayerTypeEnum::ROUTING &&
-        //    marker.getConstraint()->typeId() == frConstraintTypeEnum::frcShortConstraint) {
-        //  continue;
-        //}
         // update marker dist
         auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
         auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);
         auto dz = abs(bloatDist * (lNum - currLNum));
         connFig->getNet()->updateMarkerDist(dx * dx + dy * dy + dz * dz);
 
-        //auto obj = static_cast<drVia*>(connFig);
-        //obj->getMazeIdx(mIdx1, mIdx2);
         connFig->getNet()->setRipup();
         if (enableOutput) {
           cout <<"ripup via from " <<connFig->getNet()->getFrNet()->getName() <<endl;
         }
       } else if (connFig->typeId() == drcPatchWire) {
         // TODO: could add marker // for now we think the other part in the violation would not be patchWire
-        //if ((!marker.hasDir()) && getFixMode() == 5) {
-        //  continue;
-        //}
         // update marker dist
         auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
         auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);
         auto dz = abs(bloatDist * (lNum - currLNum));
         connFig->getNet()->updateMarkerDist(dx * dx + dy * dy + dz * dz);
 
-        //auto obj = static_cast<drPatchWire*>(connFig);
-        //obj->getMazeIdx(mIdx1, mIdx2);
         connFig->getNet()->setRipup();
         if (enableOutput) {
           cout <<"ripup pwire from " <<connFig->getNet()->getFrNet()->getName() <<endl;
@@ -856,7 +743,6 @@ void FlexDRWorker::markNetsForRipup(const frMarker &marker) {
         cout <<"Error: unsupported dr type" <<endl;
       }
     }
-  // }
 }
 
 // TODO: modify behavior for bloat width != 0
@@ -883,10 +769,7 @@ void FlexDRWorker::initMazeCost_marker_fixMode_3(const frMarker &marker) {
 }
 
 void FlexDRWorker::initMazeCost_marker() {
-  //bool enableOutput = true;
-  //bool enableOutput = false;
   // decay all existing mi
-  // old
   for (auto it = planarHistoryMarkers.begin(); it != planarHistoryMarkers.end();) {
     auto currIt = it;
     auto &mi = *currIt;
@@ -908,7 +791,6 @@ void FlexDRWorker::initMazeCost_marker() {
     switch(getFixMode()) {
       case 0:
         initMazeCost_marker_fixMode_0(marker);
-        //initMazeCost_marker_fixMode_3(marker, false);
         break;
       case 1:
         initMazeCost_marker_fixMode_1(marker, true);
@@ -919,7 +801,6 @@ void FlexDRWorker::initMazeCost_marker() {
       case 3:
       case 4:
       case 5:
-        //initMazeCost_marker_fixMode_3(marker, true);
         initMazeCost_marker_fixMode_3(marker);
         break;
       default:

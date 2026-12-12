@@ -38,10 +38,6 @@ int FlexGCWorker::test() {
   gcRect rect0;
   frBox box(1,2,3,4);
   rect0.setRect(box);
-  //gtl::xl(rect0, 1);
-  //gtl::yl(rect0, 2);
-  //gtl::xh(rect0, 3);
-  //gtl::yh(rect0, 4);
   cout <<"out_rect(" <<gtl::xl(rect0) <<", "
                      <<gtl::yl(rect0) <<", "
                      <<gtl::xh(rect0) <<", "
@@ -61,13 +57,6 @@ int FlexGCWorker::test() {
     cout <<" (" <<pt.x() <<", " <<pt.y() <<")"; 
   }
   cout <<endl;
-  //cout <<"poly0:";
-  //for (auto it = static_cast<gtl::polygon_90_with_holes_data<frCoord> >(poly0).begin(); 
-  //     it != static_cast<gtl::polygon_90_with_holes_data<frCoord> >(poly0).end(); it++) {
-  //  auto &pt = (*it);
-  //  cout <<" (" <<pt.x() <<", " <<pt.y() <<")"; 
-  //}
-  //cout <<endl;
   
   gcPolygon poly1;
   points.clear();
@@ -82,7 +71,5 @@ int FlexGCWorker::test() {
   }
   cout <<endl;
   
-  
-
   return 0;
 }

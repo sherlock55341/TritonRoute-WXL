@@ -32,11 +32,10 @@
 using namespace std;
 using namespace fr;
 
-/*inline*/ void FlexGridGraph::expand(FlexWavefrontGrid &currGrid, const frDirEnum &dir, 
+void FlexGridGraph::expand(FlexWavefrontGrid &currGrid, const frDirEnum &dir,
                                       const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2,
                                       const frPoint &centerPt) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   frCost nextEstCost, nextPathCost;
   int gridX = currGrid.x();
   int gridY = currGrid.y();
@@ -54,15 +53,7 @@ using namespace fr;
               << "(" << gridX << ", " << gridY << ", " << gridZ << ") [pathCost / totalCost = " 
               << nextPathCost << " / " << nextPathCost + nextEstCost << "]\n";
   }
-  //FlexWavefrontGrid nextWavefrontGrid(gridX, gridY, gridZ, nextPathCost, nextPathCost + nextEstCost, currGrid.getBackTraceBuffer());
   auto lNum = getLayerNum(currGrid.z());
-  //auto isH  = getZDir(currGrid.z());
-  //frCoord via2viaLen = 1;// penalize length on non-pref dir
-  //if ((isH  && (dir == frDirEnum::W || dir == frDirEnum::E)) ||
-  //    (!isH && (dir == frDirEnum::S || dir == frDirEnum::N))) {
-  //  via2viaLen = getEdgeLength(currGrid.x(), currGrid.y(), currGrid.z(), dir); 
-  //}
-  //via2viaLen = (currGrid.getLength() == std::numeric_limits<frCoord>::max()) ? 0 : via2viaLen;
   auto pathWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
   frPoint currPt;
   getPoint(currPt, gridX, gridY);
@@ -109,10 +100,10 @@ using namespace fr;
   FlexWavefrontGrid nextWavefrontGrid(gridX, gridY, gridZ, 
                                       currGrid.getLayerPathArea() + getEdgeLength(currGrid.x(), currGrid.y(), currGrid.z(), dir) * pathWidth, 
                                       nextVLengthX, nextVLengthY, nextIsPrevViaUp,
-                                      /*currGrid.getLength() + via2viaLen, currGrid.getLength() + via2viaLen, currGrid.isPrevViaUp(),*/
+
                                       nextTLength,
                                       currDist,
-                                      nextPathCost, nextPathCost + nextEstCost, /*nextPreTurnDir, */currGrid.getBackTraceBuffer());
+                                      nextPathCost, nextPathCost + nextEstCost, currGrid.getBackTraceBuffer());
   if (dir == frDirEnum::U || dir == frDirEnum::D) {
     nextWavefrontGrid.resetLayerPathArea();
     nextWavefrontGrid.resetLength();
@@ -123,13 +114,9 @@ using namespace fr;
     }
     nextWavefrontGrid.addLayerPathArea((dir == frDirEnum::U) ? getHalfViaEncArea(currGrid.z(), false) : getHalfViaEncArea(gridZ, true));
   }
-  //if (currGrid.getLastDir() != frDirEnum::UNKNOWN && currGrid.getLastDir() != dir) {
-  //  nextWavefrontGrid.resetLength();
-  //}
   // update wavefront buffer
   auto tailDir = nextWavefrontGrid.shiftAddBuffer(dir);
   // non-buffer enablement is faster for ripup all
-  // if (drWorker && drWorker->getRipupMode() == 0) {
     // commit grid prev direction if needed
     auto tailIdx = getTailIdx(nextIdx, nextWavefrontGrid);
     if (tailDir != frDirEnum::UNKNOWN) {
@@ -145,22 +132,13 @@ using namespace fr;
       // add to wavefront
       wavefront.push(nextWavefrontGrid);
     }
-  // } else {
-  //   // update grid astar cost if needed (non-buffer enablement)
-  //   if (nextWavefrontGrid.getCost() < getAStarCost(gridX, gridY, gridZ) || !hasAStarCost(gridX, gridY, gridZ)) {
-  //     setAStarCost(gridX, gridY, gridZ, nextPathCost);
-  //     setPrevAstarNodeDir(gridX, gridY, gridZ, dir);
-  //     wavefront.push(nextWavefrontGrid);
-  //   }
-  // }
 
   return;
 }
 
-/*inline*/ void FlexGridGraph::expandWavefront(FlexWavefrontGrid &currGrid, const FlexMazeIdx &dstMazeIdx1, 
+void FlexGridGraph::expandWavefront(FlexWavefrontGrid &currGrid, const FlexMazeIdx &dstMazeIdx1,
                                                const FlexMazeIdx &dstMazeIdx2, const frPoint &centerPt) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (enableOutput) {
     cout << "start expand from (" << currGrid.x() << ", " << currGrid.y() << ", " << currGrid.z() << ")\n";
   }
@@ -169,49 +147,30 @@ using namespace fr;
   if (isExpandable(currGrid, frDirEnum::N)) {
     expand(currGrid, frDirEnum::N, dstMazeIdx1, dstMazeIdx2, centerPt);
   }
-  // else {
-  //   std::cout <<"no N" <<endl;
-  // }
   // E
   if (isExpandable(currGrid, frDirEnum::E)) {
     expand(currGrid, frDirEnum::E, dstMazeIdx1, dstMazeIdx2, centerPt);
   }
-  // else {
-  //   std::cout <<"no E" <<endl;
-  // }
   // S
   if (isExpandable(currGrid, frDirEnum::S)) {
     expand(currGrid, frDirEnum::S, dstMazeIdx1, dstMazeIdx2, centerPt);
   }
-  // else {
-  //   std::cout <<"no S" <<endl;
-  // }
   // W
   if (isExpandable(currGrid, frDirEnum::W)) {
     expand(currGrid, frDirEnum::W, dstMazeIdx1, dstMazeIdx2, centerPt);
   }
-  // else {
-  //   std::cout <<"no W" <<endl;
-  // }
   // U
   if (isExpandable(currGrid, frDirEnum::U)) {
     expand(currGrid, frDirEnum::U, dstMazeIdx1, dstMazeIdx2, centerPt);
   }
-  // else {
-  //   std::cout <<"no U" <<endl;
-  // }
   // D
   if (isExpandable(currGrid, frDirEnum::D)) {
     expand(currGrid, frDirEnum::D, dstMazeIdx1, dstMazeIdx2, centerPt);
   }
-  // else {
-  //   std::cout <<"no D" <<endl;
-  // }
 }
 
-/*inline*/ frCost FlexGridGraph::getEstCost(const FlexMazeIdx &src, const FlexMazeIdx &dstMazeIdx1,
+frCost FlexGridGraph::getEstCost(const FlexMazeIdx &src, const FlexMazeIdx &dstMazeIdx1,
                                 const FlexMazeIdx &dstMazeIdx2, const frDirEnum &dir) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<"est from (" <<src.x() <<", " <<src.y() <<", " <<src.z() <<") "
@@ -225,9 +184,6 @@ using namespace fr;
   getPoint(srcPoint, src.x(), src.y());
   getPoint(dstPoint1, dstMazeIdx1.x(), dstMazeIdx1.y());
   getPoint(dstPoint2, dstMazeIdx2.x(), dstMazeIdx2.y());
-  //auto minCostX = std::abs(srcPoint.x() - dstPoint.x()) * 1;
-  //auto minCostY = std::abs(srcPoint.y() - dstPoint.y()) * 1;
-  //auto minCostZ = std::abs(gridGraph.getZHeight(src.z()) - gridGraph.getZHeight(dst.z())) * VIACOST;
   frCoord minCostX = max(max(dstPoint1.x() - srcPoint.x(), srcPoint.x() - dstPoint2.x()), 0) * 1;
   frCoord minCostY = max(max(dstPoint1.y() - srcPoint.y(), srcPoint.y() - dstPoint2.y()), 0) * 1;
   frCoord minCostZ = max(max(getZHeight(dstMazeIdx1.z()) - getZHeight(src.z()), 
@@ -239,8 +195,6 @@ using namespace fr;
   bendCnt += (minCostX && dir != frDirEnum::UNKNOWN && dir != frDirEnum::E && dir != frDirEnum::W) ? 1 : 0;
   bendCnt += (minCostY && dir != frDirEnum::UNKNOWN && dir != frDirEnum::S && dir != frDirEnum::N) ? 1 : 0;
   bendCnt += (minCostZ && dir != frDirEnum::UNKNOWN && dir != frDirEnum::U && dir != frDirEnum::D) ? 1 : 0;
-  //bendCnt -= bendCnt ? 1 : 0;
-  // return (deltaX + deltaY + VIACOST * deltaZ + ((deltaX && deltaY) ? 1 : 0));
   if (enableOutput) {
     cout << "  est cost = " << minCostX + minCostY + minCostZ + bendCnt << endl;
   }
@@ -253,14 +207,11 @@ using namespace fr;
   getPoint(nextPoint, gridX, gridY);
   // avoid propagating to location that will cause fobidden via spacing to boundary pin
   if (getTech()->isGF14()) {
-    // if (drWorker && drWorker->getDRIter() >= 3) {
     if (drWorker && drWorker->getDRIter() >= 30 && drWorker->getRipupMode() == 0) {
       if (dstMazeIdx1 == dstMazeIdx2 && gridZ == dstMazeIdx1.z()) {
         auto layerNum = (gridZ + 1) * 2;
         auto layer = getDesign()->getTech()->getLayer(layerNum);
         bool isH = (layer->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-        // if ((isH && (dir == frDirEnum::E || dir == frDirEnum::W)) || 
-            // (!isH && (dir == frDirEnum::N || dir == frDirEnum::S))) {
           if (isH) {
             auto gap = abs(nextPoint.y() - dstPoint1.y());
             if (gap &&
@@ -276,7 +227,6 @@ using namespace fr;
               forbiddenPenalty = layer->getPitch() * ggDRCCost * 20;
             }
           }
-        // }
       }
     }
   }
@@ -285,7 +235,7 @@ using namespace fr;
 
 }
 
-/*inline*/ frDirEnum FlexGridGraph::getLastDir(const std::bitset<WAVEFRONTBITSIZE> &buffer) {
+frDirEnum FlexGridGraph::getLastDir(const std::bitset<WAVEFRONTBITSIZE> &buffer) {
   auto currDirVal = buffer.to_ulong() & 0b111u;
   return static_cast<frDirEnum>(currDirVal);
 }
@@ -368,7 +318,7 @@ frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid& grid, const frDir
   return cost;
 }
 
-/*inline*/ FlexMazeIdx FlexGridGraph::getTailIdx(const FlexMazeIdx &currIdx, const FlexWavefrontGrid &currGrid) {
+FlexMazeIdx FlexGridGraph::getTailIdx(const FlexMazeIdx &currIdx, const FlexWavefrontGrid &currGrid) {
   int gridX = currIdx.x();
   int gridY = currIdx.y();
   int gridZ = currIdx.z();
@@ -382,13 +332,11 @@ frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid& grid, const frDir
   return FlexMazeIdx(gridX, gridY, gridZ);
 }
 
-/*inline*/ bool FlexGridGraph::isExpandable(const FlexWavefrontGrid &currGrid, frDirEnum dir) {
-  //bool enableOutput = true;
+bool FlexGridGraph::isExpandable(const FlexWavefrontGrid &currGrid, frDirEnum dir) {
   bool enableOutput = false;
   frMIdx gridX = currGrid.x();
   frMIdx gridY = currGrid.y();
   frMIdx gridZ = currGrid.z();
-  //bool hg = hasEdge(gridX, gridY, gridZ, dir) && hasGuide(gridX, gridY, gridZ, dir);
   bool hg = hasEdge(gridX, gridY, gridZ, dir);
   if (enableOutput) {
     if (!hasEdge(gridX, gridY, gridZ, dir)) {
@@ -401,7 +349,7 @@ frCost FlexGridGraph::getNextPathCost(const FlexWavefrontGrid& grid, const frDir
   reverse(gridX, gridY, gridZ, dir);
   if (!hg || 
       isSrc(gridX, gridY, gridZ) || 
-      (/*drWorker && drWorker->getRipupMode() == 0 &&*/ getPrevAstarNodeDir(gridX, gridY, gridZ) != frDirEnum::UNKNOWN) || // comment out for non-buffer enablement
+      (getPrevAstarNodeDir(gridX, gridY, gridZ) != frDirEnum::UNKNOWN) ||
       currGrid.getLastDir() == dir) {
     return false;
   } else {

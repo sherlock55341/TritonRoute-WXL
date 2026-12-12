@@ -27,11 +27,8 @@
  */
 
 #include "frRPin.h"
-// #include "db/obj/frAccess.h"
 #include "db/obj/frInstTerm.h"
 #include "db/obj/frInst.h"
-// #include "db/infra/frTransform.h"
-// #include "db/infra/frTransform.h"
 
 using namespace std;
 using namespace fr;

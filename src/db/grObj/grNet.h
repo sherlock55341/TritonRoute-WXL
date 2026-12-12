@@ -41,8 +41,7 @@ namespace fr {
   class grNet: public grBlockObject {
   public:
     // constructor
-    grNet(): grBlockObject(), pins(), extConnFigs(), routeConnFigs(), /*bestRouteConnFigs(),*/
-             // fNetTerms(), 
+    grNet(): grBlockObject(), pins(), extConnFigs(), routeConnFigs(),
              pinGCellNodePairs(), gcell2PinNodes(), pinGCellNodes(), pinNodePairs(), gr2FrPinNode(),
              nodes(), root(nullptr),
              fNet(nullptr), frRoot(nullptr), modified(false), numOverConGCells(0), numPinsIn(0),
@@ -67,12 +66,6 @@ namespace fr {
     std::vector<std::unique_ptr<grConnFig> >& getRouteConnFigs() {
       return routeConnFigs;
     }
-    // const std::vector<std::unique_ptr<grConnFig> >& getBestRouteConnFigs() const {
-    //   return bestRouteConnFigs;
-    // }
-    // std::vector<std::unique_ptr<grConnFig> >& getBestRouteConnFigs() {
-    //   return bestRouteConnFigs;
-    // }
     const std::list<std::unique_ptr<grNode> >& getNodes() const {
       return nodes;
     }
@@ -118,12 +111,6 @@ namespace fr {
     std::map<grNode*, frNode*, frBlockObjectComp>& getGR2FrPinNode() {
       return gr2FrPinNode;
     }
-    // const std::set<frBlockObject*>& getFrNetTerms() const {
-    //   return fNetTerms;
-    // }
-    // std::set<frBlockObject*>& getFrNetTerms() {
-    //   return fNetTerms;
-    // }
     bool isModified() const {
       return modified;
     }
@@ -169,7 +156,6 @@ namespace fr {
       extConnFigs.push_back(std::move(in));
     }
     void clear() {
-      // routeConnFigs.clear();
       modified = true;
       numOverConGCells = 0;
       routed = false;
@@ -198,9 +184,6 @@ namespace fr {
     void setGR2FrPinNode(const std::map<grNode*, frNode*, frBlockObjectComp> &in) {
       gr2FrPinNode = in;
     }
-    // void setFrNetTerms(const std::set<frBlockObject*> &in) {
-    //   fNetTerms = in;
-    // }
     void addNode(std::unique_ptr<grNode> &in) {
       in->addToNet(this);
       auto rptr = in.get();
@@ -259,7 +242,6 @@ namespace fr {
       routeConnFigs.clear();
       routeConnFigs.shrink_to_fit();
       nodes.clear();
-      // fNetTerms.clear();
     }
 
     // others
@@ -275,7 +257,6 @@ namespace fr {
     std::vector<std::unique_ptr<grPin> >     pins;
     std::vector<std::unique_ptr<grConnFig> > extConnFigs;
     std::vector<std::unique_ptr<grConnFig> > routeConnFigs;
-    // std::vector<std::unique_ptr<grConnFig> > bestRouteConnFigs;
 
     // pair of <pinNode, gcellNode> with first (0th) element always being root
     std::vector<std::pair<grNode*, grNode*> > pinGCellNodePairs;
@@ -284,7 +265,6 @@ namespace fr {
     std::vector<grNode*> pinGCellNodes;
     std::vector<std::pair<frNode*, grNode*> > pinNodePairs;
     std::map<grNode*, frNode*, frBlockObjectComp> gr2FrPinNode;
-    // std::set<frBlockObject*>                 fNetTerms;
     std::list<std::unique_ptr<grNode> >      nodes;
     grNode*                                  root;
     frNet*                                   fNet;

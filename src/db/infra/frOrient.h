@@ -84,12 +84,8 @@ namespace fr {
       }
     }
     // getters
-    //frOrientEnum get() const {
-    //  return orient;
-    //}
     frString getName() const {
       switch(orient) {
-        //case frcR0    : return frString("frcR0");
         case frcR90   : return frString("frcR90");
         case frcR180  : return frString("frcR180");
         case frcR270  : return frString("frcR270");
@@ -102,7 +98,6 @@ namespace fr {
     }
     void getName(frString &name) const {
       switch(orient) {
-        //case frcR0    : return frString("frcR0");
         case frcR90   : 
           name = "frcR90";
           break;
@@ -129,9 +124,6 @@ namespace fr {
       }
     }
     // overloads
-    //frOrientEnum operator()() const {
-    //  return orient;
-    //}
     operator frOrientEnum() const {
       return orient;
     }

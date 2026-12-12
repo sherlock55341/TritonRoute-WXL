@@ -30,7 +30,6 @@
 #define _GR_ACCESS_PATTERN_H_
 
 #include "db/grObj/grBlockObject.h"
-// #include ""
 
 namespace fr {
   class grPin;

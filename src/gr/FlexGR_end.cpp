@@ -341,7 +341,6 @@ void FlexGRWorker::endStitchBoundary_net(grNet* net) {
   for (auto &pinNodePair: pinNodePairs) {
     // frNode
     auto node = pinNodePair.first;
-    // auto gNode = pinNodePair.second;
 
     if (node->getType() != frNodeTypeEnum::frcBoundaryPin) {
       continue;
@@ -435,9 +434,7 @@ void FlexGRWorker::endWriteBackCMap() {
         int cmapYIdx = yIdx + idxLLY;
         // copy history cost
         cmap->setHistoryCost(cmapXIdx, cmapYIdx, zIdx, gridGraph.getHistoryCost(xIdx, yIdx, zIdx));
-        // gridGraph.setHistoryCost(xIdx, yIdx, zIdx, cmap->getHistoryCost(cmapXIdx, cmapYIdx, zIdx));
 
-        // debug
         if (gridGraph.getRawDemand(xIdx, yIdx, zIdx, frDirEnum::E) != cmap->getRawDemand(cmapXIdx, cmapYIdx, zIdx, frDirEnum::E) ||
             gridGraph.getRawDemand(xIdx, yIdx, zIdx, frDirEnum::N) != cmap->getRawDemand(cmapXIdx, cmapYIdx, zIdx, frDirEnum::N)) {
           hasChange = true;
@@ -446,12 +443,8 @@ void FlexGRWorker::endWriteBackCMap() {
         // copy raw demand
         cmap->setRawDemand(cmapXIdx, cmapYIdx, zIdx, frDirEnum::E, gridGraph.getRawDemand(xIdx, yIdx, zIdx, frDirEnum::E));
         cmap->setRawDemand(cmapXIdx, cmapYIdx, zIdx, frDirEnum::N, gridGraph.getRawDemand(xIdx, yIdx, zIdx, frDirEnum::N));
-        // gridGraph.setRawDemand(xIdx, yIdx, zIdx, frDirEnum::E, cmap->getRawDemand(cmapXIdx, cmapYIdx, zIdx, frDirEnum::E));
-        // gridGraph.setRawDemand(xIdx, yIdx, zIdx, frDirEnum::N, cmap->getRawDemand(cmapXIdx, cmapYIdx, zIdx, frDirEnum::N));
 
         // copy supply (raw supply is only used when comparing to raw demand and supply is always integer)
-        // gridGraph.setSupply(xIdx, yIdx, zIdx, frDirEnum::E, cmap->getSupply(cmapXIdx, cmapYIdx, zIdx, frDirEnum::E));
-        // gridGraph.setSupply(xIdx, yIdx, zIdx, frDirEnum::N, cmap->getSupply(cmapXIdx, cmapYIdx, zIdx, frDirEnum::N));
       }
     }
   }

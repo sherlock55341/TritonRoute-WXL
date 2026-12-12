@@ -35,7 +35,6 @@ namespace fr {
   class frLef58CutClassConstraint : public frConstraint {
   public:
     friend class io::Parser;
-    // constructors;
     frLef58CutClassConstraint() {}
     // getters
     frCollection< std::shared_ptr<frLef58CutClass> > getCutClasses() const {
@@ -287,8 +286,6 @@ namespace fr {
   int getTwoCuts() const {
     return twoCuts;
   }
-
-
 
   // setter
 

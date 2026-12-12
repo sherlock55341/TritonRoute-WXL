@@ -36,7 +36,6 @@
 #include "db/infra/frTime.h"
 #include <omp.h>
 
-
 using namespace std;
 using namespace fr;
 
@@ -125,7 +124,6 @@ void FlexGR::initGR_initObj_net(frNet* net) {
 
 void FlexGR::initGR_genTopology() {
   cout << "generating net topology...\n";
-  // Flute::readLUT();
   for (auto &net: design->getTopBlock()->getNets()) {
     // generate MST (currently using Prim-Dijkstra) and steiner tree (currently using HVW)
     initGR_genTopology_net(net.get());
@@ -147,8 +145,6 @@ void FlexGR::initGR_genTopology_net(frNet *net) {
     net->setRoot(net->getNodes().front().get());
     return;
   }
-
-  // cout << net->getName() << endl;
 
   vector<frNode*> nodes(net->getNodes().size(), nullptr); // 0 is source
   map<frBlockObject*, std::vector<frNode*> > pin2Nodes; // vector order needs to align with map below
@@ -207,11 +203,6 @@ void FlexGR::initGR_genTopology_net(frNet *net) {
     }
   }
 
-  // if (nodes[0] == nullptr) {
-  //   cout << "Error: net " << net->getName() << " does not have driver pin\n";
-  //   exit(1);
-  // }
-
   net->setRoot(nodes[0]);
   // populate pin2RPins
   for (auto &rpin: net->getRPins()) {
@@ -249,17 +240,7 @@ void FlexGR::initGR_genTopology_net(frNet *net) {
     }
   }
 
-  // for (int i = 0; i < nodes.size(); i++) {
-  //   auto node = nodes[i];
-  //   if (!node) {
-  //     cout << "Error: " << net->getName() << " node " << i << " is 0x0\n";
-  //     exit(1);
-  //   }
-  // }
-
-  // map<pair<int, int>, vector<frNode*> > gcellIdx2Nodes;
   auto &gcellIdx2Nodes = net2GCellIdx2Nodes[net];
-  // map<frNode*, vector<frNode*> > gcellNode2RPinNodes;
   auto &gcellNode2RPinNodes = net2GCellNode2RPinNodes[net];
 
   // prep for 2D topology generation in case two nodes are more than one rpin in same gcell
@@ -272,7 +253,6 @@ void FlexGR::initGR_genTopology_net(frNet *net) {
   }
 
   // generate gcell-level node
-  // vector<frNode*> gcellNodes(gcellIdx2Nodes.size(), nullptr);
   auto &gcellNodes = net2GCellNodes[net];
   gcellNodes.resize(gcellIdx2Nodes.size(), nullptr);
 
@@ -330,13 +310,7 @@ void FlexGR::initGR_genTopology_net(frNet *net) {
 
   net->setRootGCellNode(gcellNodes[0]);
 
-  // cout << "gcellNodes.size() = " << gcellNodes.size() << "\n";
-  // for (auto gcellNode: gcellNodes) {
-  //   cout << "  gcellNodeIdx = " << distance(gcellNodes[0]->getIter(), gcellNode->getIter()) << "\n";
-  // }
-
   auto &steinerNodes = net2SteinerNodes[net];
-  // if (gcellNodes.size() >= 150) {
   // TODO: remove connFig instantiation to match FLUTE behavior
   if (false) {
     // generate mst topology

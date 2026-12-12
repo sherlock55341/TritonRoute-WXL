@@ -52,7 +52,6 @@ void FlexPA::getPrefTrackPatterns(vector<frTrackPattern*> &prefTrackPatterns) {
 }
 
 void FlexPA::collectPinLayerRanges(map<frBlock*, tuple<frLayerNum, frLayerNum>, frBlockObjectComp> &refBlock2PinLayerRange) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl <<"initUniqueInstances_refBlock2PinLayerRange ..." <<endl;
@@ -97,12 +96,10 @@ void FlexPA::collectPinLayerRanges(map<frBlock*, tuple<frLayerNum, frLayerNum>, 
            <<design->getTech()->getLayer(maxLayerNum)->getName() <<")" <<endl;
     }
   }
-  //cout <<"  refBlock pin layer range done" <<endl;
 }
 
 bool FlexPA::hasTrackPattern(frTrackPattern* tp, const frBox &box) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   auto isVerticalTrack = tp->isHorizontal(); // yes = vertical track
   frCoord low  = tp->getStartCoord();
   frCoord high = low + (frCoord)(tp->getTrackSpacing()) * ((frCoord)(tp->getNumTracks()) - 1);
@@ -121,7 +118,6 @@ bool FlexPA::hasTrackPattern(frTrackPattern* tp, const frBox &box) {
 void FlexPA::initUniqueInstance_main(const map<frBlock*, tuple<frLayerNum, frLayerNum>, frBlockObjectComp> &refBlock2PinLayerRange,
                                      const vector<frTrackPattern*> &prefTrackPatterns) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (enableOutput) {
     cout <<endl <<"initUniqueInstances_main ..." <<endl;
   }
@@ -137,10 +133,6 @@ void FlexPA::initUniqueInstance_main(const map<frBlock*, tuple<frLayerNum, frLay
     inst->getBoundaryBBox(boundaryBBox);
     if (enableOutput) {
       double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //cout <<inst->getName() <<": (" 
-      //     <<boundaryBBox.left()  <<", " <<boundaryBBox.bottom() <<") ("
-      //     <<boundaryBBox.right() <<", " <<boundaryBBox.top()    <<")"
-      //     <<endl;
       cout <<inst->getName() <<": (" 
            <<boundaryBBox.left()  / dbu <<", " <<boundaryBBox.bottom() / dbu <<") ("
            <<boundaryBBox.right() / dbu <<", " <<boundaryBBox.top()    / dbu <<")"
@@ -155,16 +147,8 @@ void FlexPA::initUniqueInstance_main(const map<frBlock*, tuple<frLayerNum, frLay
           // vertical track
           if (tp->isHorizontal()) {
             offset.push_back(origin.x() % tp->getTrackSpacing());
-            //if (enableOutput) {
-            //  cout <<"inst/offset/layer " <<inst->getName() <<" " <<origin.y() % tp->getTrackSpacing() 
-            //       <<" " <<design->getTech()->getLayer(tp->getLayerNum())->getName() <<endl;
-            //}
           } else {
             offset.push_back(origin.y() % tp->getTrackSpacing());
-            //if (enableOutput) {
-            //  cout <<"inst/offset/layer " <<inst->getName() <<" " <<origin.x() % tp->getTrackSpacing()
-            //       <<" " <<design->getTech()->getLayer(tp->getLayerNum())->getName() <<endl;
-            //}
           }
         } else {
           offset.push_back(tp->getTrackSpacing());
@@ -175,17 +159,6 @@ void FlexPA::initUniqueInstance_main(const map<frBlock*, tuple<frLayerNum, frLay
     }
     refBlockOT2Insts[inst->getRefBlock()][orient][offset].insert(inst.get());
     cnt++;
-    //if (VERBOSE > 0) {
-    //  if (cnt < 100000) {
-    //    if (cnt % 10000 == 0) {
-    //      cout <<"  complete " <<cnt <<" instances" <<endl;
-    //    }
-    //  } else {
-    //    if (cnt % 100000 == 0) {
-    //      cout <<"  complete " <<cnt <<" instances" <<endl;
-    //    }
-    //  }
-    //}
   }
 
   if (enableOutput) {
@@ -224,9 +197,6 @@ void FlexPA::initUniqueInstance_main(const map<frBlock*, tuple<frLayerNum, frLay
     unique2Idx[uniqueInstances[i]] = i;
   }
 
-  //if (VERBOSE > 0) {
-  //  cout <<"#unique instances = " <<cnt <<endl;
-  //}
 }
 
 void FlexPA::initUniqueInstance() {
@@ -241,7 +211,6 @@ void FlexPA::initUniqueInstance() {
 
 void FlexPA::initPinAccess() {
   bool enableOutput = false;
-  //bool enableOutput = true;
   for (auto &inst: uniqueInstances) {
     for (auto &instTerm: inst->getInstTerms()) {
       for (auto &pin: instTerm->getTerm()->getPins()) {
@@ -341,7 +310,6 @@ void FlexPA::getViaRawPriority(frViaDef* viaDef, viaRawPriorityTuple &priority) 
 
 void FlexPA::initTrackCoords() {
   bool enableOutput = false;
-  //bool enableOutput = true;
 
   if (enableOutput) {
     cout <<endl <<endl;
@@ -404,5 +372,4 @@ void FlexPA::initTrackCoords() {
     }
   }
   
-
 }

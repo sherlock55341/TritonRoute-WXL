@@ -140,7 +140,6 @@ void FlexGR::initLayerPitch() {
     updateLine2ViaPitch(downVia, true);
     updateLine2ViaPitch(upVia, false);
 
-    
     if (minLine2ViaPitch > trackPitches[zIdx]) {
       layerPitches[zIdx] = max(line2ViaPitchDown, line2ViaPitchUp);
     } else {
@@ -159,8 +158,6 @@ void FlexGR::initLayerPitch() {
     if (trackPitches[zIdx] < minLine2ViaPitch) {
       cout << "Warning: Track pitch is too small compared with line-2-via pitch\n";
     }
-    // cout << "  layer pitch = " << fixed << setprecision(5) << layerPitches[zIdx] / (double)(design->getTopBlock()->getDBUPerUU()) << endl;
-    // layerPitches[zIdx] = max(trackPitches[zIdx], line2ViaPitches[zIdx]);
 
     if (zIdx == 0) {
       zHeights[zIdx] = layerPitches[zIdx];
@@ -185,7 +182,6 @@ void FlexGR::initGCell() {
     // set xgp
     xgp.setHorizontal(false);
     frCoord startCoordX = dieBox.left() - design->getTech()->getManufacturingGrid();
-    // frCoord startCoordX = dieBox.left();
     xgp.setStartCoord(startCoordX);
     frCoord GCELLGRIDX = pitch * 15;
     xgp.setSpacing(GCELLGRIDX);
@@ -193,7 +189,6 @@ void FlexGR::initGCell() {
     // set ygp
     ygp.setHorizontal(true);
     frCoord startCoordY = dieBox.bottom() - design->getTech()->getManufacturingGrid();
-    // frCoord startCoordY = dieBox.bottom();
     ygp.setStartCoord(startCoordY);
     frCoord GCELLGRIDY = pitch * 15;
     ygp.setSpacing(GCELLGRIDY);
@@ -212,8 +207,6 @@ void FlexGR::initCMap() {
   cmap->init();
   auto cmap2D = make_unique<FlexGRCMap>(design);
   cmap2D->initFrom3D(cmap.get());
-  // cmap->print2D(true);
-  // cmap->print();
   setCMap(cmap);
   setCMap2D(cmap2D);
 }
@@ -289,10 +282,6 @@ void FlexGRWorker::initBoundary_splitPathSeg(grPathSeg* pathSeg) {
     if (enableOutput) {
       cout << "  " << static_cast<frNet*>(parent->getNet())->getName() << " breaking at ("
            << breakPt1.x() << ", " << breakPt1.y() << ") on layerNum " << breakNode->getLayerNum() << "\n";
-      // cout << "    parent at (" << parent->getLoc().x() << ", " << parent->getLoc().y() << ")\n";
-      // for (auto node: parent->getChildren()) {
-      //   cout << "    parent's child at (" << node->getLoc().x() << ", " << node->getLoc().y() << ")\n";
-      // }
     }
     if (enableOutput) {
       cout << "  after split " << parent->getNet()->getName() << " has " << parent->getNet()->getNodes().size() << " nodes"
@@ -454,17 +443,12 @@ void FlexGRWorker::init() {
 
 void FlexGRWorker::initNets() {
   set<frNet*, frBlockObjectComp> nets;
-  // map<frNet*, vector<unique_ptr<grConnFig> >, frBlockObjectComp> netObjs;
   map<frNet*, vector<frNode*>, frBlockObjectComp> netRoots;
 
-  // initNetObjs(nets, netObjs);
   initNets_roots(nets, netRoots);
   buildRepairSubnets(nets, netRoots);
-  // initNets_printFNets(netRoots);
 
   initNets_regionQuery();
-  // initNets_numPinsIn();
-  // initNets_printNets();
 }
 
 // get all roots of subnets
@@ -586,7 +570,6 @@ void FlexGRWorker::initNet(frNet* net, const vector<frNode*> &netRoots) {
 // bfs from root to deep copy nodes and find all pin nodes (either pin or boundary pin)
 void FlexGRWorker::initNet_initNodes(grNet* net, frNode* fRoot) {
   // map from loc to gcell node
-  // map<pair<frPoint, frlayerNum>, grNode*> loc2GCellNode;
   vector<pair<frNode*, grNode*> > pinNodePairs;
   map<grNode*, frNode*, frBlockObjectComp> gr2FrPinNode;
   // parent grNode to children frNode
@@ -1005,7 +988,6 @@ void FlexGRWorker::initNet_addNet(unique_ptr<grNet> &in) {
 void FlexGRWorker::initNets_regionQuery() {
   auto &workerRegionQuery = getWorkerRegionQuery();
   workerRegionQuery.init(false/*not include ext*/);
-  // workerRegionQuery.report();
 }
 
 void FlexGRWorker::initNets_printNets() {

@@ -182,9 +182,7 @@ void FlexGCWorker::checkCornerSpacing(gcCorner* corner, gcRect* rect, frLef58Cor
         continue;
       }
       // no vaiolation if fixed
-      // if (corner->isFixed() && rect->isFixed() && objPtr->isFixed()) {
       if (rect->isFixed() && objPtr->isFixed()) {
-      // if (corner->isFixed() && rect->isFixed()) {
         continue;
       }
       // no violation if width is not contributed by route obj
@@ -361,9 +359,7 @@ void FlexGCWorker::checkCornerSpacing(gcCorner* corner, gcSegment* seg, frLef58C
         continue;
       }
       // no violation if fixed
-      // if (corner->isFixed() && seg->isFixed() && objPtr->isFixed()) {
       if (seg->isFixed() && objPtr->isFixed()) {
-      // if (corner->isFixed() && seg->isFixed()) {
         continue;
       }
 
@@ -439,7 +435,6 @@ void FlexGCWorker::checkCornerSpacing(gcCorner* corner, gcSegment* seg, frLef58C
 }
 
 void FlexGCWorker::checkCornerSpacing(gcCorner* corner) {
-  // bool enableOutput = true;
 
   auto layerNum = corner->getPrevEdge()->getLayerNum();
   frCoord maxSpcValX, maxSpcValY;
@@ -447,8 +442,6 @@ void FlexGCWorker::checkCornerSpacing(gcCorner* corner) {
   box_t queryBox = getCornerQueryBox(corner, maxSpcValX, maxSpcValY);
 
   auto &workerRegionQuery = getWorkerRegionQuery();
-  // vector<pair<segment_t, gcSegment*> > result;
-  // workerRegionQuery.queryPolygonEdge(queryBox, layerNum, result);
   vector<rq_rptr_value_t<gcRect> > result;
   workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
   // LEF58CornerSpacing

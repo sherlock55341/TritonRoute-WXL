@@ -149,7 +149,6 @@ void FlexGCWorker::checkCutSpacing_short(gcRect* rect1, gcRect* rect2, const gtl
 void FlexGCWorker::checkCutSpacing_spc(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect,
                                        frCutSpacingConstraint* con, frCoord prl) {
   bool enableOutput = printMarker;
-  // bool enableOutput = true;
   auto layerNum = rect1->getLayerNum();
   auto net1 = rect1->getNet();
   auto net2 = rect2->getNet();
@@ -287,7 +286,6 @@ void FlexGCWorker::checkCutSpacing_spc(gcRect* rect1, gcRect* rect2, const gtl::
         }
       }
       cout <<endl;
-      // cout << "  reqSpcValSquare = " << reqSpcValSquare / dbu / dbu << ", distSquare = " << distSquare / dbu / dbu << endl;
     }
   }
 }
@@ -352,7 +350,6 @@ void FlexGCWorker::checkCutSpacing_spc_diff_layer(gcRect* rect1, gcRect* rect2,
       double dbu = getDesign()->getTopBlock()->getDBUPerUU();
       cout <<"CutSpc@(" <<gtl::xl(markerRect) / dbu <<", " <<gtl::yl(markerRect) / dbu <<") ("
                         <<gtl::xh(markerRect) / dbu <<", " <<gtl::yh(markerRect) / dbu <<") "
-                        // << "reqSpcValSquare = " << reqSpcValSquare << ", distSquare = " << distSquare << " "
            <<getDesign()->getTech()->getLayer(layerNum)->getName() <<" ";
       auto owner = net1->getOwner();
       if (owner == nullptr) {
@@ -423,11 +420,6 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* ptr1, gcRect* ptr2, frCutSpacing
   }
 
   // original, only consider same layer skip
-  //if (!getDesign()->getTech()->getLayer(ptr1->getLayerNum())->getCutSpacing(true).empty() &&
-  //    !con->hasSameNet() &&
-  //    ptr1->getNet() == ptr2->getNet() && !(con->hasSecondLayer())) {
-  //  return;
-  //}
   gtl::rectangle_data<frCoord> markerRect(*ptr1);
   auto distX = gtl::euclidean_distance(markerRect, *ptr2, gtl::HORIZONTAL);
   auto distY = gtl::euclidean_distance(markerRect, *ptr2, gtl::VERTICAL);
@@ -514,12 +506,7 @@ bool FlexGCWorker::checkCutSpacing_main_hasAdjCuts(gcRect* rect, frCutSpacingCon
 }
 
 void FlexGCWorker::checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* con) {
-  //bool enableOutput = true;
   bool enableOutput = false;
-  // if (con && con->isLayer()) {
-  //   cout <<"Error: secondLayerName not supported" <<endl;
-  //   exit(1);
-  // }
   auto layerNum = rect->getLayerNum();
   auto maxSpcVal = checkCutSpacing_getMaxSpcVal(con);
   box_t queryBox;
@@ -567,16 +554,12 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* co
   auto &workerRegionQuery = getWorkerRegionQuery();
   vector<rq_rptr_value_t<gcRect> > result;
   if (con->hasSecondLayer()) {
-    // cout << "secondLayerNum = " << con->getSecondLayerNum() << ", queryBox = ("
-    //      << queryBox.min_corner().x() <<", " <<queryBox.min_corner().y() <<") -- ("
-    //      << queryBox.max_corner().x() <<", " <<queryBox.max_corner().y() <<")\n";
     workerRegionQuery.queryMaxRectangle(queryBox, con->getSecondLayerNum(), result);
   } else {
     workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
   }
   // Short, metSpc, NSMetal here
   for (auto &[objBox, ptr]: result) {
-    //cout <<"from " <<rect <<" to " <<ptr <<endl;
     if (con->hasSecondLayer()) {
       if (rect->getNet() != ptr->getNet() || con->getSameNetConstraint() == nullptr) {
         checkCutSpacing_main(rect, ptr, con);
@@ -595,7 +578,6 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect) {
   auto layerNum = rect->getLayerNum();
 
   // CShort
-  //checkCutSpacing_main(rect, nullptr);
   // diff net same layer
   for (auto con: getDesign()->getTech()->getLayer(layerNum)->getCutSpacing(false)) {
     checkCutSpacing_main(rect, con);
@@ -607,9 +589,6 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect) {
   // diff net diff layer
   for (auto con: getDesign()->getTech()->getLayer(layerNum)->getInterLayerCutSpacingConstraint(false)) {
     if (con) {
-      // if (layerNum == 3 && con->getSecondLayerNum() == 1) {
-      //   cout << "here0\n";
-      // }
       checkCutSpacing_main(rect, con);
     }
   }
@@ -627,12 +606,7 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect) {
     checkLef58CutSpacing_main(rect, con, skipDiffNet);
   }
 
-  // // same net diff layer --> no longer needed, automatically swapped if samenet
-  // for (auto con: getDesign()->getTech()->getLayer(layerNum)->getInterLayerCutSpacingConstraint(true)) {
-  //   if (con) {
-  //     checkCutSpacing_main(rect, con);
-  //   }
-  // }
+  // same net diff layer --> no longer needed, automatically swapped if samenet
 }
 
 void FlexGCWorker::checkCutSpacing() {
@@ -661,7 +635,6 @@ void FlexGCWorker::checkCutSpacing() {
       for (auto &net: getNets()) {
         for (auto &pin: net->getPins(i)) {
           for (auto &maxrect: pin->getMaxRectangles()) {
-            //cout <<"from " <<maxrect.get() <<endl;
             checkCutSpacing_main(maxrect.get());
           }
         }

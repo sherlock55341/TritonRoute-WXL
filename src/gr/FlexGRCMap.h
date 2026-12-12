@@ -582,7 +582,6 @@ namespace fr {
       return (sol && isValid(x, y, z));
     }
 
-
     // utility
     unsigned getNumTracks(const std::vector<std::unique_ptr<frTrackPattern> > &tps, bool isHorz, frCoord low, frCoord high, frCoord line2ViaPitch = 0);
     unsigned getNumBlkTracks(bool isHorz, frLayerNum lNum, const std::set<frCoord> &trackLocs, const std::vector<rq_rptr_value_t<frBlockObject> > &results, const frCoord bloatDist);

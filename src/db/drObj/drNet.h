@@ -118,7 +118,6 @@ namespace fr {
     // setters
     void addPin(std::unique_ptr<drPin> &pinIn) {
       pinIn->setNet(this);
-      //pinIn->setId(pins.size());
       pins.push_back(std::move(pinIn));
     }
     void addRoute(std::unique_ptr<drConnFig> &in, bool isExt = false) {
@@ -236,7 +235,6 @@ namespace fr {
     std::vector<std::unique_ptr<drConnFig> >     bestRouteConnFigs;
     std::set<frBlockObject*>                     fNetTerms;
     frNet*                                       fNet;
-    // old
     bool                                         modified;
     int                                          numMarkers;
     int                                          numPinsIn;
@@ -244,7 +242,6 @@ namespace fr {
     bool                                         allowRipup;
     frBox                                        pinBox;
     bool                                         ripup;
-    // new
     int                                          numReroutes;
     bool                                         inQueue;
     bool                                         routed;

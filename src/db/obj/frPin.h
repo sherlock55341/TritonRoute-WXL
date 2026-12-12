@@ -35,15 +35,14 @@
 #include "db/obj/frShape.h"
 #include "db/obj/frAccess.h"
 
-
 namespace fr {
   class frTerm;
 
   class frPin: public frBlockObject {
   public:
     // constructors
-    frPin(): frBlockObject(), term(nullptr), pinFigs()/*, accessPatterns()*/, aps() {}
-    frPin(const frPin &in): frBlockObject(), term(in.term)/*, accessPatterns(in.accessPatterns)*/ {
+    frPin(): frBlockObject(), term(nullptr), pinFigs(), aps() {}
+    frPin(const frPin &in): frBlockObject(), term(in.term) {
       for (auto &uPinFig: in.getFigs()) {
         auto pinFig = uPinFig.get();
         if (pinFig->typeId() == frcRect) {
@@ -58,7 +57,7 @@ namespace fr {
         }
       }
     }
-    frPin(const frPin &in, const frTransform &xform): frBlockObject(), term(in.term)/*, accessPatterns(in.accessPatterns)*/ {
+    frPin(const frPin &in, const frTransform &xform): frBlockObject(), term(in.term) {
       for (auto &uPinFig: in.getFigs()) {
         auto pinFig = uPinFig.get();
         if (pinFig->typeId() == frcRect) {

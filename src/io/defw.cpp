@@ -35,7 +35,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
-// #include <fstream>
 #ifndef WIN32
 #   include <unistd.h>
 #endif /* not WIN32 */
@@ -56,7 +55,6 @@
 #pragma GCC diagnostic ignored "-Wformat-extra-args"
 // turn the warnings back on
 
-//using namespace std;
 using namespace fr;
 
 // Global variables
@@ -93,7 +91,6 @@ void checkType(defrCallbackType_e c) {
   }
 }
 
-
 int done(defrCallbackType_e c, void*, defiUserData ud) {
   checkType(c);
   if (ud != userData) dataError();
@@ -115,7 +112,6 @@ int endfunc(defrCallbackType_e c, void*, defiUserData ud) {
   }
   return 0;
 }
-
 
 char* orientStr(int orient) {
   switch (orient) {
@@ -160,9 +156,6 @@ int compf(defrCallbackType_e c, defiComponent* co, defiUserData ud) {
     //  missing GENERATE, FOREIGN
         fprintf(fout, "- %s %s ", co->id(),
                 co->name());
-    //    co->changeIdAndName("idName", "modelName");
-    //    fprintf(fout, "%s %s ", co->id(),
-    //            co->name());
         if (co->hasNets()) {
             for (i = 0; i < co->numNets(); i++)
                  fprintf(fout, "%s ", co->net(i));
@@ -173,7 +166,6 @@ int compf(defrCallbackType_e c, defiComponent* co, defiUserData ud) {
             fprintf(fout, "+ FIXED ( %d %d ) %s ",
                     co->placementX(),
                     co->placementY(),
-                    //orientStr(co->placementOrient()));
                     co->placementOrientStr());
         if (co->isCover()) 
             fprintf(fout, "+ COVER %d %d %s ",
@@ -269,7 +261,6 @@ int compf(defrCallbackType_e c, defiComponent* co, defiUserData ud) {
     return 0;
 }
 
-
 int ndr(defrCallbackType_e c, defiNonDefault* nd, defiUserData ud) {
   // For nondefaultrule
   int i;
@@ -331,14 +322,9 @@ int tname(defrCallbackType_e c, const char* string, defiUserData ud) {
 }
 
 int dname(defrCallbackType_e c, const char* string, defiUserData data) {
-  // std::cout << "dname1\n";
-  // checkType(c);
-  // if (ud != userData) dataError();
   fprintf(fout, "DESIGN %s ;\n", string);
-  // std::cout << "dname2\n";
   return 0;
 }
-
 
 char* address(const char* in) {
   return ((char*)in);
@@ -445,7 +431,6 @@ int constraint(defrCallbackType_e c, defiAssertion* a, defiUserData ud) {
       // Wirelogic
       fprintf(fout, "- WIREDLOGIC %s + MAXDIST %g ;\n",
 // Wiredlogic dist is also store in fallMax
-//              a->netName(), a->distance());
               a->netName(), a->fallMax());
   else {
       // Call the operand function
@@ -473,7 +458,6 @@ int constraint(defrCallbackType_e c, defiAssertion* a, defiUserData ud) {
   return 0;
 }
 
-
 int propstart(defrCallbackType_e c, void*, defiUserData) {
   checkType(c);
   fprintf(fout, "\nPROPERTYDEFINITIONS\n");
@@ -481,7 +465,6 @@ int propstart(defrCallbackType_e c, void*, defiUserData) {
 
   return 0;
 }
-
 
 int prop(defrCallbackType_e c, defiProp* p, defiUserData ud) {
   checkType(c);
@@ -525,7 +508,6 @@ int prop(defrCallbackType_e c, defiProp* p, defiUserData ud) {
   return 0;
 }
 
-
 int propend(defrCallbackType_e c, void*, defiUserData) {
   checkType(c);
   if (isProp) {
@@ -536,7 +518,6 @@ int propend(defrCallbackType_e c, void*, defiUserData) {
   return 0;
 }
 
-
 int hist(defrCallbackType_e c, const char* h, defiUserData ud) {
   checkType(c);
   defrSetCaseSensitivity(0);
@@ -546,14 +527,12 @@ int hist(defrCallbackType_e c, const char* h, defiUserData ud) {
   return 0;
 }
 
-
 int an(defrCallbackType_e c, const char* h, defiUserData ud) {
   checkType(c);
   if (ud != userData) dataError();
   fprintf(fout, "ARRAY %s ;\n", h);
   return 0;
 }
-
 
 int fn(defrCallbackType_e c, const char* h, defiUserData ud) {
   checkType(c);
@@ -562,14 +541,12 @@ int fn(defrCallbackType_e c, const char* h, defiUserData ud) {
   return 0;
 }
 
-
 int bbn(defrCallbackType_e c, const char* h, defiUserData ud) {
   checkType(c);
   if (ud != userData) dataError();
   fprintf(fout, "BUSBITCHARS \"%s\" ;\n", h);
   return 0;
 }
-
 
 int vers(defrCallbackType_e c, double d, defiUserData ud) {
   checkType(c);
@@ -584,15 +561,12 @@ int vers(defrCallbackType_e c, double d, defiUserData ud) {
   return 0;
 }
 
-
 int versStr(defrCallbackType_e c, const char* versionName, defiUserData ud) {
   checkType(c);
   if (ud != userData) dataError();
-  //fprintf(fout, "VERSION %s ;\n", versionName);
   fprintf(fout, "VERSION 5.8 ;\n");
   return 0;
 }
-
 
 int unitsFn(defrCallbackType_e c, double d, defiUserData ud) {
   checkType(c);
@@ -600,7 +574,6 @@ int unitsFn(defrCallbackType_e c, double d, defiUserData ud) {
   fprintf(fout, "UNITS DISTANCE MICRONS %g ;\n\n", d);
   return 0;
 }
-
 
 int casesens(defrCallbackType_e c, int d, defiUserData ud) {
   checkType(c);
@@ -612,14 +585,12 @@ int casesens(defrCallbackType_e c, int d, defiUserData ud) {
   return 0;
 }
 
-
 int dn(defrCallbackType_e c, const char* h, defiUserData ud) {
   checkType(c);
   if (ud != userData) dataError();
   fprintf(fout, "DIVIDERCHAR \"%s\" ;\n",h);
   return 0;
 }
-
 
 int ext(defrCallbackType_e t, const char* c, defiUserData ud) {
   char* name;
@@ -663,7 +634,6 @@ void freeCB(void* name) {
   return;
 }
 
-
 BEGIN_LEFDEF_PARSER_NAMESPACE
 extern long long nlines;
 END_LEFDEF_PARSER_NAMESPACE
@@ -682,9 +652,7 @@ void lineNumberCB(long long lineNo) {
     }
 
 #ifdef _WIN32
-  // fprintf(fout, "Parsed %I64d number of lines!!\n", lineNo);
 #else 
-  // fprintf(fout, "Parsed %lld number of lines!!\n", lineNo);
 #endif
 }
 

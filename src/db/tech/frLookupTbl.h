@@ -29,7 +29,6 @@
 #ifndef _FR_LOOKUP_TBL_H_
 #define _FR_LOOKUP_TBL_H_
 
-// #include <map>
 #include "frBaseTypes.h"
 #include <iostream>
 
@@ -102,11 +101,7 @@ namespace fr {
       frUInt4 retIdx;
       if (rowVal >= rows.front() && rowVal <= rows.back()) {
         if (true) {
-        // if (interpolateTypeRow == frInterpolateType::frcSnapDown) {
           auto pos = lower_bound(rows.begin(), rows.end(), rowVal);
-          // if (*pos != rowVal && pos != rows.begin()) {
-          //   --pos;
-          // }
           if (pos != rows.begin()) {
             --pos;
           }
@@ -116,25 +111,20 @@ namespace fr {
       // lower extrapolation
       else if (rowVal < rows.front()) {
         if (true) {
-        // if (extrapolateTypeRowLower == frExtrapolateType::frcSnapUp) {
           retIdx = 0;
         }
       }
       // upper extrapolation
       else {
         if (true) {
-        // if (extrapolateTypeRowUpper == frExtrapolateType::frcSnapDown) {
           retIdx = rows.size() - 1;
         }
       }
       return retIdx;
     }
 
-
-
     frCollection<rowClass> rows;
     frCollection<valClass> vals;
-
 
     frString rowName;
 
@@ -143,9 +133,7 @@ namespace fr {
     frExtrapolateType extrapolateTypeRowLower;
     frExtrapolateType extrapolateTypeRowUpper;
 
-
   };
-
 
   // fr2DLookupTbl
   template <class rowClass, class colClass, class valClass>
@@ -206,7 +194,6 @@ namespace fr {
       valClass retVal;
       frUInt4 rowIdx = getRowIdx(rowVal);
       frUInt4 colIdx = getColIdx(colVal);
-      //std::cout << "rowIdx = " << rowIdx << ", colIdx = " << colIdx << std::endl <<std::flush;
       retVal = vals[rowIdx][colIdx];
       return retVal;
     }
@@ -217,7 +204,6 @@ namespace fr {
       return vals.back().back();
     }
 
-    // debug
     void printTbl() const {
       std::cout << "rowName: " << rowName << std::endl;
       for (auto &m : rows) {
@@ -247,72 +233,10 @@ namespace fr {
       auto pos = --(std::lower_bound(cols.begin(), cols.end(), colVal));
       return std::max(0, (int)std::distance(cols.begin(), pos));
     }
-    //frUInt4 getRowIdx(const rowClass &rowVal) const {
-    //  // currently only implement spacingtable style
-    //  // interpolation
-    //  frUInt4 retIdx;
-    //  if (rowVal >= rows.front() && rowVal <= rows.back()) {
-    //    if (true) {
-    //    // if (interpolateTypeRow == frInterpolateType::frcSnapDown) {
-    //      auto pos = lower_bound(rows.begin(), rows.end(), rowVal);
-    //      if (*pos != rowVal && pos != rows.begin()) {
-    //        --pos;
-    //      }
-    //      retIdx = pos - rows.begin();
-    //    }
-    //  }
-    //  // lower extrapolation
-    //  else if (rowVal < rows.front()) {
-    //    if (true) {
-    //    // if (extrapolateTypeRowLower == frExtrapolateType::frcSnapUp) {
-    //      retIdx = 0;
-    //    }
-    //  }
-    //  // upper extrapolation
-    //  else {
-    //    if (true) {
-    //    // if (extrapolateTypeRowUpper == frExtrapolateType::frcSnapDown) {
-    //      retIdx = rows.size() - 1;
-    //    }
-    //  }
-    //  return retIdx;
-    //}
-    //frUInt4 getColIdx(const colClass &colVal) const {
-    //  // currently only implement spacingtable style
-    //  // interpolation
-    //  frUInt4 retIdx;
-    //  if (colVal >= cols.front() && colVal <= cols.back()) {
-    //    if (true) {
-    //    // if (interpolateTypeCol == frInterpolateType::frcSnapDown) {
-    //      auto pos = lower_bound(cols.begin(), cols.end(), colVal);
-    //      if (*pos != colVal && pos != cols.begin()) {
-    //        --pos;
-    //      }
-    //      retIdx = pos - cols.begin();
-    //    }
-    //  }
-    //  // lower extrapolation
-    //  else if (colVal < cols.front()) {
-    //    if (true) {
-    //    // if (extrapolateTypeColLower == frExtrapolateType::frcSnapUp) {
-    //      retIdx = 0;
-    //    }
-    //  }
-    //  // upper extrapolation
-    //  else {
-    //    if (true) {
-    //    // if (extrapolateTypeColUpper == frExtrapolateType::frcSnapDown) {
-    //      retIdx = cols.size() - 1;
-    //    }
-    //  }
-    //  return retIdx;  
-    //}
-
 
     frCollection<rowClass> rows;
     frCollection<colClass> cols;
     frCollection<frCollection<valClass> > vals;
-
 
     frString rowName;
     frString colName;
@@ -324,9 +248,7 @@ namespace fr {
     frExtrapolateType extrapolateTypeColLower;
     frExtrapolateType extrapolateTypeColUpper;
 
-
   };
-
 
 }
 

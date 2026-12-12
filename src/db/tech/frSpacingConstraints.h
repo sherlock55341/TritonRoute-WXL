@@ -73,62 +73,6 @@ namespace fr {
     bool pgonly;
   };
 
-  // PARALLELEDGE
-  //class frSpacingEndOfLineParallelEdgeConstraint : public frConstraint {
-  //public:
-  //  // constructor
-  //  frSpacingEndOfLineParallelEdgeConstraint(): parSpace(0), parWithin(0), isTwoEdges(false) {}
-  //  frSpacingEndOfLineParallelEdgeConstraint(frCoord parSpaceIn, frCoord parWithinIn, bool isTwoEdgesIn)
-  //    : parSpace(parSpaceIn), parWithin(parWithinIn), isTwoEdges(isTwoEdgesIn) {}
-  //  // getters
-  //  frCoord getParSpace() const {
-  //    return parSpace;
-  //  }
-  //  frCoord getParWithin() const {
-  //    return parWithin;
-  //  }
-  //  bool hasTwoEdges() const {
-  //    return isTwoEdges;
-  //  }
-  //  // setters
-  //  void setParSpace(frCoord parSpaceIn) {
-  //    parSpace = parSpaceIn;
-  //  }
-  //  void setParWithin(frCoord parWithinIn) {
-  //    parWithin = parWithinIn;
-  //  }
-  //  void setTwoEdges(bool isTwoEdgesIn) {
-  //    isTwoEdges = isTwoEdgesIn;
-  //  }
-  //  frConstraintTypeEnum typeId() const override {
-  //    return frConstraintTypeEnum::frcSpacingEndOfLineParallelEdgeConstraint;
-  //  }
-
-  //protected:
-  //  frCoord parSpace, parWithin;
-  //  bool isTwoEdges;
-  //};
-
-  //class frLef58SpacingEndOfLineParallelEdgeConstraint : public frSpacingEndOfLineParallelEdgeConstraint {
-  //public:
-  //  // constructors
-  //  frLef58SpacingEndOfLineParallelEdgeConstraint(): frSpacingEndOfLineParallelEdgeConstraint(), subtractEolWidth(false) {}
-  //  // getters
-  //  bool hasSubtractEolWidth() const {
-  //    return subtractEolWidth;
-  //  }
-  //  // setters
-  //  void setSubtractEolWidth(bool in) {
-  //    subtractEolWidth = in;
-  //  }
-  //  // others
-  //  frConstraintTypeEnum typeId() const override {
-  //    return frConstraintTypeEnum::frcLef58SpacingEndOfLineParallelEdgeConstraint;
-  //  }
-  //protected:
-  //  bool subtractEolWidth;
-  //};
-
   // EOL spacing
   class frSpacingEndOfLineConstraint : public frSpacingConstraint {
   public:
@@ -156,12 +100,6 @@ namespace fr {
     bool hasTwoEdges() const {
       return isTwoEdges;
     }
-    //bool hasParallelEdge() const {
-    //  return (parallelEdgeConstraint) ? true : false;
-    //}
-    //std::shared_ptr<frSpacingEndOfLineParallelEdgeConstraint> getParallelEdge() const {
-    //  return parallelEdgeConstraint;
-    //}
     // setter
     void setEolWithin(frCoord &eolWithinIn) {
       eolWithin = eolWithinIn;
@@ -178,9 +116,6 @@ namespace fr {
     void setTwoEdges(bool isTwoEdgesIn) {
       isTwoEdges = isTwoEdgesIn;
     }
-    //void setParallelEdge(const std::shared_ptr<frSpacingEndOfLineParallelEdgeConstraint> &parallelEdgeConstraintIn) {
-    //  parallelEdgeConstraint = parallelEdgeConstraintIn;
-    //}
     frConstraintTypeEnum typeId() const override {
       return frConstraintTypeEnum::frcSpacingEndOfLineConstraint;
     }
@@ -189,14 +124,12 @@ namespace fr {
     frCoord eolWidth, eolWithin;
     frCoord parSpace, parWithin;
     bool isTwoEdges;
-    //std::shared_ptr<frSpacingEndOfLineParallelEdgeConstraint> parallelEdgeConstraint;
   };
 
   // new SPACINGTABLE Constraints
   class frSpacingTablePrlConstraint : public frConstraint {
   public:
     // constructor
-    //frSpacingTablePrlConstraint() {}
     frSpacingTablePrlConstraint(const fr2DLookupTbl<frCoord, frCoord, frCoord> &in): tbl(in) {}
     // getter
     const fr2DLookupTbl<frCoord, frCoord, frCoord>& getLookupTbl() const {
@@ -232,27 +165,11 @@ namespace fr {
     bool operator<(const frSpacingTableTwRowType &b) const {
       return width < b.width || prl < b.prl;
     }
-    //bool operator<=(const frSpacingTableTwRowType &b) const {
-    //  return width <= b.width || prl <= b.prl;
-    //}
-    //bool operator>(const frSpacingTableTwRowType &b) const {
-    //  return width > b.width || prl > b.prl;
-    //}
-    //bool operator>=(const frSpacingTableTwRowType &b) const {
-    //  return width >= b.width || prl >= b.prl;
-    //}
-    //bool operator==(const frSpacingTableTwRowType &b) const {
-    //  return width == b.width && prl == b.prl;
-    //}
-    //bool operator!=(const frSpacingTableTwRowType &b) const {
-    //  return !(*this == b);
-    //}
   };
   // new SPACINGTABLE Constraints
   class frSpacingTableTwConstraint : public frConstraint {
   public:
     // constructor
-    //frSpacingTableTwConstraint() {}
     frSpacingTableTwConstraint(const fr2DLookupTbl<frSpacingTableTwRowType, frSpacingTableTwRowType, frCoord> &in): tbl(in) {}
     // getter
     const fr2DLookupTbl<frSpacingTableTwRowType, frSpacingTableTwRowType, frCoord>& getLookupTbl() const {
@@ -348,7 +265,6 @@ namespace fr {
       return frConstraintTypeEnum::frcLef58SpacingTableConstraint;
     }
   protected:
-    //std::shared_ptr<fr1DLookupTbl<frCoord, std::pair<frCoord, frCoord> > > exceptWithinConstraint;
     std::map<frCoord, std::pair<frCoord, frCoord> > exceptWithinConstraint;
     bool wrongDirection;
     bool sameMask;

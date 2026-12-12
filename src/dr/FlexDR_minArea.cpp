@@ -65,19 +65,12 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
 
   auto layerNum = gridGraph.getLayerNum(points.front().z());
   auto minAreaConstraint = getDesign()->getTech()->getLayer(layerNum)->getAreaConstraint();
-  //frCoord currArea = (minAreaConstraint) ? minAreaConstraint->getMinArea() : 0;
   frCoord currArea = 0;
   if (ENABLE_BOUNDARY_MAR_FIX) {
     if (areaMap.find(points[0]) != areaMap.end()) {
       currArea = areaMap.find(points[0])->second;
-      //if (TEST) {
-      //  cout <<"currArea[0] = " <<currArea <<", from areaMap" <<endl;
-      //}
     } else {
       currArea = (minAreaConstraint) ? minAreaConstraint->getMinArea() : 0;
-      //if (TEST) {
-      //  cout <<"currArea[0] = " <<currArea <<", from rule" <<endl;
-      //}
     }
   } else {
     currArea = (minAreaConstraint) ? minAreaConstraint->getMinArea() : 0;
@@ -103,14 +96,8 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
       }
       // push to minArea violation
       if (currArea < reqArea) {
-        //if (TEST) {
-        //  cout <<"currArea[" <<i <<"] = " <<currArea <<", add pwire " <<i - 2 <<", " <<i - 1 <<endl;
-        //}
         FlexMazeIdx bp, ep;
         frCoord gapArea = reqArea - (currArea - startViaHalfEncArea - endViaHalfEncArea) - std::min(startViaHalfEncArea, endViaHalfEncArea);
-        // bp = std::min(prevIdx, currIdx);
-        // ep = std::max(prevIdx, currIdx);
-        // new
         bool bpPatchStyle = true; // style 1: left only; 0: right only
         bool epPatchStyle = false;
         // stack via
@@ -172,21 +159,10 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
             }
           }
         }
-        // old
-        //if (i - 2 >= 0 && points[i-1].z() == points[i-2].z()) {
-        //  bp = std::min(points[i-1], points[i-2]);
-        //  ep = std::max(points[i-1], points[i-2]);
-        //} else {
-        //  bp = points[i-1];
-        //  ep = points[i-1];
-        //}
         auto patchWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth();
 
         addPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
       } else {
-        //if (TEST) {
-        //  cout <<"currArea[" <<i <<"] = " <<currArea <<", no pwire" <<endl;
-        //}
       }
       // init for next path
       if (currIdx.z() < prevIdx.z()) {
@@ -211,9 +187,6 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
       if (currArea < reqArea) {
         currArea += pathLength * pathWidth;
       }
-      //if (TEST) {
-      //  cout <<"currArea[" <<i <<"] = " <<currArea <<", no pwire planar" <<endl;
-      //}
     }
     prevIdx = currIdx;
   }
@@ -227,14 +200,8 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
     }
     endViaHalfEncArea = 0;
     if (currArea < reqArea) {
-      //if (TEST) {
-      //  cout <<"currArea[" <<i <<"] = " <<currArea <<", add pwire end" <<endl;
-      //}
       FlexMazeIdx bp, ep;
       frCoord gapArea = reqArea - (currArea - startViaHalfEncArea - endViaHalfEncArea) - std::min(startViaHalfEncArea, endViaHalfEncArea);
-      // bp = std::min(prevIdx, currIdx);
-      // ep = std::max(prevIdx, currIdx);
-      // new
       bool bpPatchStyle = true; // style 1: left only; 0: right only
       bool epPatchStyle = false;
       // stack via
@@ -295,20 +262,10 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
           }
         }
       }
-      //if (i - 2 >= 0 && points[i-1].z() == points[i-2].z()) {
-      //  bp = std::min(points[i-1], points[i-2]);
-      //  ep = std::max(points[i-1], points[i-2]);
-      //} else {
-      //  bp = points[i-1];
-      //  ep = points[i-1];
-      //}
       auto patchWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth();
 
       addPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
     } else {
-      //if (TEST) {
-      //  cout <<"currArea[" <<i <<"] = " <<currArea <<", no pwire end" <<endl;
-      //}
     }
   }
 }
@@ -316,7 +273,6 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
 int FlexDRWorker::patchWireCost(const FlexMazeIdx &bpIdx,
                                 bool isPatchHorz, bool isPatchLeft,
                                 frCoord patchLength) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   int cost = 0;
   frPoint origin, patchEnd;
@@ -349,12 +305,9 @@ int FlexDRWorker::patchWireCost(const FlexMazeIdx &bpIdx,
     FlexMazeIdx startIdx, endIdx;
     startIdx.set(0, 0, layerNum);
     endIdx.set(0, 0, layerNum);
-    //gridGraph.getMazeIdx(startIdx, patchLL, layerNum);
-    //gridGraph.getMazeIdx(endIdx, patchUR, layerNum);
     frBox patchBox(patchLL, patchUR);
     gridGraph.getIdxBox(startIdx, endIdx, patchBox);
     if (enableOutput) {
-      //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
       cout <<"    patchOriIdx@(" <<startIdx.x() <<", " <<startIdx.y() <<")" <<endl;
       cout <<"    patchEndIdx@(" <<endIdx.x()   <<", " <<endIdx.y()   <<")" <<endl;
     }
@@ -379,9 +332,6 @@ int FlexDRWorker::patchWireCost(const FlexMazeIdx &bpIdx,
             cout <<"    (" <<xIdx <<", " <<bpIdx.y() <<", " <<bpIdx.z() <<") marker cost" <<endl;
           }
         }
-        //if (apSVia.find(FlexMazeIdx(xIdx, bpIdx.y(), bpIdx.z() - 1)) != apSVia.end()) { // avoid covering upper layer of apSVia
-        //  cost += gridGraph.getEdgeLength(xIdx, bpIdx.y(), bpIdx.z() - 1, frDirEnum::U) * workerDRCCost;
-        //}
       }
     } else {
       // in gridgraph, the planar cost is checked for yIdx + 1
@@ -407,9 +357,6 @@ int FlexDRWorker::patchWireCost(const FlexMazeIdx &bpIdx,
             cout <<"    (" <<bpIdx.x() <<", " <<yIdx <<", " <<bpIdx.z() <<") marker cost" <<endl;
           }
         }
-        //if (apSVia.find(FlexMazeIdx(bpIdx.x(), yIdx, bpIdx.z() - 1)) != apSVia.end()) { // avoid covering upper layer of apSVia
-        //  cost += gridGraph.getEdgeLength(bpIdx.x(), yIdx, bpIdx.z() - 1, frDirEnum::U) * workerDRCCost;
-        //}
       }
     }
   }
@@ -451,13 +398,6 @@ void FlexDRWorker::addPatchWire(drNet* net, const FlexMazeIdx &bpIdx,
   auto &workerRegionQuery = getWorkerRegionQuery();
   workerRegionQuery.add(tmp.get());
   net->addRoute(tmp);
-  //if (TEST) {
-  //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-  //  cout <<"pwire@(" <<origin.x() / dbu <<", " <<origin.y() / dbu <<"), ("
-  //       <<patchLL.x() / dbu <<", " <<patchLL.y() / dbu <<", "
-  //       <<patchUR.x() / dbu <<", " <<patchUR.y() / dbu
-  //       <<endl;
-  //}
 }
 
 void FlexDRWorker::addPatchMetal(drNet* net,
@@ -467,7 +407,6 @@ void FlexDRWorker::addPatchMetal(drNet* net,
                                  frCoord patchWidth,
                                  bool bpPatchStyle, bool epPatchStyle) {
   bool isPatchHorz;
-  //bool isLeftClean = true;
   frLayerNum layerNum = gridGraph.getLayerNum(bpIdx.z());
   frCoord patchLength = frCoord(ceil(1.0 * gapArea / patchWidth / getDesign()->getTech()->getManufacturingGrid())) *
                         getDesign()->getTech()->getManufacturingGrid();
@@ -479,24 +418,12 @@ void FlexDRWorker::addPatchMetal(drNet* net,
     isPatchHorz = false;
   }
 
-  //if (QUICKDRCTEST) {
-  //  cout <<"  pwire L" <<endl;
-  //}
   auto costL = patchWireCost(bpIdx, isPatchHorz, bpPatchStyle, patchLength);
-  //if (QUICKDRCTEST) {
-  //  cout <<"  pwire R" <<endl;
-  //}
   auto costR = patchWireCost(epIdx, isPatchHorz, epPatchStyle, patchLength);
 
   if (costL <= costR) {
     addPatchWire(net, bpIdx, isPatchHorz, bpPatchStyle, patchLength, patchWidth);
-    //if (TEST) {
-    //  cout <<"pwire added L" <<endl;
-    //}
   } else {
     addPatchWire(net, epIdx, isPatchHorz, epPatchStyle, patchLength, patchWidth);
-    //if (TEST) {
-    //  cout <<"pwire added R" <<endl;
-    //}
   }
 }

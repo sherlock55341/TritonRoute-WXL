@@ -40,7 +40,6 @@ using namespace std;
 using namespace fr;
 
 int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl <<"  SPACINGTABLE" <<endl;
@@ -53,7 +52,6 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
   bool    exceptEol           = false;
   frCoord eolWidth            = 0;
 
-  //bool    hasExcludeSpacing   = false; // per WIDTH
   frCoord lowExcludeSpacing   = 0;
   frCoord highExcludeSpacing  = 0;
 
@@ -71,7 +69,6 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
   string word;
   while (istr >> word) {
     if (word == string("WRONGDIRECTION")) {
-      //isWrongDirection = true;
       if (enableOutput) {
         cout <<" WRONGDIRECTION";
       }
@@ -81,10 +78,8 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
         cout <<" SAMEMASK";
       }
     } else if (word == string("EXCEPTEOL")) {
-      //exceptEol = true;
       double tmp;
       if (istr >> tmp) {
-        //eolWidth = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
         if (enableOutput) {
           cout <<" EXCEPTEOL " <<tmp;
         }
@@ -92,7 +87,6 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
         cout <<"Error: getLef58SpacingTable_parallelRunLength" <<endl;
       }
     } else if (word == string("EXCEPTWITHIN")) {
-      //hasExcludeSpacing = true;
       if (enableOutput) {
         cout <<" EXCEPTWITHIN";
       }
@@ -119,7 +113,6 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
         tblVals.push_back(tblRowVals);
         tblRowVals.clear();
       }
-      //hasExcludeSpacing   = false;
       stage = 1;
       double tmp;
       if (istr >> tmp) {
@@ -152,10 +145,6 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
           cout <<" " <<word;
         }
       }
-      //if (stage == 0) {
-      //  rowVals.push_back(frCoord(round(stod(word) * ((io::Parser*)data)->tech->getDBUPerUU())));
-      //  cout <<"pushed back row value " <<word <<endl;
-      //}
     }
   }
 
@@ -177,7 +166,6 @@ int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const 
 }
 
 int io::Parser::getLef58SpacingTable(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl <<"  PROPERTY LEF58_SPACINGTABLE \"";
@@ -191,20 +179,16 @@ int io::Parser::getLef58SpacingTable(void *data, frLayer* tmpLayer, const string
     if (word == string("SPACINGTABLE")) {
       ss.str("");
     } else if (word == string("PARALLELRUNLENGTH")) {
-      //cout <<"found PARALLELRUNLENGTH" <<endl;
       keyword = "PARALLELRUNLENGTH";
     } else if (word == string(";")) {
       ss <<" " <<word;
       if (keyword == string("PARALLELRUNLENGTH")) {
         readParallelRunLengthTable(data, tmpLayer, ss.str());
       }
-      //cout <<"found ;" <<endl;
     } else {
-      //cout <<"found " <<word <<endl;
       ss <<" " <<word;
     }
   }
-  //cout <<ss.str() <<endl;
   if (enableOutput) {
     cout <<"\" ;" <<endl;
   }
@@ -504,7 +488,6 @@ int io::Parser::getLef58MinStep(void *data, frLayer* tmpLayer, const string &sIn
         tmpLayer->addLef58MinStepConstraint(con.get());
         unique_ptr<frConstraint> lef58MinStepTempPtr = std::move(con);
         ((io::Parser*)data)->tech->addUConstraint(lef58MinStepTempPtr);
-        // cout << "Adding lef58MinStep con for layer " << tmpLayer->getName() << "\n";
       } else {
         cout << "Warning: unsupported LEF58_MINSTEP rule branch...\n";
         cout << sIn << endl;
@@ -518,7 +501,6 @@ int io::Parser::getLef58MinStep(void *data, frLayer* tmpLayer, const string &sIn
 }
 
 int io::Parser::getLef58RightWayOnGridOnly(void *data, frLayer* tmpLayer, const string &sIn) {
-  // bool enableOutput = true;
   bool enableOutput = false;
   bool checkMask = false;
   if (enableOutput) {
@@ -553,7 +535,6 @@ int io::Parser::getLef58RightWayOnGridOnly(void *data, frLayer* tmpLayer, const 
 }
 
 int io::Parser::getLef58RectOnly(void *data, frLayer* tmpLayer, const string &sIn) {
-  // bool enableOutput = true;
   bool enableOutput = false;
   bool exceptNonCorePins = false;
   if (enableOutput) {
@@ -593,8 +574,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
 
   int numSpacingEntry = 0;
 
-  // bool hasCornerSpacing = false;
-
   bool hasConvexCorner    = false;
   bool hasSameMask        = false;
   bool hasCornerOnly      = false;
@@ -616,7 +595,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
   bool hasExceptSameNet   = false;
   bool hasExceptSameMetal = false;
 
-  // bool hasWidthSpacing = false;
   std::vector< std::vector<frUInt4> > widthSpacing;
   std::vector<frUInt4> tmpWidthSpacing;
   bool hasSameXY = true;
@@ -645,7 +623,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
   }
 
   while (istr >> word) {
-    //cout <<" " <<word;
 
     if (word == ";") {
       doCornerSpacing = false;
@@ -657,8 +634,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
 
     if (!doCornerSpacing && word == "CORNERSPACING") {
       doCornerSpacing = true;
-      // hasCornerSpacing = true;
-      // cout <<"CORNERSPACING";
       continue;
     }
     if (doCornerSpacing &&  word == "CONVEXCORNER") {
@@ -666,7 +641,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       hasConvexCorner = true;
       doConcaveCorner = false;
       doWidthSpacing  = false;
-      // cout <<endl <<"  CONVEXCORNER";
       continue;
     }
     if (doCornerSpacing &&  word == "CONCAVECORNER") {
@@ -674,7 +648,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       doConcaveCorner = true;
       hasConcaveCorner = true;
       doWidthSpacing  = false;
-      // cout <<endl <<"  CONCAVECORNER";
       continue;
     }
 
@@ -683,7 +656,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       doConcaveCorner = false;
       doWidthSpacing  = false;
       hasExceptSameNet   = true;
-      // cout <<endl <<"  EXCEPTSAMENET";
       continue;
     }
 
@@ -692,7 +664,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       doConcaveCorner = false;
       doWidthSpacing  = false;
       hasExceptSameMetal = true;
-      // cout <<endl <<"  EXCEPTSAMEMETAL";
       continue;
     }
 
@@ -700,7 +671,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       doConvexCorner  = false;
       doConcaveCorner = false;
       doWidthSpacing  = true;
-      // hasWidthSpacing = true;
       if (!tmpWidthSpacing.empty()) {
         widthSpacing.push_back(tmpWidthSpacing);
         if (numSpacingEntry == 0) {
@@ -713,20 +683,17 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
         }
       }
       tmpWidthSpacing.clear();
-      // cout <<endl <<"  WIDTH";
       continue;
     }
 
     if (doConvexCorner && word == "SAMEMASK") {
       hasSameMask = true;
-      // cout <<" SAMEMASK";
     }
     if (doConvexCorner && word == "CORNERONLY") {
       hasCornerOnly = true;
       double tmpWithin;
       istr >> tmpWithin;
       within = round(tmpWithin * ((io::Parser*)data)->tech->getDBUPerUU());
-      // cout <<endl <<"    CORNERONLY " <<within * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU();
     }
 
     if (doConvexCorner && word == "EXCEPTEOL") {
@@ -734,7 +701,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       double tmpEolWidth;
       istr >> tmpEolWidth;
       eolWidth = round(tmpEolWidth * ((io::Parser*)data)->tech->getDBUPerUU());
-      // cout <<endl <<"    EXCEPTEOL " <<eolWidth * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU();
     }
 
     if (doConcaveCorner && hasExceptEol && word == "EXCEPTJOGLENGTH") {
@@ -742,17 +708,14 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       double tmpLength;
       istr >> tmpLength;
       length = round(tmpLength * ((io::Parser*)data)->tech->getDBUPerUU());
-      // cout << " EXCEPTJOGLENGTH " << length * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU();
     }
 
     if (doConcaveCorner && hasExceptEol && hasExceptJogLength && word == "EDGELENGTH") {
       hasEdgeLength = true;
-      // cout << " EDGELENGTH" << endl;
     }
 
     if (doConcaveCorner && hasExceptEol && hasExceptJogLength && word == "INCLUDELSHAPE") {
       hasIncludeLShape = true;
-      // cout << " INCLUDELSHAPE"  << endl;
     }
 
     if (doConcaveCorner && word == "MINLENGTH") {
@@ -760,7 +723,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
       double tmpMinLength;
       istr >> tmpMinLength;
       minLength = round(tmpMinLength * ((io::Parser*)data)->tech->getDBUPerUU());
-      // cout <<endl <<"    MINLENGTH " <<minLength * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU();
     }
     if (doConcaveCorner && word == "EXCEPTNOTCH") {
       hasExceptNotch = true;
@@ -768,21 +730,17 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
         double tmpNotchLength;
         istr >> tmpNotchLength;
         notchLength = round(tmpNotchLength * ((io::Parser*)data)->tech->getDBUPerUU());
-        // cout <<endl <<"    EXCEPTNOTCH " <<notchLength * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU();
       } else {
-        // cout <<endl <<"    EXCEPTNOTCH ";
       }
     }
 
     if (doWidthSpacing &&  word == "SPACING") {
-      // cout <<" SPACING";
       continue;
     }
 
     if (doWidthSpacing &&  word != "SPACING") {
       frUInt4 tmp = round(stod(word) * ((io::Parser*)data)->tech->getDBUPerUU());
       tmpWidthSpacing.push_back(tmp);
-      // cout <<" " <<tmp * 1.0 / ((io::Parser*)data)->tech->getDBUPerUU();
       continue;
     }
 
@@ -795,8 +753,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
   if (numSpacingEntry == 3) {
     hasSameXY = false;
   }
-
-  // cout << endl << " numSpacingEntry = " << numSpacingEntry << endl;
 
   // create 1D lookup table
   std::string widthName("WIDTH");
@@ -811,8 +767,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
     }
   }
   fr1DLookupTbl<frCoord, std::pair<frCoord, frCoord> > cornerSpacingTbl(widthName, widths, spacings);
-  // cout << std::min(cornerSpacingTbl.findMin().first, cornerSpacingTbl.findMin().second)
-  //      << " " << std::max(cornerSpacingTbl.findMax().first, cornerSpacingTbl.findMax().second) << "\n";
 
   unique_ptr<frConstraint> uCon = make_unique<frLef58CornerSpacingConstraint>(cornerSpacingTbl);
   auto rptr = static_cast<frLef58CornerSpacingConstraint*>(uCon.get());

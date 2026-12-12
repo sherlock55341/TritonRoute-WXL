@@ -280,17 +280,12 @@ void FlexGCWorker::checkMinArea(gcPin* pin) {
 
 void FlexGCWorker::checkNoBetweenEol(gcPin* pin, frLef58MinStepConstraint* con) {
   auto enableOutput = false;
-  // auto enableOutput = true;
 
   auto poly = pin->getPolygon();
   auto layerNum = poly->getLayerNum();
   auto net = poly->getNet();
 
-  // gcSegment* be = nullptr;
-  // gcSegment* firste = nullptr; // first edge to check
   vector<gcSegment*> startEdges;
-  // int currLength = 0;
-  // bool hasRoute = false;
   frCoord llx = 0;
   frCoord lly = 0;
   frCoord urx = 0;
@@ -393,11 +388,9 @@ void FlexGCWorker::checkNoBetweenEol(gcPin* pin, frLef58MinStepConstraint* con) 
 
 // currently only support nobetweeneol
 void FlexGCWorker::checkLef58MinStep(gcPin* pin) {
-  //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
   auto layerNum = poly->getLayerNum();
-  // auto net = poly->getNet();
 
   for (auto con: design->getTech()->getLayer(layerNum)->getLef58MinStepConstraints()) {
     if (!con->hasEolWidth()) {
@@ -409,7 +402,6 @@ void FlexGCWorker::checkLef58MinStep(gcPin* pin) {
 }
 
 void FlexGCWorker::checkMinStep(gcPin* pin) {
-  //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
   auto layerNum = poly->getLayerNum();
@@ -502,7 +494,6 @@ void FlexGCWorker::checkMinStep(gcPin* pin) {
 }
 
 void FlexGCWorker::checkRectOnly(gcPin* pin) {
-  // bool enableOutput = true;
   bool enableOutput = false;
 
   auto poly = pin->getPolygon();
@@ -726,7 +717,6 @@ void FlexGCWorker::checkMinEnclosedArea(gcPin* pin) {
 }
 
 void FlexGCWorker::checkPinShape(gcPin* pin) {
-  //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
   auto layerNum = poly->getLayerNum();
@@ -750,7 +740,6 @@ void FlexGCWorker::checkPinShape(gcPin* pin) {
   }
 
   // min area
-  // checkMinArea(pin);
 
   // min step
   checkMinStep(pin);

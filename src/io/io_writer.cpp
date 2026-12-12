@@ -36,28 +36,20 @@
 #include "db/tech/frConstraint.h"
 #include "db/obj/frNode.h"
 
-
 using namespace std;
 using namespace fr;
 
 void io::Writer::fillConnFigs_net(frNet* net, bool isTA) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   auto netName = net->getName();
   if (isTA) {
     for (auto &uGuide: net->getGuides()) {
-      //cout <<"find guide" <<endl;
       for (auto &uConnFig: uGuide->getRoutes()) {
         auto connFig = uConnFig.get();
         if (connFig->typeId() == frcPathSeg) {
           connFigs[netName].push_back(make_shared<frPathSeg>(*static_cast<frPathSeg*>(connFig)));
         } else if (connFig->typeId() == frcVia) {
           connFigs[netName].push_back(make_shared<frVia>(*static_cast<frVia*>(connFig)));
-          //frPoint bp, ep;
-          //static_pointer_cast<frGuide>(objPtr)->getPoints(bp, ep);
-          //cout <<"fillConnFigs_net found via in guide " <<bp <<" " <<ep <<" "
-          //     <<static_pointer_cast<frGuide>(objPtr)->getBeginLayerNum() <<" "
-          //     <<static_pointer_cast<frGuide>(objPtr)->getEndLayerNum() <<endl;
         } else {
           cout <<"Error: io::Writer::filliConnFigs does not support this type" <<endl;
         }
@@ -121,13 +113,7 @@ void io::Writer::splitVia_helper(frLayerNum layerNum, int isH, frCoord trackLoc,
 
 // merge pathseg, delete redundant via
 void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
-  //if (verbosity > 0) {
-  //  cout <<endl <<"merge and split ..." <<endl;
-  //}
-  // initialzie pathseg and via map
-  //map< tuple<layerNum, isHorizontal, trackLoc>,
-  //     map<frCoord, vector< tuple<shared_ptr<frPathSeg>, isBegin> > >
-  //   > map;
+  // Group segments by layer, orientation and track, then index endpoints by coordinate.
   map < tuple<frLayerNum, bool, frCoord>,
         map<frCoord, vector< tuple<shared_ptr<frPathSeg>, bool> >
            >
@@ -140,10 +126,8 @@ void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
       pathSeg->getPoints(begin, end);
       frLayerNum layerNum = pathSeg->getLayerNum();
       if (begin == end) {
-        // std::cout << "Warning: 0 length connfig\n";
         continue; // if segment length = 0, ignore
       } else {
-        // std::cout << "xxx\n";
         bool isH = (begin.x() == end.x()) ? false : true;
         frCoord trackLoc   = isH ? begin.y() : begin.x();
         frCoord beginCoord = isH ? begin.x() : begin.y();
@@ -154,12 +138,9 @@ void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
     } else if (connFig->typeId() == frcVia) {
       auto via = dynamic_pointer_cast<frVia>(connFig);
       auto cutLayerNum = via->getViaDef()->getCutLayerNum();
-      //auto layer1Num = via->getLayer1Num();
-      //auto layer2Num = via->getLayer2Num();
       frPoint viaPoint;
       via->getOrigin(viaPoint);
       viaMergeMap[make_tuple(viaPoint.x(), viaPoint.y(), cutLayerNum)] = via;
-      //cout <<"found via" <<endl;
     } else {
       ;
     }
@@ -181,8 +162,6 @@ void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
     frSegStyle style;
     frPoint begin, end;
     for (auto &it2: it1.second) {
-      //auto coord = it2.first;
-      //cout <<"coord " <<coord <<endl;
       for (auto &pathSegTuple: it2.second) {
         cnt += get<1>(pathSegTuple)? 1 : -1;
       }
@@ -231,7 +210,6 @@ void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
 
   // split pathseg from via
   // mergedPathSegs[layerNum][isHorizontal] is a map<frCoord, vector<shared_ptr<frPathSeg> > >
-  //map < tuple<frCoord, frCoord, frLayerNum>, shared_ptr<frVia> > viaMergeMap;
   for (auto &it1: viaMergeMap) {
     auto x           = get<0>(it1.first);
     auto y           = get<1>(it1.first);
@@ -330,7 +308,6 @@ void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
               skip = true;
               break;
             }
-            //cout <<"found" <<endl;
           }
           if (skip) break;
         }
@@ -351,7 +328,6 @@ void io::Writer::mergeSplitConnFigs(list<shared_ptr<frConnFig> > &connFigs) {
   }
 
   // write back via
-  //map < tuple<frCoord, frCoord, frLayerNum>, shared_ptr<frVia> > viaMergeMap;
   for (auto &it: viaMergeMap) {
     connFigs.push_back(it.second);
   }

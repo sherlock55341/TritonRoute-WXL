@@ -35,7 +35,6 @@
 
 namespace fr {
 
-
   class grVia: public grRef {
   public:
     // constructor

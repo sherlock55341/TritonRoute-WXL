@@ -39,7 +39,6 @@ using namespace fr;
 
 frCoord FlexDR::init_via2viaMinLen_minimumcut1(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2) {
   if (!(viaDef1 && viaDef2)) {
-    //cout <<"hehehehe" <<endl;
     return 0;
   }
 
@@ -47,7 +46,6 @@ frCoord FlexDR::init_via2viaMinLen_minimumcut1(frLayerNum lNum, frViaDef* viaDef
 
   // check min len in lNum assuming pre dir routing
   bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  //frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
 
   bool isVia1Above = false;
   frVia via1(viaDef1);
@@ -62,8 +60,6 @@ frCoord FlexDR::init_via2viaMinLen_minimumcut1(frLayerNum lNum, frViaDef* viaDef
   via1.getCutBBox(cutBox1);
   auto width1    = viaBox1.width();
   auto length1   = viaBox1.length();
-  //bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
 
   bool isVia2Above = false;
   frVia via2(viaDef2);
@@ -78,8 +74,6 @@ frCoord FlexDR::init_via2viaMinLen_minimumcut1(frLayerNum lNum, frViaDef* viaDef
   via2.getCutBBox(cutBox2);
   auto width2    = viaBox2.width();
   auto length2   = viaBox2.length();
-  //bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
 
   for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
 
@@ -223,7 +217,6 @@ bool FlexDR::init_via2viaMinLen_minimumcut2(frLayerNum lNum, frViaDef* viaDef1, 
 
 frCoord FlexDR::init_via2viaMinLen_minSpc(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2) {
   if (!(viaDef1 && viaDef2)) {
-    //cout <<"hehehehehe" <<endl;
     return 0;
   }
 
@@ -314,7 +307,6 @@ frCoord FlexDR::init_via2viaMinLen_minSpc(frLayerNum lNum, frViaDef* viaDef1, fr
 
 void FlexDR::init_via2viaMinLen() {
   bool enableOutput = false;
-  // bool enableOutput = true;
   auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
   auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
   for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
@@ -335,23 +327,13 @@ void FlexDR::init_via2viaMinLen() {
     frViaDef* upVia   = nullptr;
     if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
       downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-      //cout <<"d via found " <<downVia <<endl;
     }
     if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
       upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-      //cout <<"u via found " <<upVia <<endl;
-    //} else {
-    //  cout <<"lNum=" <<lNum <<endl;
-    //  cout <<"topLayerNum=" <<getDesign()->getTech()->getTopLayerNum() <<endl;
     }
-    //vector<frCoord> via2viaMinLenTmp(4, 0);
-    //cout <<"@@@0" <<endl;
     (via2viaMinLen[i].first)[0] = max((via2viaMinLen[i].first)[0], init_via2viaMinLen_minSpc(lNum, downVia, downVia));
-    //cout <<"@@@1" <<endl;
     (via2viaMinLen[i].first)[1] = max((via2viaMinLen[i].first)[1], init_via2viaMinLen_minSpc(lNum, downVia, upVia));
-    //cout <<"@@@2" <<endl;
     (via2viaMinLen[i].first)[2] = max((via2viaMinLen[i].first)[2], init_via2viaMinLen_minSpc(lNum, upVia, downVia));
-    //cout <<"@@@3" <<endl;
     (via2viaMinLen[i].first)[3] = max((via2viaMinLen[i].first)[3], init_via2viaMinLen_minSpc(lNum, upVia, upVia));
     if (enableOutput) {
       cout <<"initVia2ViaMinLen_minSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
@@ -379,13 +361,9 @@ void FlexDR::init_via2viaMinLen() {
       upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
     }
     vector<frCoord> via2viaMinLenTmp(4, 0);
-    //cout <<"@@@0" <<endl;
     (via2viaMinLen[i].first)[0] = max((via2viaMinLen[i].first)[0], init_via2viaMinLen_minimumcut1(lNum, downVia, downVia));
-    //cout <<"@@@1" <<endl;
     (via2viaMinLen[i].first)[1] = max((via2viaMinLen[i].first)[1], init_via2viaMinLen_minimumcut1(lNum, downVia, upVia));
-    //cout <<"@@@2" <<endl;
     (via2viaMinLen[i].first)[2] = max((via2viaMinLen[i].first)[2], init_via2viaMinLen_minimumcut1(lNum, upVia, downVia));
-    //cout <<"@@@3" <<endl;
     (via2viaMinLen[i].first)[3] = max((via2viaMinLen[i].first)[3], init_via2viaMinLen_minimumcut1(lNum, upVia, upVia));
     (via2viaMinLen[i].second)[0] = (via2viaMinLen[i].second)[0] && init_via2viaMinLen_minimumcut2(lNum, downVia, downVia);
     (via2viaMinLen[i].second)[1] = (via2viaMinLen[i].second)[1] && init_via2viaMinLen_minimumcut2(lNum, downVia, upVia);
@@ -412,16 +390,13 @@ void FlexDR::init_via2viaMinLen() {
 
 frCoord FlexDR::viaMinimumCutLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
   if (!(viaDef1 && viaDef2)) {
-    //cout <<"hehehehe" <<endl;
     return 0;
   }
 
   frCoord sol = 0;
 
   // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   bool isCurrDirX = !isCurrDirY;
-  //frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
 
   bool isVia1Above = false;
   frVia via1(viaDef1);
@@ -436,8 +411,6 @@ frCoord FlexDR::viaMinimumCutLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef
   via1.getCutBBox(cutBox1);
   auto width1    = viaBox1.width();
   auto length1   = viaBox1.length();
-  //bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
 
   bool isVia2Above = false;
   frVia via2(viaDef2);
@@ -452,8 +425,6 @@ frCoord FlexDR::viaMinimumCutLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef
   via2.getCutBBox(cutBox2);
   auto width2    = viaBox2.width();
   auto length2   = viaBox2.length();
-  //bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
 
   for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
 
@@ -521,7 +492,6 @@ frCoord FlexDR::viaMetalSpacingLength(frLayerNum lNum, frViaDef* viaDef1, frViaD
   frCoord sol = 0;
 
   // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   bool isCurrDirX = !isCurrDirY;
   frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
 
@@ -612,41 +582,24 @@ frCoord FlexDR::viaCutSpacingLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef
   frCoord sol = 0;
 
   // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  //bool isCurrDirX = !isCurrDirY;
-  //frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
 
-  //bool isVia1Above = false;
   frVia via1(viaDef1);
   frBox viaBox1, cutBox1;
   if (viaDef1->getLayer1Num() == lNum) {
     via1.getLayer1BBox(viaBox1);
-    //isVia1Above = true;
   } else {
     via1.getLayer2BBox(viaBox1);
-    //isVia1Above = false;
   }
   via1.getCutBBox(cutBox1);
-  //auto width1    = viaBox1.width();
-  //auto length1   = viaBox1.length();
-  //bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
 
-  //bool isVia2Above = false;
   frVia via2(viaDef2);
   frBox viaBox2, cutBox2;
   if (viaDef2->getLayer1Num() == lNum) {
     via2.getLayer1BBox(viaBox2);
-    //isVia2Above = true;
   } else {
     via2.getLayer2BBox(viaBox2);
-    //isVia2Above = false;
   }
   via2.getCutBBox(cutBox2);
-  //auto width2    = viaBox2.width();
-  //auto length2   = viaBox2.length();
-  //bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
 
   // same layer (use samenet rule if exist, otherwise use diffnet rule)
   if (viaDef1->getCutLayerNum() == viaDef2->getCutLayerNum()) {
@@ -679,10 +632,8 @@ frCoord FlexDR::viaCutSpacingLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef
           continue;
         }
         auto reqSpcVal = con->getCutSpacing();
-        // std::cout << "  reqSpcVal = " << reqSpcVal << "\n";
         if (!con->hasCenterToCenter()) {
           reqSpcVal += isCurrDirY ? (cutBox1.top() - cutBox1.bottom()) : (cutBox1.right() - cutBox1.left());
-          // std::cout << "    updated reqSpcVal = " << reqSpcVal << "\n";
         }
         sol = max(sol, reqSpcVal);
       }
@@ -774,7 +725,6 @@ void FlexDR::buildViaPairLengths() {
 void FlexDR::init_halfViaEncArea() {
   auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
   auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
-  //vector<frCoord> via2viaMinLenTmp(4, 0);
   for (int i = bottomLayerNum; i <= topLayerNum; i++) {
     if (getDesign()->getTech()->getLayer(i)->getType() != frLayerTypeEnum::ROUTING) {
       continue;
@@ -788,14 +738,11 @@ void FlexDR::init_halfViaEncArea() {
       via.getLayer2BBox(layer2Box);
       auto layer1HalfArea = layer1Box.width() * layer1Box.length() / 2;
       auto layer2HalfArea = layer2Box.width() * layer2Box.length() / 2;
-      // cout <<"z = " <<zCoords.size() <<" " <<"layer1/2HalfArea = " <<layer1HalfArea <<"/" <<layer2HalfArea <<endl;
       halfViaEncArea.push_back(make_pair(layer1HalfArea, layer2HalfArea));
     } else {
       halfViaEncArea.push_back(make_pair(0,0));
     }
-    //via2viaMinLen.push_back(via2viaMinLenTmp);
   }
-  //init_via2ViaMinLen();
 }
 
 frCoord FlexDR::init_via2turnMinLen_minSpc(frLayerNum lNum, frViaDef* viaDef, bool isCurrDirY) {
@@ -806,7 +753,6 @@ frCoord FlexDR::init_via2turnMinLen_minSpc(frLayerNum lNum, frViaDef* viaDef, bo
   frCoord sol = 0;
 
   // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   bool isCurrDirX = !isCurrDirY;
   frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
 
@@ -854,7 +800,6 @@ frCoord FlexDR::init_via2turnMinLen_minStp(frLayerNum lNum, frViaDef* viaDef, bo
   frCoord sol = 0;
 
   // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   bool isCurrDirX = !isCurrDirY;
   frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
 
@@ -865,9 +810,7 @@ frCoord FlexDR::init_via2turnMinLen_minStp(frLayerNum lNum, frViaDef* viaDef, bo
   } else {
     via1.getLayer2BBox(viaBox1);
   }
-  //auto width1    = viaBox1.width();
   bool isVia1Fat = isCurrDirX ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isCurrDirX ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
 
   frCoord reqDist = 0;
   if (isVia1Fat) {
@@ -889,7 +832,6 @@ frCoord FlexDR::init_via2turnMinLen_minStp(frLayerNum lNum, frViaDef* viaDef, bo
 
 void FlexDR::init_via2turnMinLen() {
   bool enableOutput = false;
-  // bool enableOutput = true;
   auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
   auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
   for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {

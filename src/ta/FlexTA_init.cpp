@@ -32,10 +32,7 @@ using namespace std;
 using namespace fr;
 
 void FlexTAWorker::initTracks() {
-  //bool enableOutput = true;
   bool enableOutput = false;
-  //tracks.clear();
-  //tracks.resize(getDesign()->getTech()->getLayers().size());
   trackLocs.clear();
   trackLocs.resize(getDesign()->getTech()->getLayers().size());
   vector<set<frCoord> > trackCoordSets(getDesign()->getTech()->getLayers().size());
@@ -69,7 +66,6 @@ void FlexTAWorker::initTracks() {
         }
         for (; trackNum < (int)tp->getNumTracks() && trackNum * (int)tp->getTrackSpacing() + tp->getStartCoord() < tempCoord2; trackNum++) {
           frCoord trackCoord = trackNum * tp->getTrackSpacing() + tp->getStartCoord();
-          //cout <<"TRACKLOC " <<trackCoord * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<endl;
           trackCoordSets[lNum].insert(trackCoord);
         }
       }
@@ -83,9 +79,6 @@ void FlexTAWorker::initTracks() {
       if (enableOutput) {
         cout <<" " <<coord * 1.0 / getDesign()->getTopBlock()->getDBUPerUU();
       }
-      //taTrack t;
-      //t.setTrackLoc(coord);
-      //tracks[i].push_back(std::move(t));
       trackLocs[i].push_back(coord);
     }
     if (enableOutput) {
@@ -142,15 +135,12 @@ bool FlexTAWorker::initIroute_helper_pin(frGuide* guide, frCoord &maxBegin, frCo
   frTransform instXform; // (0,0), frcR0
   frTransform shiftXform;
   frTerm* trueTerm = nullptr;
-  //string  name;
   for (auto &term: result) {
-    //bool hasInst = false;
     frInst* inst = nullptr;
     if (term->typeId() == frcInstTerm) {
       if (static_cast<frInstTerm*>(term)->getNet() != net) {
         continue;
       }
-      //hasInst = true;
       inst = static_cast<frInstTerm*>(term)->getInst();
       inst->getTransform(shiftXform);
       shiftXform.set(frOrient(frcR0));
@@ -237,15 +227,12 @@ void FlexTAWorker::findGuidePinCoordinate(frGuide* guide, frCoord &wlen2) {
   frTransform instXform; // (0,0), frcR0
   frTransform shiftXform;
   frTerm* trueTerm = nullptr;
-  //string  name;
   for (auto &term: result) {
-    //bool hasInst = false;
     frInst* inst = nullptr;
     if (term->typeId() == frcInstTerm) {
       if (static_cast<frInstTerm*>(term)->getNet() != net) {
         continue;
       }
-      //hasInst = true;
       inst = static_cast<frInstTerm*>(term)->getInst();
       inst->getTransform(shiftXform);
       shiftXform.set(frOrient(frcR0));
@@ -303,7 +290,6 @@ void FlexTAWorker::initIroute_helper_generic(frGuide* guide, frCoord &minBegin, 
           minBegin    = std::numeric_limits<frCoord>::max();
           maxEnd      = std::numeric_limits<frCoord>::min();
           wlen        = 0;
-          //wlen2       = std::numeric_limits<frCoord>::max();
   bool    isH         = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   downViaCoordSet.clear();
   upViaCoordSet.clear();
@@ -358,9 +344,6 @@ void FlexTAWorker::initIroute_helper_generic(frGuide* guide, frCoord &minBegin, 
                 maxEnd = max(maxEnd, (isH ? nbrSegBegin.x() : nbrSegBegin.y()));
                 hasMaxEnd = true;
               }
-              //if (nbrBp == nbrEp) {
-              //  wlen2 = isH ? ((nbrSegBegin.y() + nbrSegEnd().y()) / 2) : ((nbrSegBegin.x() + nbrSegEnd().x()) / 2)
-              //}
               if (psLNum == layerNum - 2) {
                 downViaCoordSet.insert((isH ? nbrSegBegin.x() : nbrSegBegin.y()));
               } else {
@@ -398,7 +381,6 @@ void FlexTAWorker::initIroute_helper_generic(frGuide* guide, frCoord &minBegin, 
 
 void FlexTAWorker::initIroute(frGuide *guide) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   auto iroute = make_unique<taPin>();
   iroute->setGuide(guide);
   frBox guideBox;
@@ -433,11 +415,6 @@ void FlexTAWorker::initIroute(frGuide *guide) {
         auto obj = static_cast<frPathSeg*>(connFig.get());
         obj->getPoints(segBegin, segEnd);
         trackLoc = (isH ? segBegin.y() : segBegin.x());
-        //auto psLNum = obj->getLayerNum();
-        //int idx1 = 0;
-        //int idx2 = 0;
-        //getTrackIdx(trackLoc, psLNum, idx1, idx2);
-        //iroute.setTrackIdx(idx1);
       }
     }
   } else {
@@ -456,13 +433,6 @@ void FlexTAWorker::initIroute(frGuide *guide) {
   // owner set when add to taPin
   iroute->addPinFig(ps);
 
-  //iroute.setCoords(maxBegin, minEnd);
-  //for (auto coord: upViaCoordSet) {
-  //  iroute.addViaCoords(coord, true);
-  //}
-  //for (auto coord: downViaCoordSet) {
-  //  iroute.addViaCoords(coord, false);
-  //}
   for (auto coord: upViaCoordSet) {
     unique_ptr<taPinFig> via = make_unique<taVia>(getDesign()->getTech()->getLayer(layerNum + 1)->getDefaultViaDef());
     auto rViaPtr = static_cast<taVia*>(via.get());
@@ -480,12 +450,9 @@ void FlexTAWorker::initIroute(frGuide *guide) {
     iroute->setWlenHelper2(wlen2);
   }
   addIroute(iroute, isExt);
-  //iroute.setId(iroutes.size()); // set id
-  //iroutes.push_back(iroute);
 }
 
 void FlexTAWorker::initIroutes() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   vector<rq_rptr_value_t<frGuide> > result;
   auto regionQuery = getRegionQuery();
@@ -499,14 +466,12 @@ void FlexTAWorker::initIroutes() {
     }
     result.clear();
     regionQuery->queryGuide(getExtBox(), lNum, result);
-    //cout <<endl <<"query1:" <<endl;
     for (auto &[boostb, guide]: result) {
       frPoint pt1, pt2;
       guide->getPoints(pt1, pt2);
 
       initIroute(guide);
     }
-    //sort(guides.begin(), guides.end(), [](const frGuide *a, const frGuide *b) {return *a < *b;});
   }
 
   if (enableOutput) {
@@ -540,7 +505,6 @@ void FlexTAWorker::initIroutes() {
 }
 
 void FlexTAWorker::initCosts() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   frPoint bp, ep;
@@ -593,12 +557,9 @@ void FlexTAWorker::initCosts() {
         cout <<"Error: FlexTAWorker::initCosts does not find trackLoc" <<endl;
         exit(1);
       }
-      //auto tmpCost = assignIroute_getCost(iroute.get(), trackLoc, drcCost);
       assignIroute_getCost(iroute.get(), trackLoc, drcCost);
       iroute->setCost(drcCost);
       totCost += drcCost;
-      //iroute->setDrcCost(drcCost);
-      //totDrcCost += drcCost;
       if (enableOutput && !isInitTA()) {
         bool   isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
         double dbu = getDesign()->getTopBlock()->getDBUPerUU();
@@ -623,7 +584,6 @@ void FlexTAWorker::initCosts() {
             cout <<string((cutLNum > guideLNum) ? ", U@" : ", D@") <<bc / dbu;
           }
         }
-        //cout <<", wlen_h@" <<iroute->getWlenHelper() <<", cost@" <<iroute->getCost() <<", drcCost@" <<iroute->getDrcCost() <<endl;
         cout <<", wlen_h@" <<iroute->getWlenHelper() <<", cost@" <<iroute->getCost() <<endl;
       }
     }
@@ -631,7 +591,6 @@ void FlexTAWorker::initCosts() {
 }
 
 void FlexTAWorker::sortIroutes() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   // init cost
   if (isInitTA()) {
@@ -670,14 +629,12 @@ void FlexTAWorker::sortIroutes() {
           cout <<string((cutLNum > guideLNum) ? ", U@" : ", D@") <<bc / dbu;
         }
       }
-      //cout <<", wlen_h@" <<iroute->getWlenHelper() <<", cost@" <<iroute->getCost() <<", drcCost@" <<iroute->getDrcCost() <<endl;
       cout <<", wlen_h@" <<iroute->getWlenHelper() <<", cost@" <<iroute->getCost() <<endl;
     }
   }
 }
 
 void FlexTAWorker::initFixedObjs_helper(const frBox &box, frCoord bloatDist, frLayerNum lNum, frNet* net) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   double dbu = getTech()->getDBUPerUU();
   frBox bloatBox;
@@ -685,26 +642,14 @@ void FlexTAWorker::initFixedObjs_helper(const frBox &box, frCoord bloatDist, frL
   auto con = getDesign()->getTech()->getLayer(lNum)->getShortConstraint();
   bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   int idx1, idx2;
-  //frCoord x1, x2;
   if (isH) {
     getTrackIdx(bloatBox.bottom(), bloatBox.top(),   lNum, idx1, idx2);
-    //x1 = bloatBox.bottom();
-    //x2 = bloatBox.top();
   } else {
     getTrackIdx(bloatBox.left(),   bloatBox.right(), lNum, idx1, idx2);
-    //x1 = bloatBox.left();
-    //x2 = bloatBox.right();
   }
   auto &trackLocs = getTrackLocs(lNum);
-  //auto &tracks = getTracks(lNum);
   auto &workerRegionQuery = getWorkerRegionQuery();
   for (int i = idx1; i <= idx2; i++) {
-    // new
-    //auto &track = tracks[i];
-    //track.addToCost(net, x1, x2, 0);
-    //track.addToCost(net, x1, x2, 1);
-    //track.addToCost(net, x1, x2, 2);
-    // old
     auto trackLoc = trackLocs[i];
     frBox tmpBox;
     if (isH) {
@@ -727,9 +672,6 @@ void FlexTAWorker::initFixedObjs_helper(const frBox &box, frCoord bloatDist, frL
 }
 
 void FlexTAWorker::initFixedObjs() {
-  //bool enableOutput = false;
-  ////bool enableOutput = true;
-  //double dbu = getTech()->getDBUPerUU();
   vector<rq_rptr_value_t<frBlockObject> > result;
   frBox box;
   frCoord width = 0;
@@ -799,15 +741,6 @@ void FlexTAWorker::initFixedObjs() {
         bloatDist = initFixedObjs_calcBloatDist(obj, layerNum, boostb);
         box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
         initFixedObjs_helper(box, bloatDist, layerNum, nullptr);
-        // if (getTech()->useMinSpacingForObstructions()) {
-        //   box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
-        //   bloatDist = TASHAPEBLOATWIDTH * width;
-        //   initFixedObjs_helper(box, bloatDist, layerNum, nullptr);
-        // } else {
-        //   box.set(boostb.min_corner().x()+1, boostb.min_corner().y()+1, boostb.max_corner().x()-1, boostb.max_corner().y()-1);
-        //   bloatDist = TASHAPEBLOATWIDTH * width;
-        //   initFixedObjs_helper(box, bloatDist, layerNum, nullptr);
-        // }
 
         if (getTech()->isGF14()) {
           // block track for up-via and down-via for fat MACRO OBS          

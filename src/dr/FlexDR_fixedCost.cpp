@@ -33,7 +33,6 @@ using namespace std;
 using namespace fr;
 
 void FlexDRWorker::initMazeCost_guide_helper(drNet* net, bool isAdd) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   FlexMazeIdx mIdx1, mIdx2;
   frBox box, tmpBox;
@@ -41,7 +40,6 @@ void FlexDRWorker::initMazeCost_guide_helper(drNet* net, bool isAdd) {
   frMIdx z;
   for (auto &rect: net->getOrigGuides()) {
     rect.getBBox(tmpBox);
-    //tmpBox.bloat(1000, box);
     tmpBox.bloat(0, box);
     lNum = rect.getLayerNum();
     z = gridGraph.getMazeZIdx(lNum);
@@ -78,10 +76,8 @@ void FlexDRWorker::initMazeCost() {
   // init Maze cost by snet shapes and blockages
   initMazeCost_fixedObj();
   // init Maze Cost by pin shapes and snet shapes and blockages
-  // initMazeCost_pin();
   // added in maze route
   // via access cost
-  //initMazeCost_via();
   initMazeCost_ap();
   // init Maze Cost by connFig
   initMazeCost_connFig();
@@ -96,8 +92,6 @@ void FlexDRWorker::initMazeCost_pin_helper(const frBox &box, frCoord bloatDist, 
   gridGraph.getIdxBox(mIdx1, mIdx2, bloatBox);
   for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
     for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
-      // gridGraph.setShapePlanar(i, j, zIdx);
-      // gridGraph.setShapeVia(i, j, zIdx);
       if (isAddPathCost) {
         gridGraph.addShapeCostPlanar(i, j, zIdx);
         gridGraph.addShapeCostVia(i, j, zIdx);
@@ -113,8 +107,6 @@ void FlexDRWorker::initMazeCost_pin_helper(const frBox &box, frCoord bloatDist, 
 void FlexDRWorker::initMazeCost_fixedObj() {
   vector<rq_rptr_value_t<frBlockObject> > result;
   frBox box;
-  //frCoord width = 0;
-  // frCoord bloatDist = 0;
   frMIdx zIdx = 0;
   map<frNet*, set<frBlockObject*> > frNet2Terms;
   for (auto layerNum = getTech()->getBottomLayerNum(); layerNum <= getTech()->getTopLayerNum(); ++layerNum) {
@@ -133,14 +125,12 @@ void FlexDRWorker::initMazeCost_fixedObj() {
     } else {
       continue;
     }
-    //width = getTech()->getLayer(layerNum)->getWidth();
     getRegionQuery()->query(getExtBox(), layerNum, result);
     // process blockage first, then unblock based on pin shape
     for (auto &[boostb, obj]: result) {
 
       if (obj->typeId() == frcBlockage) {
         if (QUICKDRCTEST) {
-          //auto blk = static_cast<frBlockage*>(obj);
           cout <<"  initMazeCost_blockage block" <<endl;
         }
         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
@@ -164,10 +154,6 @@ void FlexDRWorker::initMazeCost_fixedObj() {
           cout <<"  initMazeCost_instBlockage " <<blk->getInst()->getName() <<"/OBS" <<endl;
         }
         box.set(boostb.min_corner().x(), boostb.min_corner().y(), boostb.max_corner().x(), boostb.max_corner().y());
-        //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //cout <<"inst blk here (" <<box.left()  / dbu <<", " <<box.bottom() / dbu <<") ("
-        //                         <<box.right() / dbu <<", " <<box.top()    / dbu <<") "
-        //     <<getDesign()->getTech()->getLayer(layerNum)->getName() <<endl;
 
         if (isRoutingLayer) {
           // assume only routing layer
@@ -184,9 +170,6 @@ void FlexDRWorker::initMazeCost_fixedObj() {
           modInterLayerCutSpacingCost(box, zIdx, 3, false);
         }
       }
-      // else {
-      //   cout <<"Warning: unsupported type in initMazeCost_fixedObj" <<endl;
-      // }
     }
     for (auto &[boostb, obj]: result) {
       // term no bloat
@@ -254,8 +237,6 @@ void FlexDRWorker::initMazeCost_fixedObj() {
   for (auto &[net, objs]: frNet2Terms) {
     // to remove once verify error will not be triggered
     if (owner2nets.find(net) == owner2nets.end()) {
-      // cout << "Error: frNet with term(s) does not exist in owner2nets\n";
-      // continue;
     } else {
       for (auto dNet: owner2nets[net]) {
         dNet->setFrNetTerms(objs);
@@ -393,7 +374,6 @@ void FlexDRWorker::initMazeCost_terms(const set<frBlockObject*> &objs, bool isAd
 void FlexDRWorker::initMazeCost_planarTerm() {
   vector<rq_rptr_value_t<frBlockObject> > result;
   frBox box;
-  // frCoord width = 0;
   frMIdx  zIdx = 0;
   for (auto layerNum = getTech()->getBottomLayerNum(); layerNum <= getTech()->getTopLayerNum(); ++layerNum) {
     result.clear();
@@ -401,7 +381,6 @@ void FlexDRWorker::initMazeCost_planarTerm() {
       continue;
     }
     zIdx = gridGraph.getMazeZIdx(layerNum);
-    // auto width = getTech()->getLayer(layerNum)->getWidth();
     getRegionQuery()->query(getExtBox(), layerNum, result);
     for (auto &[boostb, obj]: result) {
       // term no bloat
@@ -418,13 +397,9 @@ void FlexDRWorker::initMazeCost_planarTerm() {
             if (isPinRectHorz) {
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::N);
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::S);
-              // adjustPlanarGridCost(mIdx, frDirEnum::N, 0, true);
-              // adjustPlanarGridCost(mIdx, frDirEnum::S, 0, true);
             } else {
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::W);
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::E);
-              // adjustPlanarGridCost(mIdx, frDirEnum::W, 0, true);
-              // adjustPlanarGridCost(mIdx, frDirEnum::E, 0, true);
             }
           }
         }
@@ -470,7 +445,6 @@ void FlexDRWorker::initMazeCost_connFig() {
       cnt++;
     }
   }
-  //cout <<"init " <<cnt <<" connfig costs" <<endl;
 }
 
 void FlexDRWorker::initMazeCost_via_helper(drNet* net, bool isAddPathCost) {
@@ -481,7 +455,6 @@ void FlexDRWorker::initMazeCost_via_helper(drNet* net, bool isAddPathCost) {
       continue;
     }
     // MACRO pin does not prefer via access
-    // bool macroPinViaBlock = false;
     auto dPinTerm = pin->getFrTerm();
     if (dPinTerm->typeId() == frcInstTerm) {
       frInstTerm *instTerm = static_cast<frInstTerm*>(dPinTerm);
@@ -513,9 +486,6 @@ void FlexDRWorker::initMazeCost_via_helper(drNet* net, bool isAddPathCost) {
       continue;
     }
 
-    // if ((isInitDR() || getDRIter() <= 1) && isAddPathCost == false && ap->getPinCost() != 0) {
-    //   continue;
-    // }
     minCostAP->getPoint(bp);
     auto lNum = minCostAP->getBeginLayerNum();
     frViaDef* viaDef = minCostAP->getAccessViaDef();

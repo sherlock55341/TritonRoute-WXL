@@ -36,19 +36,16 @@
 #include "frDesign.h"
 #include "db/drObj/drPin.h"
 #include "dr/FlexWavefront.h"
-//#include <memory>
 #include <map>
 #include <iostream>
-
 
 namespace fr {
   class FlexDRWorker;
   class FlexGridGraph {
   public:
     // constructors
-    //FlexGridGraph() {}
     FlexGridGraph(frDesign* designIn, FlexDRWorker* workerIn): 
-                  design(designIn), drWorker(workerIn)/*, routeBox()*/, bits(), /*mazeMarkers(),*/
+                  design(designIn), drWorker(workerIn), bits(),
                   xCoords(), yCoords(), zCoords(), zHeights() {}
     // getters
     frTechObject* getTech() const {
@@ -111,13 +108,7 @@ namespace fr {
       return getBit(getIdx(x, y, z), 9);
     }
     // unsafe access, no check
-    // bool hasShapePlanar(frMIdx x, frMIdx y, frMIdx z) const {
-    //   return getBit(getIdx(x, y, z), 10);
-    // }
     // unsafe access, no check
-    // bool hasShapeVia(frMIdx x, frMIdx y, frMIdx z) const {
-    //   return getBit(getIdx(x, y, z), 11);
-    // }
     // unsafe access, no check
     bool hasGridCostE(frMIdx x, frMIdx y, frMIdx z) const {
       return getBit(getIdx(x, y, z), 12);
@@ -131,9 +122,6 @@ namespace fr {
       return getBit(getIdx(x, y, z), 14);
     }
 
-    //const frBox& getRouteBox() const {
-    //  return routeBox;
-    //}
     void getBBox(frBox &in) const {
       if (xCoords.size() && yCoords.size()) {
         in.set(xCoords.front(), yCoords.front(), xCoords.back(), yCoords.back());
@@ -232,18 +220,6 @@ namespace fr {
       }
       return sol;
     }
-    // bool hasShapeCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
-    //   bool sol = false;
-    //   if (dir != frDirEnum::D && dir != frDirEnum::U) {
-    //     reverse(x, y, z, dir);
-    //     sol = hasShapePlanar(x, y, z);
-    //   } else {
-    //     correctU(x, y, z, dir);
-    //     sol = hasShapeVia(x, y, z);
-    //   }
-    //   return sol;
-    // }
-    // new
     bool hasShapeCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
       frUInt4 sol = 0;
       if (dir != frDirEnum::D && dir != frDirEnum::U) {
@@ -281,7 +257,6 @@ namespace fr {
     }
     bool hasMarkerCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
       frUInt4 sol = 0;
-      // old
       if (dir != frDirEnum::D && dir != frDirEnum::U) {
         reverse(x, y, z, dir);
         auto idx = getIdx(x, y, z);
@@ -291,42 +266,25 @@ namespace fr {
         auto idx = getIdx(x, y, z);
         sol += (getBits(idx, 40, GRIDGRAPHDRCCOSTSIZE));
       }
-      // new
-      //correct(x, y, z, dir);
-      //if (isValid(x, y, z)) {
-      //  auto idx = getIdx(x, y, z);
-      //  switch (dir) {
-      //    case frDirEnum::E:
-      //      sol += getBits(idx, 56, GRIDGRAPHDRCCOSTSIZE);
-      //    case frDirEnum::N:
-      //      sol += getBits(idx, 48, GRIDGRAPHDRCCOSTSIZE);
-      //    case frDirEnum::U:
-      //      sol += getBits(idx, 40, GRIDGRAPHDRCCOSTSIZE);
-      //    default:
-      //      ;
-      //  }
-      //}
       return (sol);
     }
     // unsafe access
     frCoord getEdgeLength(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
       frCoord sol = 0;
       correct(x, y, z, dir);
-      //if (isValid(x, y, z, dir)) {
-        switch (dir) {
-          case frDirEnum::E:
-            sol = xCoords[x+1] - xCoords[x];
-            break;
-          case frDirEnum::N:
-            sol = yCoords[y+1] - yCoords[y];
-            break;
-          case frDirEnum::U:
-            sol = zHeights[z+1] - zHeights[z];
-            break;
-          default:
-            ;
-        }
-      //}
+      switch (dir) {
+        case frDirEnum::E:
+          sol = xCoords[x+1] - xCoords[x];
+          break;
+        case frDirEnum::N:
+          sol = yCoords[y+1] - yCoords[y];
+          break;
+        case frDirEnum::U:
+          sol = zHeights[z+1] - zHeights[z];
+          break;
+        default:
+          ;
+      }
       return sol;
     }
     bool isEdgeInBox(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir, const frBox &box, bool initDR) {
@@ -363,9 +321,7 @@ namespace fr {
       if (!isEdgeInBox(x, y, z, dir, box, initDR)) {
         sol = false;
       } else {
-        //cout <<"orig edge (" <<x <<", " <<y <<", " <<z <<", " <<int(dir) <<")" <<endl;
         correct(x, y, z, dir);
-        //cout <<"corr edge (" <<x <<", " <<y <<", " <<z <<", " <<int(dir) <<")" <<endl;
         if (isValid(x, y, z, dir)) {
           auto idx = getIdx(x, y, z);
           switch (dir) {
@@ -385,7 +341,6 @@ namespace fr {
               ;
           }
         } else {
-          //cout <<"not valid edge";
         }
       }
       return sol;
@@ -580,15 +535,6 @@ namespace fr {
         subToBits(idx, 48, GRIDGRAPHDRCCOSTSIZE, 1);
       }
     }
-    //void resetMarkerCostPlanar(frMIdx x, frMIdx y, frMIdx z) {
-    //  auto idx = getIdx(x, y, z);
-    //  setBits(idx, 32, GRIDGRAPHDRCCOSTSIZE, 0);
-    //}
-    //void resetMarkerCostVia(frMIdx x, frMIdx y, frMIdx z) {
-    //  auto idx = getIdx(x, y, z);
-    //  setBits(idx, 40, GRIDGRAPHDRCCOSTSIZE, 0);
-    //}
-    //void resetCost(frMIdx x, frMIdx y, frMIdx z);
 
     void setAStarCost(frMIdx x, frMIdx y, frMIdx z, frCost cost) {
       astarCosts[getIdx(x, y, z)] = cost;
@@ -615,19 +561,10 @@ namespace fr {
       dsts[getIdx(mi.x(), mi.y(), mi.z())] = 1;
     }
     // unsafe access, no idx check
-    //void setBlocked(frMIdx x, frMIdx y, frMIdx z) {
-    //  setBit(getIdx(x, y, z), 5);
-    //}
     // unsafe access
     void setSVia(frMIdx x, frMIdx y, frMIdx z) {
       setBit(getIdx(x, y, z), 9);
     }
-    // void setShapePlanar(frMIdx x, frMIdx y, frMIdx z) {
-    //   setBit(getIdx(x, y, z), 10);
-    // }
-    // void setShapeVia(frMIdx x, frMIdx y, frMIdx z) {
-    //   setBit(getIdx(x, y, z), 11);
-    // }
     void setOverrideShapeCostVia(frMIdx x, frMIdx y, frMIdx z) {
       setBit(getIdx(x, y, z), 11);
     }
@@ -674,19 +611,7 @@ namespace fr {
       dsts[getIdx(mi.x(), mi.y(), mi.z())] = 0;
     }
     // unsafe access, no idx check
-    //void resetBlocked(frMIdx x, frMIdx y, frMIdx z) {
-    //  resetBit(getIdx(x, y, z), 5);
-    //}
     // unsafe access
-    //void resetSVia(frMIdx x, frMIdx y, frMIdx z) {
-    //  resetBit(getIdx(x, y, z), 9);
-    //}
-    // void resetShapePlanar(frMIdx x, frMIdx y, frMIdx z) {
-    //   resetBit(getIdx(x, y, z), 10);
-    // }
-    // void resetShapeVia(frMIdx x, frMIdx y, frMIdx z) {
-    //   resetBit(getIdx(x, y, z), 11);
-    // }
     void resetGridCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
       correct(x, y, z, dir);
       if (isValid(x, y, z)) {
@@ -703,33 +628,14 @@ namespace fr {
         }
       }
     }
-    //void resetGridCostE(frMIdx x, frMIdx y, frMIdx z) {
-    //  resetBit(getIdx(x, y, z), 12);
-    //}
-    //void resetGridCostN(frMIdx x, frMIdx y, frMIdx z) {
-    //  resetBit(getIdx(x, y, z), 13);
-    //}
-    //void resetGridCostU(frMIdx x, frMIdx y, frMIdx z) {
-    //  resetBit(getIdx(x, y, z), 14);
-    //}
-
-    //void setRouteBox(const frBox &in) const {
-    //  routeBox.set(in);
-    //}
 
     bool hasGuide(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
       reverse(x, y, z, dir);
       auto idx = getIdx(x, y, z);
-      //if (x == 16 && y == 56 && z == 0) {
-      //  std::cout <<"@@@" <<idx <<std::endl;
-      //}
       return guides[idx];
     }
     // must be safe access because idx1 and idx2 may be invalid
     void setGuide(frMIdx x1, frMIdx y1, frMIdx x2, frMIdx y2, frMIdx z) {
-      //if (!(isValid(x1, y1, z) && isValid(x2, y2, z))) {
-      //  return;
-      //}
       if (x2 < x1 || y2 < y1) {
         return;
       }
@@ -738,27 +644,16 @@ namespace fr {
           auto idx1 = getIdx(x1, i, z);
           auto idx2 = getIdx(x2, i, z);
           std::fill(guides.begin() + idx1, guides.begin() + idx2 + 1, 1);
-          //std::cout <<"fill H from " <<idx1 <<" to " <<idx2 <<" ("
-          //          <<x1 <<", " <<i <<", " <<z <<") ("
-          //          <<x2 <<", " <<i <<", " <<z <<") "
-          //          <<std::endl;
         }
       } else { // V
         for (int i = x1; i <= x2; i++) {
           auto idx1 = getIdx(i, y1, z);
           auto idx2 = getIdx(i, y2, z);
           std::fill(guides.begin() + idx1, guides.begin() + idx2 + 1, 1);
-          //std::cout <<"fill V from " <<idx1 <<" to " <<idx2 <<" ("
-          //          <<i <<", " <<y1 <<", " <<z <<") ("
-          //          <<i <<", " <<y2 <<", " <<z <<") "
-          //          <<std::endl;
         }
       }
     }
     void resetGuide(frMIdx x1, frMIdx y1, frMIdx x2, frMIdx y2, frMIdx z) {
-      //if (!(isValid(x1, y1, z) && isValid(x2, y2, z))) {
-      //  return;
-      //}
       if (x2 < x1 || y2 < y1) {
         return;
       }
@@ -767,20 +662,12 @@ namespace fr {
           auto idx1 = getIdx(x1, i, z);
           auto idx2 = getIdx(x2, i, z);
           std::fill(guides.begin() + idx1, guides.begin() + idx2 + 1, 0);
-          //std::cout <<"unfill H from " <<idx1 <<" to " <<idx2 <<" ("
-          //          <<x1 <<", " <<i <<", " <<z <<") ("
-          //          <<x2 <<", " <<i <<", " <<z <<") "
-          //          <<std::endl;
         }
       } else { // V
         for (int i = x1; i <= x2; i++) {
           auto idx1 = getIdx(i, y1, z);
           auto idx2 = getIdx(i, y2, z);
           std::fill(guides.begin() + idx1, guides.begin() + idx2 + 1, 0);
-          //std::cout <<"unfill V from " <<idx1 <<" to " <<idx2 <<" ("
-          //          <<i <<", " <<y1 <<", " <<z <<") ("
-          //          <<i <<", " <<y2 <<", " <<z <<") "
-          //          <<std::endl;
         }
       }
     }
@@ -848,27 +735,20 @@ namespace fr {
     frDesign*     design;
     FlexDRWorker* drWorker;
 
-    //frBox     routeBox;
     // new // X == planar
     // [0] hasEEdge; [1] hasNEdge; [2] hasUpEdge
     // [3] blockE;   [4] blockN;   [5] blockU
     // [6] empty;    [7] empty;    [8] empty
     // [9] hasSpecialVia
-    // [10] shape X cost; [11] override U shape cost; 
     // [12] is W/E on grid; [13] is N/S on grid; [14] is U on grid
     // [23-16] quick drc X cost; [31-24] quick drc U cost
     // [39-32] markerdrc X cost; [47-40] markerdrc U cost
     // [63-56] shape     X cost; [55-48] shape U cost
-    //frVector<unsigned long long>      bits;
     frVector<unsigned long long>               bits;
     std::vector<unsigned int>                  astarCosts; // astar cost
     std::vector<bool>                          prevDirs;
     std::vector<bool>                          srcs;
     std::vector<bool>                          dsts;
-    //std::vector<bool>                          pinBlksE;
-    //std::vector<bool>                          pinBlksN;
-    //std::vector<bool>                          gridsE;
-    //std::vector<bool>                          gridsN;
     std::vector<bool>                          guides;
     frVector<frCoord>                          xCoords;
     frVector<frCoord>                          yCoords;
@@ -894,17 +774,9 @@ namespace fr {
     }
     frUInt4 getBits(frMIdx idx, frMIdx pos, frUInt4 length) const {
       auto tmp = bits[idx] & (((1ull << length) - 1) << pos); // mask
-      //auto tmp = bits[idx] & (((1u << length) - 1) << pos); // mask
       return tmp >> pos;
     }
     frMIdx getIdx(frMIdx xIdx, frMIdx yIdx, frMIdx zIdx) const {
-      ////auto sol = xIdx + yIdx * xCoords.size() + zIdx * xCoords.size() * yCoords.size();
-      ////if (sol >= 0 && sol < bits.size()) {
-      //  return xIdx + yIdx * xCoords.size() + zIdx * xCoords.size() * yCoords.size();
-      ////} else {
-      ////  std::cout <<"Error: currIdx x/y/z " <<xIdx <<"/" <<yIdx <<"/" <<zIdx <<" " <<sol <<" is illegal" <<std::endl <<std::flush;
-      ////  throw std::runtime_error("error");
-      ////}
       
       //      (isZDir == H)     
       return (getZDir(zIdx)) ? (xIdx + yIdx * xCoords.size() + zIdx * xCoords.size() * yCoords.size()): 
@@ -928,11 +800,8 @@ namespace fr {
       setBits(idx, pos, length, tmp);
     }
     void setBits(frMIdx idx, frMIdx pos, frUInt4 length, frUInt4 val) {
-      //std::cout <<"setBits (idx/pos/len/val) " <<idx <<" " <<pos <<" " <<length <<" " <<val <<std::endl;
       bits[idx] &= ~(((1ull << length) - 1) << pos); // clear related bits to 0
       bits[idx] |= ((unsigned long long)val & ((1ull << length) - 1)) << pos; // only get last length bits of val
-      //bits[idx] &= ~(((1u << length) - 1) << pos); // clear related bits to 0
-      //bits[idx] |= (val & ((1u << length) - 1)) << pos; // only get last length bits of val
     }
 
     // internal utility
@@ -1012,9 +881,6 @@ namespace fr {
       reverse(x, y, z, dir);
       return sol && isValid(x, y, z);
     }
-    //bool isOpposite(const frDirEnum &dir1, const frDirEnum &dir2) const {
-    //  return ((int)dir1 + (int)dir2 == OPPOSITEDIR);
-    //}
     // internal init utility
     void initTracks(std::map<frCoord, std::map<frLayerNum, frTrackPattern* > > &horLoc2TrackPatterns,
                     std::map<frCoord, std::map<frLayerNum, frTrackPattern* > > &vertLoc2TrackPatterns,
@@ -1027,8 +893,6 @@ namespace fr {
                    const std::map<frCoord, std::map<frLayerNum, frTrackPattern* > > &yMap,
                    const std::map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                    const frBox &bbox, bool initDR);
-    //void initVia2ViaMinLen();
-    //frCoord initVia2ViaMinLen_helper(frLayerNum lNum, frViaDef* via1, frViaDef* via2);
     frCost getEstCost(const FlexMazeIdx &src, const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2, const frDirEnum &dir);
     frCost getNextPathCost(const FlexWavefrontGrid &currGrid, const frDirEnum &dir);
     frDirEnum getLastDir(const std::bitset<WAVEFRONTBITSIZE> &buffer);
@@ -1037,7 +901,6 @@ namespace fr {
     void expandWavefront(FlexWavefrontGrid &currGrid, const FlexMazeIdx &dstMazeIdx1, 
                          const FlexMazeIdx &dstMazeIdx2, const frPoint &centerPt);
     bool isExpandable(const FlexWavefrontGrid &currGrid, frDirEnum dir);
-    //bool isOpposite(const frDirEnum &dir1, const frDirEnum &dir2);
     FlexMazeIdx getTailIdx(const FlexMazeIdx &currIdx, const FlexWavefrontGrid &currGrid);
     void expand(FlexWavefrontGrid &currGrid, const frDirEnum &dir, const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2,
                 const frPoint &centerPt);
@@ -1054,8 +917,5 @@ namespace fr {
                          bool followGuide, AStarStorage storage);
   };
 }
-
-
-
 
 #endif

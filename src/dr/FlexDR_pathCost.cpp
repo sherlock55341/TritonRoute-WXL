@@ -414,7 +414,6 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
       bloatDistEolX = max(bloatDistEolX, eolSpace);
     }
   }
-  //frCoord bloatDistSquare = bloatDist * bloatDist;
 
   FlexMazeIdx mIdx1;
   FlexMazeIdx mIdx2;
@@ -624,8 +623,6 @@ void FlexDRWorker::modAdjCutSpacingCost_fixedObj(const frBox &origCutBox, frVia 
       } else {
         origCutBox.bloat(reqDist + cutWidth / 2, spacingBox);
       }
-      // cout << "  @@@ debug: blocking for adj (" << spacingBox.left() / 2000.0 << ", " << spacingBox.bottom() / 2000.0
-      //      << ") -- (" << spacingBox.right() / 2000.0 << ", " << spacingBox.top() / 2000.0 << ")\n";
       gridGraph.getIdxBox(mIdx1, mIdx2, spacingBox);
 
       frMIdx zIdx = gridGraph.getMazeZIdx(origVia->getViaDef()->getLayer1Num());
@@ -660,7 +657,6 @@ void FlexDRWorker::modCutSpacingCost(const frBox &box, frMIdx z, int type, bool 
       bloatDist = max(bloatDist, con->getCutWithin());
     }
   }
-  //frCoord bloatDistSquare = bloatDist * bloatDist;
 
   FlexMazeIdx mIdx1;
   FlexMazeIdx mIdx2;
@@ -677,7 +673,6 @@ void FlexDRWorker::modCutSpacingCost(const frBox &box, frMIdx z, int type, bool 
   frCoord c2cSquare = 0;
   frCoord dx, dy, prl;
   frTransform xform;
-  //frCoord reqDist = 0;
   frCoord reqDistSquare = 0;
   frPoint boxCenter, tmpBxCenter;
   boxCenter.set((box.left() + box.right()) / 2, (box.bottom() + box.top()) / 2);
@@ -690,7 +685,6 @@ void FlexDRWorker::modCutSpacingCost(const frBox &box, frMIdx z, int type, bool 
         gridGraph.getPoint(pt, i, j);
         xform.set(pt);
         obj->getBBox(tmpBx);
-        //tmpBx.set(viaBox);
         tmpBx.transform(xform);
         tmpBxCenter.set((tmpBx.left() + tmpBx.right()) / 2, (tmpBx.bottom() + tmpBx.top()) / 2);
         distSquare = box2boxDistSquareNew(box, tmpBx, dx, dy);
@@ -699,7 +693,6 @@ void FlexDRWorker::modCutSpacingCost(const frBox &box, frMIdx z, int type, bool 
         prl = max(-dx, -dy);
         for (auto con: getDesign()->getTech()->getLayer(lNum)->getCutSpacing()) {
           hasViol = false;
-          //reqDist = con->getCutSpacing();
           reqDistSquare = con->getCutSpacing() * con->getCutSpacing();
           currDistSquare = con->hasCenterToCenter() ? c2cSquare : distSquare;
           if (con->hasSameNet()) {
@@ -777,7 +770,6 @@ void FlexDRWorker::modInterLayerCutSpacingCost(const frBox &box, frMIdx z, int t
 
   // spacing value needed
   frCoord bloatDist = con->getCutSpacing();
-  //frCoord bloatDistSquare = bloatDist * bloatDist;
 
   FlexMazeIdx mIdx1;
   FlexMazeIdx mIdx2;
@@ -792,9 +784,8 @@ void FlexDRWorker::modInterLayerCutSpacingCost(const frBox &box, frMIdx z, int t
   frBox tmpBx;
   frCoord distSquare = 0;
   frCoord c2cSquare = 0;
-  frCoord dx, dy/*, prl*/;
+  frCoord dx, dy;
   frTransform xform;
-  //frCoord reqDist = 0;
   frCoord reqDistSquare = 0;
   frPoint boxCenter, tmpBxCenter;
   boxCenter.set((box.left() + box.right()) / 2, (box.bottom() + box.top()) / 2);
@@ -807,15 +798,12 @@ void FlexDRWorker::modInterLayerCutSpacingCost(const frBox &box, frMIdx z, int t
         gridGraph.getPoint(pt, i, j);
         xform.set(pt);
         obj->getBBox(tmpBx);
-        //tmpBx.set(viaBox);
         tmpBx.transform(xform);
         tmpBxCenter.set((tmpBx.left() + tmpBx.right()) / 2, (tmpBx.bottom() + tmpBx.top()) / 2);
         distSquare = box2boxDistSquareNew(box, tmpBx, dx, dy);
         c2cSquare = (boxCenter.x() - tmpBxCenter.x()) * (boxCenter.x() - tmpBxCenter.x()) +
                     (boxCenter.y() - tmpBxCenter.y()) * (boxCenter.y() - tmpBxCenter.y());
-        //prl = max(-dx, -dy);
         hasViol = false;
-        //reqDist = con->getCutSpacing();
         reqDistSquare = con->getCutSpacing() * con->getCutSpacing();
         currDistSquare = con->hasCenterToCenter() ? c2cSquare : distSquare;
         if (currDistSquare < reqDistSquare) {
@@ -824,7 +812,6 @@ void FlexDRWorker::modInterLayerCutSpacingCost(const frBox &box, frMIdx z, int t
         if (hasViol) {
           updateViaCost(gridGraph, type, i, j, z2);
           if (QUICKDRCTEST) {
-          //if (true) {
             if (isUpperVia) {
               cout <<"    (" <<i <<", " <<j <<", " <<z <<") U inter layer cutSpc" <<endl;
             } else {

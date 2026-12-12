@@ -87,7 +87,6 @@ void FlexGCWorkerRegionQuery::queryMaxRectangle(const gtl::rectangle_data<frCoor
 
 void FlexGCWorkerRegionQuery::init(int numLayers) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   polygon_edges.clear();
   polygon_edges.resize(numLayers);
   max_rectangles.clear();
@@ -128,7 +127,6 @@ void FlexGCWorkerRegionQuery::init(int numLayers) {
       frPoint bp, ep;
       double dbu = getGCWorker()->getDesign()->getTopBlock()->getDBUPerUU();
       for (auto &[seg, ptr]: polygon_edges[i]) {
-        //ptr->getPoints(bp, ep);
         cout <<"polyEdge ";
         if (ptr->isFixed()) {
           cout <<"FIXED";

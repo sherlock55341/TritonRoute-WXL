@@ -30,23 +30,16 @@
 #define _FR_FLEXTA_H_
 
 #include <memory>
-//#include "db/tech/frTechObject.h"
 #include "frDesign.h"
 #include "RouterConfig.h"
-//#include "db/obj/frGuide.h"
 #include "db/obj/frVia.h"
-//#include "db/taObj/taTrack.h"
 #include "db/taObj/taPin.h"
 #include <set>
-
-//#include <boost/icl/interval_map.hpp>
-//#include <boost/pool/pool_alloc.hpp>
 
 namespace fr {
   class FlexTA {
   public:
     // constructors
-    //FlexTA(): tech(std::make_shared<frTechObject>()), design(std::make_shared<frDesign>()) {};
     FlexTA(frDesign* in, const RouterSettings& settings)
         : tech(in->getTech()), design(in), threads(settings.threads), verbosity(settings.verbose) {}
     // getters
@@ -70,7 +63,6 @@ namespace fr {
     int  initTA_helper(int iter, int size, int offset, bool isH, int &numPanels);
   };
 
-
   class FlexTAWorker;
   class FlexTAWorkerRegionQuery {
   public:
@@ -82,50 +74,30 @@ namespace fr {
     
     void add(taPinFig* fig);
     void remove(taPinFig* fig);
-    //void query(const frBox &box, frLayerNum layerNum, std::vector<rq_rptr_value_t<taConnFig> > &result);
     void query(const frBox &box, frLayerNum layerNum, std::set<taPin*, frBlockObjectComp> &result);
 
     void addCost(const frBox &box, frLayerNum layerNum, frBlockObject* obj, frConstraint* con);
     void removeCost(const frBox &box, frLayerNum layerNum, frBlockObject* obj, frConstraint* con);
     void queryCost(const frBox &box, frLayerNum layerNum, std::vector<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> > > &result);
     
-    //void addAP(const frBox &box, frLayerNum layerNum, frBlockObject* obj, frConstraint* con);
-    //void removeAP(const frBox &box, frLayerNum layerNum, frBlockObject* obj, frConstraint* con);
-    //void queryAP(const frBox &box, frLayerNum layerNum, std::vector<rq_rptr_value_t<frBlockObject> > &result);
-    
     void init();
   protected:
     FlexTAWorker* taWorker;
     std::vector<bgi::rtree<rq_rptr_value_t<taPinFig>, 
-                           bgi::quadratic<16>/*, 
-                           bgi::indexable<rq_rptr_value_t<taPinFig> >,
-                           bgi::equal_to<rq_rptr_value_t<taPinFig> >,
-                           boost::pool_allocator<rq_rptr_value_t<taPinFig> > */
+                           bgi::quadratic<16>
                           >
                > shapes; // resource map
     // fixed objs, owner:: nullptr or net, con = short 
     std::vector<bgi::rtree<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> >, 
-                           bgi::quadratic<16>/*,
-                           bgi::indexable<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> > >,
-                           bgi::equal_to<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> > >,
-                           boost::pool_allocator<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> > > */
+                           bgi::quadratic<16>
                           > 
                > costs;
     // ap, owner:net
-    //std::vector<bgi::rtree<rq_rptr_value_t<frBlockObject>, bgi::quadratic<16> > > aps;
     
     void modCost(taPinFig* fig, bool isAddCost);
   };
 
-  //class FlexTAWorkerSort {
-  //public:
-  //  FlexTAWorkerSort(std::vector<iroute> *in): ptr(in) {}
-  //  bool operator()(const taIroute &lhs, const taIroute &rhs) const {
   //    return ptr
-  //protected:
-  //  std::vector<iroutes> *ptr;
-  //}
-
 
   class FlexTAWorker {
   public:
@@ -202,12 +174,6 @@ namespace fr {
     const std::vector<frCoord>& getTrackLocs(frLayerNum in) const {
       return trackLocs[in];
     }
-    //const std::vector<taTrack>& getTracks(frLayerNum in) const {
-    //  return tracks[in];
-    //}
-    //std::vector<taTrack>& getTracks(frLayerNum in) {
-    //  return tracks[in];
-    //}
     const FlexTAWorkerRegionQuery& getWorkerRegionQuery() const {
       return rq;
     }
@@ -231,20 +197,15 @@ namespace fr {
     int                                taIter;
     FlexTAWorkerRegionQuery            rq;
 
-    //std::vector<frGuide*>            guides;
     std::vector<std::unique_ptr<taPin> > iroutes; // unsorterd iroutes
     std::vector<std::unique_ptr<taPin> > extIroutes;
     std::vector<std::vector<frCoord> >   trackLocs;
-    //std::vector<std::vector<taTrack> >   tracks;
-    //std::priority_queue<taIroute*, std::vector<taIroute*>, taIrouteComp> pq;
     std::set<taPin*, taPinComp>  reassignIroutes; // iroutes to be assigned in sorted order
 
     int                                numAssigned;
     int                                totCost;
     int                                maxRetry;
-    //frUInt4                            totDrcCost;
     
-    //// others
     void init();
     void initFixedObjs();
     frCoord initFixedObjs_calcBloatDist(frBlockObject *obj, const frLayerNum lNum, const box_t &boostb);
@@ -299,6 +260,5 @@ namespace fr {
   };
 
 }
-
 
 #endif

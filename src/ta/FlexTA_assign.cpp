@@ -40,7 +40,6 @@ inline frCoord FlexTAWorker::box2boxDistSquare(const frBox &box1, const frBox &b
 
 // must be current TA layer
 void FlexTAWorker::modMinSpacingCostPlanar(const frBox &box, frLayerNum lNum, taPinFig* fig, bool isAddCost, set<taPin*, frBlockObjectComp> *pinS) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
   // obj1 = curr obj
@@ -88,7 +87,6 @@ void FlexTAWorker::modMinSpacingCostPlanar(const frBox &box, frLayerNum lNum, ta
   auto &trackLocs = getTrackLocs(lNum);
   auto &workerRegionQuery = getWorkerRegionQuery();
   for (int i = idx1; i <= idx2; i++) {
-    //cout <<"@@@ " <<i <<endl <<flush;
     auto trackLoc = trackLocs[i];
     xform.set(frPoint(boxLeft, trackLoc));
     box2.transform(xform);
@@ -134,7 +132,6 @@ void FlexTAWorker::modMinSpacingCostPlanar(const frBox &box, frLayerNum lNum, ta
 // given a shape on any routing layer n, block via @(n+1) if isUpperVia is true
 void FlexTAWorker::modMinSpacingCostVia(const frBox &box, frLayerNum lNum, taPinFig* fig, bool isAddCost, bool isUpperVia, bool isCurrPs, 
                                         set<taPin*, frBlockObjectComp> *pinS) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
   // obj1 = curr obj
@@ -218,12 +215,10 @@ void FlexTAWorker::modMinSpacingCostVia(const frBox &box, frLayerNum lNum, taPin
   frBox tmpBx;
   frTransform xform;
   frCoord dx, dy, prl;
-  //frCoord distSquare;
   frCoord reqDist = 0;
   frCoord maxX, blockLeft, blockRight;
   frBox blockBox;
   for (int i = idx1; i <= idx2; i++) {
-    //cout <<"@@@ " <<i <<endl <<flush;
     auto trackLoc = trackLocs[i];
     if (isH) {
       xform.set(frPoint(box.left(), trackLoc));
@@ -232,7 +227,6 @@ void FlexTAWorker::modMinSpacingCostVia(const frBox &box, frLayerNum lNum, taPin
     }
     tmpBx.set(viaBox);
     tmpBx.transform(xform);
-    //distSquare = box2boxDistSquare(box, tmpBx, dx, dy);
     box2boxDistSquare(box, tmpBx, dx, dy);
     if (isH) { // track is horizontal
       if (dy > 0) { // via at the bottom of box
@@ -329,7 +323,6 @@ void FlexTAWorker::modMinSpacingCostVia(const frBox &box, frLayerNum lNum, taPin
 
 void FlexTAWorker::modCutSpacingCost(const frBox &box, frLayerNum lNum, taPinFig* fig, bool isAddCost, set<taPin*, frBlockObjectComp> *pinS) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   double dbu = getDesign()->getTopBlock()->getDBUPerUU();
   if (!getDesign()->getTech()->getLayer(lNum)->hasCutSpacing()) {
     return;
@@ -379,7 +372,6 @@ void FlexTAWorker::modCutSpacingCost(const frBox &box, frLayerNum lNum, taPinFig
   frBox tmpBx;
   frTransform xform;
   frCoord dx, dy, c2ctrackdist;
-  //frCoord distSquare;
   frCoord reqDist = 0;
   frCoord maxX, blockLeft, blockRight;
   frBox blockBox;
@@ -388,7 +380,6 @@ void FlexTAWorker::modCutSpacingCost(const frBox &box, frLayerNum lNum, taPinFig
   bool hasViol = false;
   for (int i = idx1; i <= idx2; i++) {
     auto trackLoc = trackLocs[i];
-    //cout <<"@@@" <<trackLoc <<endl;
     if (isH) {
       xform.set(frPoint(box.left(), trackLoc));
     } else {
@@ -396,7 +387,6 @@ void FlexTAWorker::modCutSpacingCost(const frBox &box, frLayerNum lNum, taPinFig
     }
     tmpBx.set(viaBox);
     tmpBx.transform(xform);
-    //distSquare = box2boxDistSquare(box, tmpBx, dx, dy);
     box2boxDistSquare(box, tmpBx, dx, dy);
 
     for (auto con: getDesign()->getTech()->getLayer(lNum)->getCutSpacing()) {
@@ -419,7 +409,6 @@ void FlexTAWorker::modCutSpacingCost(const frBox &box, frLayerNum lNum, taPinFig
             continue;
           }
         }
-        //cout <<"@@@@" <<trackLoc <<endl;
         if (isC2C) {
           maxX = (frCoord)(sqrt(1.0 * reqDist * reqDist - 1.0 * c2ctrackdist * c2ctrackdist));
         } else {
@@ -446,7 +435,6 @@ void FlexTAWorker::modCutSpacingCost(const frBox &box, frLayerNum lNum, taPinFig
             continue;
           }
         }
-        //cout <<"@@@@" <<trackLoc <<endl;
         if (isC2C) {
           maxX = (frCoord)(sqrt(1.0 * reqDist * reqDist - 1.0 * c2ctrackdist * c2ctrackdist));
         } else {
@@ -580,7 +568,6 @@ void FlexTAWorker::modCost(taPinFig* fig, bool isAddCost, set<taPin*, frBlockObj
 }
 
 void FlexTAWorker::assignIroute_availTracks(taPin* iroute, frLayerNum &lNum, int &idx1, int &idx2) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   lNum = iroute->getGuide()->getBeginLayerNum();
   frPoint gbp, gep, gIdx;
@@ -735,9 +722,6 @@ frUInt4 FlexTAWorker::assignIroute_getDRCCost(taPin* iroute, frCoord trackLoc) {
         ep.set(trackLoc, ep.y());
       }
       frUInt4 wireCost = assignIroute_getDRCCost_helper(iroute, frBox(bp, ep), obj->getLayerNum());
-      //if (!isInitTA()) {
-      //  cout <<"wireCost@" <<wireCost <<endl;
-      //}
       cost += wireCost;
     } else if (uPinFig->typeId() == tacVia) {
       auto obj = static_cast<taVia*>(uPinFig.get());
@@ -747,11 +731,7 @@ frUInt4 FlexTAWorker::assignIroute_getDRCCost(taPin* iroute, frCoord trackLoc) {
       } else {
         bp.set(trackLoc, bp.y());
       }
-      //cost += TAVIACOST * assignIroute_getDRCCost_helper(iroute, frBox(bp, bp), obj->getViaDef()->getCutLayerNum());
       frUInt4 viaCost = assignIroute_getDRCCost_helper(iroute, frBox(bp, bp), obj->getViaDef()->getCutLayerNum());
-      //if (!isInitTA()) {
-      //  cout <<"viaCost@" <<viaCost <<endl;
-      //}
       cost += viaCost;
     } else {
       cout <<"Error: assignIroute_updateIroute unsupported pinFig" <<endl;
@@ -797,17 +777,14 @@ frUInt4 FlexTAWorker::assignIroute_getAlignCost(taPin* iroute, frCoord trackLoc)
 
 frUInt4 FlexTAWorker::assignIroute_getCost(taPin* iroute, frCoord trackLoc, frUInt4 &outDrcCost) {
   frCoord irouteLayerPitch = getTech()->getLayer(iroute->getGuide()->getBeginLayerNum())->getPitch();
-  //bool enableOutput = true;
   bool enableOutput = false;
   outDrcCost     = assignIroute_getDRCCost(iroute, trackLoc);
   int drcCost    = (isInitTA()) ? (0.05 * outDrcCost) : (TADRCCOST * outDrcCost);
   int wlenCost   = assignIroute_getWlenCost(iroute, trackLoc);
-  // int pinCost    = TAPINCOST * assignIroute_getPinCost(iroute, trackLoc);
   int tmpPinCost = assignIroute_getPinCost(iroute, trackLoc);
   int pinCost    = (tmpPinCost == 0) ? 0 : TAPINCOST * irouteLayerPitch + tmpPinCost;
   int tmpAlignCost = assignIroute_getAlignCost(iroute, trackLoc);
   int alignCost  = (tmpAlignCost == 0) ? 0 : TAALIGNCOST * irouteLayerPitch + tmpAlignCost;
-  // int misalignCost = assignIroute_getMisalignCost(iroute, trackLoc);
   if (enableOutput) {
     cout <<"    drc/wlen/pin/align cost = " <<drcCost <<"/" <<wlenCost <<"/" <<pinCost <<"/" <<alignCost <<endl;
   }
@@ -950,12 +927,10 @@ void FlexTAWorker::assignIroute_init(taPin* iroute, set<taPin*, frBlockObjectCom
       subCost(uPinFig.get(), pinS);
     }
     totCost    -= iroute->getCost();
-    //totDrcCost -= iroute->getDrcCost();
   }
 }
 
 void FlexTAWorker::assignIroute_updateOthers(set<taPin*, frBlockObjectComp> &pinS) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   frPoint bp, ep;
@@ -983,14 +958,8 @@ void FlexTAWorker::assignIroute_updateOthers(set<taPin*, frBlockObjectComp> &pin
       exit(1);
     }
     totCost    -= iroute->getCost();
-    //totDrcCost -= iroute->getDrcCost();
-    //auto tmpCost = assignIroute_getCost(iroute, trackLoc, drcCost);
     assignIroute_getCost(iroute, trackLoc, drcCost);
     iroute->setCost(drcCost);
-    //iroute->setCost(tmpCost);
-    //iroute->setDrcCost(drcCost);
-    //totCost    += iroute->getCost();
-    //totDrcCost += iroute->getDrcCost();
     totCost    += iroute->getCost();
     if (drcCost && iroute->getNumAssigned() < maxRetry) {
       addToReassignIroutes(iroute);
@@ -1002,7 +971,6 @@ void FlexTAWorker::assignIroute_updateOthers(set<taPin*, frBlockObjectComp> &pin
 }
 
 void FlexTAWorker::assignIroute(taPin* iroute) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     bool   isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
@@ -1043,12 +1011,10 @@ void FlexTAWorker::assignIroute(taPin* iroute) {
 }
 
 void FlexTAWorker::assign() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (getTAIter() == -1) {
     return;
   }
-  //if (isInitTA()) {
     int maxBufferSize = 20;
     vector<taPin*> buffers(maxBufferSize, nullptr);
     int currBufferIdx = 0;
@@ -1062,20 +1028,13 @@ void FlexTAWorker::assign() {
       } else {
         assignIroute(iroute);
         // re add last buffer item to reassigniroutes if drccost > 0
-        //if (buffers[currBufferIdx]) {
-        //  if (buffers[currBufferIdx]->getDrcCost()) {
-        //    addToReassignIroutes(buffers[currBufferIdx]);
-        //  }
-        //}
         buffers[currBufferIdx] = iroute;
         currBufferIdx = (currBufferIdx + 1) % maxBufferSize;
         if (enableOutput && !isInitTA()) {
-          //cout <<"totCost@" <<totCost <<"/" <<totDrcCost <<endl;
           cout <<"totCost@" <<totCost <<endl;
         }
         numAssigned++;
       }
       iroute = popFromReassignIroutes();
     }
-  //}
 }

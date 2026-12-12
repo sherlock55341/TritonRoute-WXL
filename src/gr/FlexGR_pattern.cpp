@@ -36,7 +36,6 @@
 #include "db/infra/frTime.h"
 #include <omp.h>
 
-
 using namespace std;
 using namespace fr;
 
@@ -89,7 +88,6 @@ bool FlexGR::initGR_patternRoute_route_iter(int iter, vector<pair<pair<frNode*, 
     auto net = startNode->getNet();
     auto &rerouteCnt = patternRoutePair.second;
     bool doRoute = false;
-    // bool doRoute = true;
     // the route has not been routed yet
     if (rerouteCnt == 0) {
       doRoute = true;

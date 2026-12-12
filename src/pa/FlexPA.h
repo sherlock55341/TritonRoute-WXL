@@ -76,14 +76,6 @@ namespace fr {
     int macroCellPinValidViaApCnt = 0;
     int macroCellPinNoApCnt = 0;
 
-    //std::map<frBlock*, 
-    //         std::map<frOrient, std::map<std::vector<frCoord>, std::set<frInst*, frBlockObjectComp> > >,
-    //         frBlockObjectComp> refBlockOT2Insts; // refblock orient track-offset to instances
-    //std::vector<frTrackPattern*> prefTrackPatterns;
-
-    //std::map<frInst*, frInst*, frBlockObjectComp> inst2uniqueInst;
-    //uniqueInst
-    
     std::vector<frInst*>                          uniqueInstances;
     std::map<frInst*, frInst*, frBlockObjectComp> inst2unique;
     std::map<frInst*, int,     frBlockObjectComp> unique2paidx; //unique instance to pinaccess index;
@@ -92,11 +84,6 @@ namespace fr {
 
     // temporary storage
     // each vector indicates an access pattern (in the order of pin order)
-    // std::set<std::vector<int> > instAccessPatterns;
-    // std::set<std::pair<int, int> > usedAccessPoints;
-    // std::set<std::pair<int, int> > violAccessPoints;
-    // int currUniqueInstIdx;
-    // int maxAccessPointSize;
     static constexpr int maxAccessPatternSize = 5;
 
     // helper strutures
@@ -108,7 +95,6 @@ namespace fr {
     bool hasTrackPattern(frTrackPattern* tp, const frBox &box);
     void getViaRawPriority(frViaDef* viaDef, viaRawPriorityTuple &priority);
     bool isSkipInstTerm(frInstTerm *in);
-
 
     // init
     void init();
@@ -304,6 +290,5 @@ namespace fr {
     int prevNodeIdx;
   };
 }
-
 
 #endif

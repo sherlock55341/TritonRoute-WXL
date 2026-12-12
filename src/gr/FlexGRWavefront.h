@@ -62,7 +62,6 @@ namespace fr {
             return this->zIdx < b.zIdx; // prefer upper layer
           } else {
             return this->pathCost < b.pathCost; //prefer larger pathcost, DFS-style
-            //return this->pathCost < b.pathCost; //prefer smaller pathcost, BFS-style, test1 shows better results
           }
         }
       }

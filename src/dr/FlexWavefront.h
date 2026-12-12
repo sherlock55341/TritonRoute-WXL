@@ -36,7 +36,6 @@
 #include "dr/FlexMazeTypes.h"
 #include <memory>
 #include "global.h"
-//#include <boost/pool/pool_alloc.hpp>
 
 namespace fr {
   class FlexWavefrontGrid {
@@ -45,24 +44,22 @@ namespace fr {
                          vLengthX(std::numeric_limits<frCoord>::max()), 
                          vLengthY(std::numeric_limits<frCoord>::max()), 
                          dist(0), prevViaUp(false), 
-                         tLength(std::numeric_limits<frCoord>::max()), /*preTurnDir(frDirEnum::UNKNOWN),*/ backTraceBuffer() {}
-    //FlexWavefrontGrid(int xIn, int yIn, int zIn, frCost pathCostIn, frCost costIn, std::bitset<WAVEFRONTBITSIZE> backTraceBufferIn): 
-    //                  xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), layerPathLength(0), backTraceBuffer(backTraceBufferIn) {}
+                         tLength(std::numeric_limits<frCoord>::max()), backTraceBuffer() {}
     FlexWavefrontGrid(int xIn, int yIn, int zIn, frCoord layerPathAreaIn, 
                       frCoord vLengthXIn, frCoord vLengthYIn,
                       bool prevViaUpIn, frCoord tLengthIn,
-                      frCoord distIn, frCost pathCostIn, frCost costIn/*, frDirEnum preTurnDirIn*/): 
+                      frCoord distIn, frCost pathCostIn, frCost costIn):
                       xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), 
                       layerPathArea(layerPathAreaIn), vLengthX(vLengthXIn), vLengthY(vLengthYIn),
-                      dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), /*preTurnDir(preTurnDirIn),*/ backTraceBuffer() {}
+                      dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), backTraceBuffer() {}
     FlexWavefrontGrid(int xIn, int yIn, int zIn, frCoord layerPathAreaIn, 
                       frCoord vLengthXIn, frCoord vLengthYIn,
                       bool prevViaUpIn, frCoord tLengthIn,
-                      frCoord distIn, frCost pathCostIn, frCost costIn, /*frDirEnum preTurnDirIn,*/
+                      frCoord distIn, frCost pathCostIn, frCost costIn,
                       std::bitset<WAVEFRONTBITSIZE> backTraceBufferIn): 
                       xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), 
                       layerPathArea(layerPathAreaIn), vLengthX(vLengthXIn), vLengthY(vLengthYIn),
-                      dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), /*preTurnDir(preTurnDirIn),*/ backTraceBuffer(backTraceBufferIn) {}
+                      dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), backTraceBuffer(backTraceBufferIn) {}
     // priority_queue puts the highest-priority grid at the top.
     bool operator<(const FlexWavefrontGrid& other) const {
       if (cost != other.cost) {
@@ -119,9 +116,6 @@ namespace fr {
       layerPathArea = 0;
     }
 
-    //void addLength(frCoord in) {
-    //  length += in;
-    //}
     void resetLength() {
       vLengthX = 0;
       vLengthY = 0;
@@ -129,26 +123,6 @@ namespace fr {
     void setPrevViaUp(bool in) {
       prevViaUp = in;
     }
-    // void setPreTurnDir(frDirEnum &in) {
-    //   preTurnDir = in;
-    // }
-
-    //void addTLength(frCoord tLengthIn, bool isX) {
-    //  if (isX) {
-    //    tLengthX += tLengthIn;
-    //  } else {
-    //    tLengthY += tLengthIn;
-    //  }
-    //}
-    //void addTLength(frCoord tLengthIn) {
-    //  if (tLength != std::numeric_limits<frCoord>::max()) {
-    //    tLength += tLengthIn;
-    //  }
-    //}
-    //void resetTLength() {
-    //  tLength = std::numeric_limits<frCoord>::max();
-    //  //tLengthY = 0;
-    //}
 
     frDirEnum getLastDir() const {
       auto currDirVal = backTraceBuffer.to_ulong() & 0b111u;
@@ -158,19 +132,13 @@ namespace fr {
       std::bitset<WAVEFRONTBITSIZE> mask = WAVEFRONTBUFFERHIGHMASK;
       return (mask & backTraceBuffer).any();
     }
-    //std::bitset<DIRBITSIZE> shiftAddBuffer(const frDirEnum &dir) {
     frDirEnum shiftAddBuffer(const frDirEnum &dir) {
-      //std::bitset<WAVEFRONTBITSIZE> mask = WAVEFRONTBUFFERHIGHMASK;
-      //std::bitset<DIRBITSIZE> retBS = (int)((mask & backTraceBuffer) >> (WAVEFRONTBITSIZE - DIRBITSIZE)).to_ulong();
       auto retBS = static_cast<frDirEnum>((backTraceBuffer >> (WAVEFRONTBITSIZE - DIRBITSIZE)).to_ulong());
       backTraceBuffer <<= DIRBITSIZE;
       std::bitset<WAVEFRONTBITSIZE> newBS = (unsigned)dir;
       backTraceBuffer |= newBS;
       return retBS;
     }
-    // frDirEnum getPreTurnDir() const {
-    //   return preTurnDir;
-    // }
   protected:
     frMIdx xIdx, yIdx, zIdx;
     frCost pathCost; // path cost
@@ -181,7 +149,6 @@ namespace fr {
     frCoord dist; // to maze center
     bool    prevViaUp;
     frCoord tLength; // length since last turn
-    // frDirEnum preTurnDir; // direction before last turn
     std::bitset<WAVEFRONTBITSIZE> backTraceBuffer;
   };
 
@@ -201,10 +168,6 @@ namespace fr {
 
   class FlexWavefront {
   public:
-    // void init(std::shared_ptr<FlexMazePin> rootPin);
-    // FlexWavefront(int val) {
-    //   wavefrontPQ.init(val);
-    // }
     bool empty() const {
       return wavefrontPQ.empty();
     }
@@ -221,18 +184,14 @@ namespace fr {
       return wavefrontPQ.size();
     }
     void cleanup() {
-      //wavefrontPQ = std::priority_queue<FlexWavefrontGrid>();
       wavefrontPQ.cleanup();
     }
     void fit() {
       wavefrontPQ.fit();
     }
   protected:
-    //std::priority_queue<FlexWavefrontGrid> wavefrontPQ;
     myPriorityQueue wavefrontPQ;
-    //std::priority_queue<FlexWavefrontGrid, std::vector<FlexWavefrontGrid, boost::fast_pool_allocator<FlexWavefrontGrid> > > wavefrontPQ; // slower always
   };
 }
-
 
 #endif

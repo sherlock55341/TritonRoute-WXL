@@ -33,7 +33,6 @@
 using namespace std;
 using namespace fr;
 
-
 drVia::drVia(const frVia &in): viaDef(in.getViaDef()), owner(nullptr), 
                                beginMazeIdx(), endMazeIdx() {
   in.getOrigin(origin);

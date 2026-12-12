@@ -33,7 +33,6 @@
 #include "db/infra/frSegStyle.h"
 #include "dr/FlexMazeTypes.h"
 
-
 namespace fr {
   class drNet;
   class drPin;
@@ -49,7 +48,6 @@ namespace fr {
     // getters
     virtual frLayerNum getLayerNum() const = 0;
     // others
-    //drBlockObjectEnum typeId() const override = 0;
 
     /* drom drPinFig
      * hasPin
@@ -71,10 +69,6 @@ namespace fr {
      * overlaps
      */
 
-    //virtual void setIter(frListIter<std::unique_ptr<drShape> > &in) = 0;
-    //virtual frListIter<std::unique_ptr<drShape> > getIter() const = 0;
-    //virtual bool isExt() const  = 0;
-    //virtual void setExt() = 0;
   protected:
   };
 
@@ -189,20 +183,7 @@ namespace fr {
       }
     }
 
-    //void setIter(frListIter<std::unique_ptr<drShape> >& in) override {
-    //  iter = in;
-    //}
-    //frListIter<std::unique_ptr<drShape> > getIter() const override {
-    //  return iter;
-    //}
-
     // determine whether shape is stored in net fixed obj or routed obj
-    //bool isExt() const override {
-    //  return ext;
-    //}
-    //void setExt(bool in) override {
-    //  ext = in;
-    //}
     bool hasMazeIdx() const {
       return (!beginMazeIdx.empty());
     }
@@ -226,8 +207,6 @@ namespace fr {
     frLayerNum     layer;
     frSegStyle     style;
     drBlockObject* owner;
-    //frListIter<std::unique_ptr<drShape> > iter;
-    //bool           ext;
     FlexMazeIdx    beginMazeIdx;
     FlexMazeIdx    endMazeIdx;
     bool           patchSeg; 
@@ -254,7 +233,6 @@ namespace fr {
     frLayerNum getLayerNum() const override {
       return layer;
     }
-
 
     /* from drPinFig
      * hasPin
@@ -309,9 +287,6 @@ namespace fr {
       boxIn.set(offsetBox);
       boxIn.transform(xform);
     }
-    // void setBBox (const frBox &boxIn) {
-    //   box.set(boxIn);
-    // }
 
     void getOffsetBox (frBox &boxIn) const {
       boxIn = offsetBox;
@@ -320,9 +295,6 @@ namespace fr {
       offsetBox.set(boxIn);
     }
 
-    // frPoint getOrigin() const {
-    //   return origin;
-    // }
     void getOrigin(frPoint &in) const {
       in.set(origin);
     }
@@ -330,9 +302,7 @@ namespace fr {
       origin.set(in);
     }
 
-
   protected:
-    // frBox           box;
     frBox           offsetBox;
     frPoint         origin;
     frLayerNum      layer;

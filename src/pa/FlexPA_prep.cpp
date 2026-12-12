@@ -42,11 +42,7 @@ void FlexPA::updatePinStats(const AccessPoints &tmpAps, frPin* pin, frInstTerm* 
   const auto cell = pinAccessCell(instTerm);
   const bool isStdCellPin = cell == PinAccessCell::standard;
   const bool isMacroCellPin = cell == PinAccessCell::macro;
-  //bool hasAccess = false;
   for (auto &ap: tmpAps) {
-    //if (ap->hasAccess()) {
-    //  hasAccess = true;
-    //}
     if (ap->hasAccess(frDirEnum::W) || ap->hasAccess(frDirEnum::E) ||
         ap->hasAccess(frDirEnum::S) || ap->hasAccess(frDirEnum::N)) {
       if (isStdCellPin) {
@@ -80,8 +76,6 @@ bool FlexPA::tryPinAccess(AccessPoints &aps,
   const bool isMacroCellPin = cell == PinAccessCell::macro;
   const bool isIOPin = cell == PinAccessCell::io;
   AccessPoints tmpAps;
-  // int prevSize = apset.size();
-  // AccessLocations prevApset = apset, diffApset;
   generatePinAccess(tmpAps, apset, pin, instTerm, pinShapes, lowerType, upperType);
 
   checkAccessPoints(tmpAps, pinShapes, pin, instTerm);
@@ -100,7 +94,6 @@ bool FlexPA::tryPinAccess(AccessPoints &aps,
       auto layerNum = ap->getLayerNum();
       if ((layerNum == VIA_ACCESS_LAYERNUM && ap->hasAccess(frDirEnum::U)) ||
           (layerNum != VIA_ACCESS_LAYERNUM && ap->hasAccess())) {
-      // if (ap->hasAccess(frDirEnum::U)) {
         aps.push_back(std::move(ap));
       }
     } else if ((isMacroCellPin || isIOPin) && ap->hasAccess()) {
@@ -203,7 +196,6 @@ void FlexPA::preparePinAccess(frPin* pin, frInstTerm* instTerm) {
 }
 
 void FlexPA::prepPoint() {
-  // bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl;
@@ -219,9 +211,6 @@ void FlexPA::prepPoint() {
       continue;
     }
     // temporary for testing ap
-    // if (inst->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK) {
-    //   continue;
-    // }
     for (auto &instTerm: inst->getInstTerms()) {
       // only do for normal and clock terms
       if (isSkipInstTerm(instTerm.get())) {
@@ -229,11 +218,6 @@ void FlexPA::prepPoint() {
       }
       for (auto &pin: instTerm->getTerm()->getPins()) {
         // tmporary
-        //if (inst->getName() == string(R"(u0\/u0\/U81)") && instTerm->getTerm()->getName() == string("Y")) {
-        //  ;
-        //} else {
-        //  continue;
-        //}
         if (enableOutput) {
           cout <<"pin prep for " <<inst->getName() <<" / " <<instTerm->getTerm()->getName()
                <<" " <<inst->getRefBlock()->getName() <<" " <<inst->getOrient() <<endl;
@@ -258,13 +242,10 @@ void FlexPA::prepPoint() {
     }
   }
 
-  //cout << "PA for IO terms\n" << flush;
-
   // PA for IO terms
   omp_set_num_threads(threads);
   #pragma omp parallel for schedule(dynamic)
   for (unsigned i = 0; i < getDesign()->getTopBlock()->getTerms().size(); i++) {
-    //for (auto &term: getDesign()->getTopBlock()->getTerms()) { // only gcc 9  support this
     auto &term = getDesign()->getTopBlock()->getTerms()[i];
     if (term->getType() != frTermEnum::frcNormalTerm && term->getType() != frTermEnum::frcClockTerm) {
       continue;
@@ -273,7 +254,6 @@ void FlexPA::prepPoint() {
     if (net == nullptr) {
       continue;
     }
-    // cout << term->getName() << endl;
     for (auto &pin: term->getPins()) {
       if (enableOutput) {
         cout << "pin prep for PIN/" << term->getName() << " " << endl;
@@ -288,7 +268,6 @@ void FlexPA::prepPoint() {
 }
 
 void FlexPA::prepPattern() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl;
@@ -297,8 +276,6 @@ void FlexPA::prepPattern() {
   // revert access points to origin
   uniqueInstPatterns.resize(uniqueInstances.size());
 
-  // int cnt = 0;
-  // currUniqueInstIdx = 0;
   int cnt = 0;
 
   omp_set_num_threads(threads);
@@ -306,12 +283,10 @@ void FlexPA::prepPattern() {
   for (int currUniqueInstIdx = 0; currUniqueInstIdx < (int)uniqueInstances.size(); currUniqueInstIdx++) {
     auto &inst = uniqueInstances[currUniqueInstIdx];
     if (pinAccessCell(*inst) != PinAccessCell::standard) {
-      // currUniqueInstIdx++;
       continue;
     }
 
     prepPattern_inst(inst, currUniqueInstIdx);
-    // currUniqueInstIdx++;
     #pragma omp critical
     {
       cnt++;
@@ -354,16 +329,11 @@ void FlexPA::prepPattern() {
   // gen rows of insts
   int prevYCoord = INT_MIN;
   int prevXEndCoord = INT_MIN;
-  //if (enableOutput) {
-  //  cout << "sorted insts...\n" << flush;
-  //}
   frBox instBoundaryBox;
   for (auto inst: insts) {
     frPoint origin;
     inst->getOrigin(origin);
-    // cout << inst->getName() << " (" << origin.x() << ", " << origin.y() << ") -- ";
     if (origin.y() != prevYCoord || origin.x() > prevXEndCoord) {
-      // cout << "\n";
       if (!rowInsts.empty()) {
         instRows.push_back(rowInsts);
         rowInsts.clear();
@@ -384,7 +354,6 @@ void FlexPA::prepPattern() {
   // choose access pattern of a row of insts
   int rowIdx = 0;
   cnt = 0;
-  // for (auto &instRow: instRows) {
   omp_set_num_threads(threads);
   #pragma omp parallel for schedule(dynamic)
   for (int i = 0; i < (int)instRows.size(); i++) {
@@ -425,9 +394,6 @@ void FlexPA::revertAccessPoints() {
 
     auto paIdx = unique2paidx[inst];
     for (auto &instTerm: inst->getInstTerms()) {
-      // if (isSkipInstTerm(instTerm.get())) {
-      //   continue;
-      // }
 
       for (auto &pin: instTerm->getTerm()->getPins()) {
         auto pinAccess = pin->getPinAccess(paIdx);
@@ -473,7 +439,6 @@ bool FlexPA::isSkipInstTerm(frInstTerm *in) {
 
 // the input inst must be unique instance
 void FlexPA::prepPattern_inst(frInst *inst, int currUniqueInstIdx) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   std::vector<std::pair<frCoord, std::pair<frPin*, frInstTerm*> > > pins;
   if (enableOutput) {
@@ -499,8 +464,6 @@ void FlexPA::prepPattern_inst(frInst *inst, int currUniqueInstIdx) {
         cnt++;
       }
       if (cnt != 0) {
-        // pins.push_back(std::make_pair(sumXCoord / cnt, std::make_pair(pin.get(), instTerm.get())));
-        // pins.push_back(std::make_pair((sumXCoord + 0.5 * sumYCoord) / cnt, std::make_pair(pin.get(), instTerm.get())));
         pins.push_back(std::make_pair((sumXCoord + 0.0 * sumYCoord) / cnt, std::make_pair(pin.get(), instTerm.get())));
       } else {
         std::cout << "Error: pin does not have access point\n";

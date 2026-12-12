@@ -137,8 +137,6 @@ bool FlexDRWorker::mazeIterInit_searchRepair(int mazeIter, vector<drNet*> &rerou
   }
   // change the drNet magical sorting bit here
   // to do
-  //sort(rerouteNets.begin(), rerouteNets.end(),
-  //     [](drNet* const &a, drNet* const &b) {return *a < *b;});
   auto sol = mazeIterInit_sortRerouteNets(mazeIter, rerouteNets);
   if (sol) {
     for (auto &net: rerouteNets) {
@@ -159,7 +157,6 @@ bool FlexDRWorker::mazeIterInit_searchRepair(int mazeIter, vector<drNet*> &rerou
       net->clear();
     }
   }
-  //cout <<"sr sub " <<cnt <<" connfig costs" <<endl;
   return sol;
 }
 
@@ -294,7 +291,6 @@ void FlexDRWorker::mazeNetEnd(drNet* net) {
 
 void FlexDRWorker::route_drc() {
 
-
   using namespace std::chrono;
 
   FlexGCWorker gcWorker(getDesign(), this);
@@ -333,7 +329,6 @@ void FlexDRWorker::route_drc() {
   gcWorker.end();
   setMarkers(gcWorker.getMarkers());
   high_resolution_clock::time_point t3x = high_resolution_clock::now();
-
 
   duration<double> time_span0x = duration_cast<duration<double>>(t1x - t0x);
 
@@ -405,7 +400,6 @@ void FlexDRWorker::route_postRouteViaSwap_PA() {
   vector<pair<drVia*, drAccessPattern*> > vioAPs;
 
   for (auto &marker: gcWorker->getMarkers()) {
-    // bool hasAPVia = false;
     bool hasOBS = false;
     auto con = marker->getConstraint();
     // only handle EOL
@@ -452,7 +446,6 @@ void FlexDRWorker::route_postRouteViaSwap_PA() {
 
   // iterate violation ap and try
   for (auto &[via, ap]: vioAPs) {
-    // cout << "@@@ here\n";
     int bestNumVios = INT_MAX;
     auto origAccessViaDef = ap->getAccessViaDef();
     auto bestAccessViaDef = ap->getAccessViaDef();
@@ -488,15 +481,11 @@ void FlexDRWorker::route_postRouteViaSwap_PA() {
     workerRegionQuery.add(via);
     gcWorker->updateDRNet(via->getNet());
 
-    // if (origAccessViaDef != bestAccessViaDef) {
-    //   cout << "@@@ route_postRouteViaSwap_PA find better via for PA\n";
-    // }
   }
 }
 
 bool FlexDRWorker::route_2_x2_addHistoryCost(const frMarker &marker) {
   bool enableOutput = false;
-  //bool enableOutput = true;
 
   auto &workerRegionQuery = getWorkerRegionQuery();
   vector<rq_rptr_value_t<drConnFig> > results;
@@ -524,11 +513,6 @@ bool FlexDRWorker::route_2_x2_addHistoryCost(const frMarker &marker) {
       }
       fixable = true;
       // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       // add history cost
       // get points to mark up, markup up to "width" grid points to the left and right of pathseg
       obj->getStyle(segStyle);
@@ -563,11 +547,6 @@ bool FlexDRWorker::route_2_x2_addHistoryCost(const frMarker &marker) {
       }
       fixable = true;
       // skip if curr is irrelavant spacing violation
-      //if (marker.hasDir() && marker.isH() && objBox.top() != mBox.bottom() && objBox.bottom() != mBox.top()) {
-      //  continue;
-      //} else if (marker.hasDir() && !marker.isH() && objBox.right() != mBox.left() && objBox.left() != mBox.right()) {
-      //  continue;
-      //}
       // add history cost
       obj->getMazeIdx(objMIdx1, objMIdx2);
       gridGraph.addMarkerCostVia(objMIdx1.x(), objMIdx1.y(), objMIdx1.z());
@@ -621,7 +600,6 @@ void FlexDRWorker::route_2_x2_ripupNets(const frMarker &marker, drNet* net) {
     objBox.set(boostB.min_corner().x(), boostB.min_corner().y(), boostB.max_corner().x(), boostB.max_corner().y());
     // for pathseg-related marker, bloat marker by half width and add marker cost planar
     if (connFig->typeId() == drcPathSeg) {
-      //cout <<"@@pathseg" <<endl;
       // update marker dist
       auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
       auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);
@@ -635,7 +613,6 @@ void FlexDRWorker::route_2_x2_ripupNets(const frMarker &marker, drNet* net) {
       }
     // for via-related marker, add marker cost via
     } else if (connFig->typeId() == drcVia) {
-      //cout <<"@@via" <<endl;
       // update marker dist
       auto dx = max(max(objBox.left(),   mBox.left())   - min(objBox.right(), mBox.right()), 0);
       auto dy = max(max(objBox.bottom(), mBox.bottom()) - min(objBox.top(),   mBox.top()),   0);

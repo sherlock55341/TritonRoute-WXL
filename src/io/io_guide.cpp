@@ -26,7 +26,6 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-//#include <chrono>
 #include "io/io.h"
 
 using namespace std;
@@ -34,21 +33,16 @@ using namespace fr;
 /* note: M1 guide special treatment. search "no M1 cross-gcell routing allowed" */
 
 void io::Parser::genGuides_merge(vector<frRect> &rects, vector<map<frCoord, boost::icl::interval_set<frCoord> > > &intvs) {
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   for (auto &rect: rects) {
     frBox box;
     rect.getBBox(box);
-    //frCoord x1 = (box.lowerLeft().x()  - GCELLOFFSETX)     / GCELLGRIDX;
-    //frCoord y1 = (box.lowerLeft().y()  - GCELLOFFSETY)     / GCELLGRIDY;
     frPoint idx;
     frPoint pt(box.lowerLeft());
     design->getTopBlock()->getGCellIdx(pt, idx);
     frCoord x1 = idx.x();
     frCoord y1 = idx.y();
-    //frCoord x2 = (box.upperRight().x() - GCELLOFFSETX - 1) / GCELLGRIDX;
-    //frCoord y2 = (box.upperRight().y() - GCELLOFFSETY - 1) / GCELLGRIDY;
     pt.set(box.right() - 1, box.top() - 1);
     design->getTopBlock()->getGCellIdx(pt, idx);
     frCoord x2 = idx.x();
@@ -112,8 +106,6 @@ void io::Parser::genGuides_merge(vector<frRect> &rects, vector<map<frCoord, boos
             }
           }
           if (!haveLU) {
-            // add touching guide;
-            //cout <<"found touching guide" <<endl;
             if (lNum + 2 < (int)intvs.size()) {
               touchGuides.push_back(make_tuple(beginIdx, prevTrackIdx, trackIdx, lNum + 2));
             } else if (lNum - 2 >= 0) {
@@ -181,7 +173,6 @@ void io::Parser::genGuides_split(vector<frRect> &rects, vector<map<frCoord, boos
                   pin2GCellMap[obj].insert(make_pair(frPoint(trackIdx, it2->first), layerNum));
                 }
               }
-              //cout <<"pin split" <<endl;
             }
           }
           for (int x = beginIdx; x <= endIdx; x++) {
@@ -195,8 +186,6 @@ void io::Parser::genGuides_split(vector<frRect> &rects, vector<map<frCoord, boos
             rects.push_back(tmpRect);
           }
         } else {
-          //lineIdx.insert(beginIdx);
-          //lineIdx.insert(endIdx);
           // lower layer intersection
           if (layerNum - 2 >= 0) {
             auto nbrLayerNum = layerNum - 2;
@@ -204,7 +193,6 @@ void io::Parser::genGuides_split(vector<frRect> &rects, vector<map<frCoord, boos
                       it2 != intvs[nbrLayerNum].end() && it2->first <= endIdx; it2++) {
               if (boost::icl::contains(it2->second, trackIdx)) {
                 lineIdx.insert(it2->first); //it2->first is intersection frCoord
-                //cout <<"found split point" <<endl;
               }
             }
           }
@@ -214,7 +202,6 @@ void io::Parser::genGuides_split(vector<frRect> &rects, vector<map<frCoord, boos
                       it2 != intvs[nbrLayerNum].end() && it2->first <= endIdx; it2++) {
               if (boost::icl::contains(it2->second, trackIdx)) {
                 lineIdx.insert(it2->first);
-                //cout <<"found split point" <<endl;
               }
             }
           }
@@ -232,7 +219,6 @@ void io::Parser::genGuides_split(vector<frRect> &rects, vector<map<frCoord, boos
                   pin2GCellMap[obj].insert(make_pair(frPoint(trackIdx, it2->first), layerNum));
                 }
               }
-              //cout <<"pin split" <<endl;
             }
           }
           // add rect
@@ -287,15 +273,11 @@ void io::Parser::genGuides_gCell2TermMap(map<pair<frPoint, frLayerNum>, set<frBl
         if (enableOutput) {
           cout <<"  box " <<box <<endl;
         }
-        //frCoord x1 = (box.lowerLeft().x() - 1  - GCELLOFFSETX) / GCELLGRIDX;
-        //frCoord y1 = (box.lowerLeft().y() - 1  - GCELLOFFSETY) / GCELLGRIDY;
         frPoint idx;
         frPoint pt(box.left() - 1, box.bottom() - 1);
         design->getTopBlock()->getGCellIdx(pt, idx);
         frCoord x1 = idx.x();
         frCoord y1 = idx.y();
-        //frCoord x2 = (box.upperRight().x()     - GCELLOFFSETX) / GCELLGRIDX;
-        //frCoord y2 = (box.upperRight().y()     - GCELLOFFSETY) / GCELLGRIDY;
         pt.set(box.upperRight());
         design->getTopBlock()->getGCellIdx(pt, idx);
         frCoord x2 = idx.x();
@@ -312,8 +294,8 @@ void io::Parser::genGuides_gCell2TermMap(map<pair<frPoint, frLayerNum>, set<frBl
         }
 
         bool condition3 = false; // GR implies wrongway connection but technology does not allow
-        if ((layer->getDir() == frcVertPrefRoutingDir && (!tech->useNonPreferredTracks() /*|| layer->getLef58RectOnlyConstraint()*/) && box.left() == gcellBox.left()) ||
-            (layer->getDir() == frcHorzPrefRoutingDir && (!tech->useNonPreferredTracks() /*|| layer->getLef58RectOnlyConstraint()*/) && box.bottom() == gcellBox.bottom())) {
+        if ((layer->getDir() == frcVertPrefRoutingDir && (!tech->useNonPreferredTracks() ) && box.left() == gcellBox.left()) ||
+            (layer->getDir() == frcHorzPrefRoutingDir && (!tech->useNonPreferredTracks() ) && box.bottom() == gcellBox.bottom())) {
           condition3 = true;
         }
         for (int x = x1; x <= x2; x++) {
@@ -333,7 +315,6 @@ void io::Parser::genGuides_gCell2TermMap(map<pair<frPoint, frLayerNum>, set<frBl
                 cout <<" (x,y,lNum) = (" <<x <<", " <<y <<", " <<lNum <<")" <<endl;
               }
             }
-            //pin2GCellMap[origTerm].insert(make_pair(frPoint(x,y), lNum));
           }
         }
       } else {
@@ -347,17 +328,10 @@ void io::Parser::genGuides_gCell2TermMap(map<pair<frPoint, frLayerNum>, set<frBl
 void io::Parser::genGuides_gCell2PinMap(frNet* net, map<pair<frPoint, frLayerNum>, set<frBlockObject*, frBlockObjectComp> > &gCell2PinMap,
     map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2GCellMap) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   for (auto &instTerm: net->getInstTerms()) {
     if (enableOutput) {
       cout <<"instTerm " <<instTerm->getInst()->getName() <<"/" <<instTerm->getTerm()->getName() <<endl;
     }
-    //frTransform xform;
-    //instTerm->getInst()->getTransform(xform);
-    //frBox   mbox;
-    //instTerm->getInst()->getRefBlock()->getBoundaryBBox(mbox);
-    //frPoint size(mbox.right(), mbox.top());
-    //xform.updateXform(size);
     frTransform xform;
     instTerm->getInst()->getUpdatedXform(xform);
     auto origTerm = instTerm->getTerm();
@@ -370,10 +344,6 @@ void io::Parser::genGuides_gCell2PinMap(frNet* net, map<pair<frPoint, frLayerNum
     } else {
       genGuides_gCell2TermMap(gCell2PinMap, pin2GCellMap, term, instTerm);
     }
-    //if (pin2GCellMap.find(origTerm) == pin2GCellMap.end() || pin2GCellMap[origTerm].empty()) {
-    //  cout <<"Error: gcell not cover " <<instTerm->getInst()->getName() <<"/" <<origTerm->getName() <<endl;
-    //  exit(1);
-    //}
   }
   for (auto &term: net->getTerms()) {
     if (enableOutput) {
@@ -386,39 +356,27 @@ void io::Parser::genGuides_gCell2PinMap(frNet* net, map<pair<frPoint, frLayerNum
     } else {
       genGuides_gCell2TermMap(gCell2PinMap, pin2GCellMap, term, term);
     }
-    //if (pin2GCellMap.find(term) == pin2GCellMap.end() || pin2GCellMap[term].empty()) {
-    //  cout <<"Error: gcell not cover PIN/" <<term->getName() <<endl;
-    //  exit(1);
-    //}
   }
 }
 
 bool io::Parser::genGuides_gCell2APInstTermMap(map<pair<frPoint, frLayerNum>, set<frBlockObject*, frBlockObjectComp> > &gCell2PinMap, 
                                                map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2GCellMap, 
                                                frInstTerm* instTerm) {
-  // bool enableOutput = false;
   bool isSuccess = false;
-  //bool enableOutput = true;
 
   if (!instTerm) {
     return isSuccess;
   }
 
   // ap
-  // frTransform instXform; // (0,0), frcR0
   frTransform shiftXform;
   frTransform xform;
   instTerm->getInst()->getUpdatedXform(xform);
   frTerm* trueTerm = instTerm->getTerm();
-  // frTerm* origTerm = instTerm->getTerm();
-  // auto uTerm = make_unique<frTerm>(*origTerm, xform);
-  // auto uTerm = make_unique<frTerm>(*origTerm, xform);
-  // auto trueTerm = uTerm.get();
   string  name;
   frInst* inst = instTerm->getInst();
   inst->getTransform(shiftXform);
   shiftXform.set(frOrient(frcR0));
-  // inst->getUpdatedXform(instXform);
 
   int pinIdx = 0;
   int pinAccessIdx = (inst) ? inst->getPinAccessIdx() : -1;
@@ -464,9 +422,7 @@ bool io::Parser::genGuides_gCell2APInstTermMap(map<pair<frPoint, frLayerNum>, se
 bool io::Parser::genGuides_gCell2APTermMap(map<pair<frPoint, frLayerNum>, set<frBlockObject*, frBlockObjectComp> > &gCell2PinMap, 
                                            map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2GCellMap, 
                                            frTerm* term) {
-  // bool enableOutput = false;
   bool isSuccess = false;
-  //bool enableOutput = true;
 
   if (!term) {
     return isSuccess;
@@ -476,14 +432,10 @@ bool io::Parser::genGuides_gCell2APTermMap(map<pair<frPoint, frLayerNum>, set<fr
   frTerm* trueTerm = term;
 
   int pinIdx = 0;
-  // int pinAccessIdx = (inst) ? inst->getPinAccessIdx() : -1;
   int pinAccessIdx = 0;
   int succesPinCnt = 0;
   for (auto &pin: trueTerm->getPins()) {
     frAccessPoint* prefAp = nullptr;
-    // if (inst) {
-    //   prefAp = (instTerm->getAccessPoints())[pinIdx];
-    // }
     if (!pin->hasPinAccess()) {
       continue;
     }
@@ -534,12 +486,6 @@ void io::Parser::genGuides_addCoverGuide(frNet *net, vector<frRect> &rects) {
   for (auto &term: net->getTerms()) {
     terms.push_back(term);
   }
-
-  // auto &gp = design->getTopBlock()->getGCellPatterns();
-  // auto &xgp = gp[0];
-  // auto &ygp = gp[1];
-  // frCoord GCELLGRIDX   = xgp.getSpacing();
-  // frCoord GCELLGRIDY   = ygp.getSpacing();
 
   for (auto term: terms) {
     // ap
@@ -592,13 +538,8 @@ void io::Parser::genGuides_addCoverGuide(frNet *net, vector<frRect> &rects) {
         frPoint idx;
         frBox llBox, urBox;
         design->getTopBlock()->getGCellIdx(bp, idx);
-        // if (tech->isGF14()) {
           design->getTopBlock()->getGCellBox(frPoint(idx.x() - 1, idx.y() - 1), llBox);
           design->getTopBlock()->getGCellBox(frPoint(idx.x() + 1, idx.y() + 1), urBox);
-        // } else {
-          // design->getTopBlock()->getGCellBox(frPoint(idx.x(), idx.y()), llBox);
-          // design->getTopBlock()->getGCellBox(frPoint(idx.x(), idx.y()), urBox);
-        // }
         frBox coverBox(llBox.left(), llBox.bottom(), urBox.right(), urBox.top());
         frLayerNum beginLayerNum, endLayerNum;
         beginLayerNum = bNum;
@@ -618,41 +559,28 @@ void io::Parser::genGuides_addCoverGuide(frNet *net, vector<frRect> &rects) {
       pinIdx++;
     }
 
-    // if (dPin->getAccessPatterns().empty()) {
-    //   // initNet_termGenAp_new(dPin.get());
-    //   if (dPin->getAccessPatterns().empty()) {
-    //     cout <<endl <<"Error: pin " <<name <<" still does not have temp ap" <<endl;
-    //     exit(1);
-    //   } 
-    // }
   }
  
 }
 
 void io::Parser::genGuides(frNet *net, vector<frRect> &rects) {
-  //bool enableOutput = true;
   bool enableOutput = false;
-  // cout <<"net " <<net->getName() <<endl <<flush;
   net->clearGuides();
   vector<map<frCoord, boost::icl::interval_set<frCoord> > > intvs(tech->getLayers().size());
   if (tech->isGF14()) {
     genGuides_addCoverGuide(net, rects);
   }
   genGuides_merge(rects, intvs); // merge and add touching guide
-  //cout <<"merge done" <<endl <<flush;
   
   // gcell to pin map
   map<pair<frPoint, frLayerNum>, set<frBlockObject*, frBlockObjectComp> > gCell2PinMap;
   map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> pin2GCellMap; 
   genGuides_gCell2PinMap(net, gCell2PinMap, pin2GCellMap);
-  //cout <<"gcell2pin map done" <<endl <<flush;
   genGuides_initPin2GCellMap(net, pin2GCellMap);
-  //cout <<"init pin2gcell done" <<endl <<flush;
 
   bool retry = false;
   while(1) {
     genGuides_split(rects, intvs, gCell2PinMap, pin2GCellMap, retry); //split on LU intersecting guides and pins
-    //cout <<"split done" <<endl <<flush;
 
     // filter pin2GCellMap with aps
     
@@ -694,7 +622,6 @@ void io::Parser::genGuides(frNet *net, vector<frRect> &rects) {
       }
     }
     
-
     if (pin2GCellMap.empty()) {
       cout <<"Error: genGuides empty pin2GCellMap" <<endl; 
       cout <<" gcell2pin.size() = " <<gCell2PinMap.size() <<endl;
@@ -718,12 +645,10 @@ void io::Parser::genGuides(frNet *net, vector<frRect> &rects) {
     int gCnt = 0;
     int nCnt = 0;
     genGuides_buildNodeMap(nodeMap, gCnt, nCnt, rects, pin2GCellMap);
-    //cout <<"build node map done" <<endl <<flush;
 
     vector<bool> adjVisited;
     vector<int>  adjPrevIdx;
     if (genGuides_astar(net, adjVisited, adjPrevIdx, nodeMap, gCnt, nCnt, false, retry)) {
-      //cout <<"astar done" <<endl <<flush;
       genGuides_final(net, rects, adjVisited, adjPrevIdx, gCnt, nCnt, pin2GCellMap);
       break;
     } else {
@@ -745,23 +670,17 @@ void io::Parser::genGuides(frNet *net, vector<frRect> &rects) {
       }
     }
     //build guide
-    //map<int, int> pinGuideResidency;
-    //genGuides_final(net, rects, adjVisited, adjPrevIdx, gCnt, nCnt, pin2GCellMap);
-    //cout <<"final done" <<endl <<flush;
-    //break;
   }
 }
 
 void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool> &adjVisited, vector<int> &adjPrevIdx, int gCnt, int nCnt,
                                  map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2GCellMap) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   vector<frBlockObject*> pin2ptr;
   for (auto &[obj, idxS]: pin2GCellMap) {
     pin2ptr.push_back(obj);
   }
   // find pin in which guide
-  //vector<vector<int> > pinIdx2Guides(nCnt - gCnt);
   vector<vector<pair<frPoint, frLayerNum> > > pinIdx2GCellUpdated(nCnt - gCnt);
   vector<vector<int> > guideIdx2Pins(gCnt);
   for (int i = 0; i < (int)adjPrevIdx.size(); i++) {
@@ -771,7 +690,6 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
     if (i < gCnt && adjPrevIdx[i] >= gCnt) {
       // pin idx = adjPrevIdx[i] - gCnt
       // guide idx = i
-      //pinInGuides[adjPrevIdx[i] - gCnt].push_back(i);
       auto pinIdx = adjPrevIdx[i] - gCnt;
       auto guideIdx = i;
       frBox box;
@@ -779,7 +697,6 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
       rect.getBBox(box);
       auto lNum = rect.getLayerNum();
       auto obj = pin2ptr[pinIdx];
-      //cout <<" pin1 id " <<adjPrevIdx[i] <<" prev " <<i <<endl;
       if (pin2GCellMap[obj].find(make_pair(box.lowerLeft(), lNum)) != pin2GCellMap[obj].end()) {
         pinIdx2GCellUpdated[pinIdx].push_back(make_pair(box.lowerLeft(), lNum));
       } else if (pin2GCellMap[obj].find(make_pair(box.upperRight(), lNum)) != pin2GCellMap[obj].end()) {
@@ -791,7 +708,6 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
     } else if (i >= gCnt && adjPrevIdx[i] >= 0 && adjPrevIdx[i] < gCnt) {
       // pin idx = i
       // guide idx = adjPrevIdx[i]
-      //pinInGuides[i - gCnt].push_back(adjPrevIdx[i]);
       auto pinIdx = i - gCnt;
       auto guideIdx = adjPrevIdx[i];
       frBox box;
@@ -799,7 +715,6 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
       rect.getBBox(box);
       auto lNum = rect.getLayerNum();
       auto obj = pin2ptr[pinIdx];
-      //cout <<" pin2 id " <<i <<" prev " <<adjPrevIdx[i] <<endl;
       if (pin2GCellMap[obj].find(make_pair(box.lowerLeft(), lNum)) != pin2GCellMap[obj].end()) {
         pinIdx2GCellUpdated[pinIdx].push_back(make_pair(box.lowerLeft(), lNum));
       } else if (pin2GCellMap[obj].find(make_pair(box.upperRight(), lNum)) != pin2GCellMap[obj].end()) {
@@ -816,14 +731,11 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
     }
   }
   
-
   map<pair<frPoint, frLayerNum>, set<int> > updatedNodeMap;
   // pinIdx2GCellUpdated tells pin residency in gcell
   for (int i = 0; i < nCnt - gCnt; i++) {
     auto obj = pin2ptr[i];
     for (auto &[pt, lNum]: pinIdx2GCellUpdated[i]) {
-      //frPoint absPt(pt.x() * GCELLGRIDX + GCELLOFFSETX + GCELLGRIDX / 2,
-      //              pt.y() * GCELLGRIDY + GCELLOFFSETY + GCELLGRIDY / 2);
       frPoint absPt;
       design->getTopBlock()->getGCellCenter(pt, absPt);
       tmpGRPins.push_back(make_pair(obj, absPt));
@@ -842,8 +754,6 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
     rect.getBBox(box);
     updatedNodeMap[make_pair(frPoint(box.left(),  box.bottom()), rect.getLayerNum())].insert(i);
     updatedNodeMap[make_pair(frPoint(box.right(), box.top()),    rect.getLayerNum())].insert(i);
-    //cout <<"add guide " <<i <<" to " <<frPoint(box.left(),  box.bottom()) <<" " <<rect.getLayerNum() <<endl;
-    //cout <<"add guide " <<i <<" to " <<frPoint(box.right(), box.top())    <<" " <<rect.getLayerNum() <<endl;
   }
   for (auto &[pr, idxS]: updatedNodeMap) {
     auto &[pt, lNum] = pr;
@@ -882,18 +792,13 @@ void io::Parser::genGuides_final(frNet *net, vector<frRect> &rects, vector<bool>
     }
     auto guide = make_unique<frGuide>();
     frPoint begin, end;
-    //begin.set(box.left()   * GCELLGRIDX + GCELLOFFSETX + GCELLGRIDX / 2, 
-    //          box.bottom() * GCELLGRIDY + GCELLOFFSETY + GCELLGRIDY / 2);
     design->getTopBlock()->getGCellCenter(box.lowerLeft(), begin);
-    //end.set(box.right() * GCELLGRIDX + GCELLOFFSETX + GCELLGRIDX / 2, 
-    //        box.top()   * GCELLGRIDY + GCELLOFFSETY + GCELLGRIDY / 2);
     design->getTopBlock()->getGCellCenter(box.upperRight(), end);
     guide->setPoints(begin, end);
     guide->setBeginLayerNum(rect.getLayerNum());
     guide->setEndLayerNum(rect.getLayerNum());
     guide->addToNet(net);
     net->addGuide(guide);
-    //cout <<"add guide " <<begin <<" " <<end <<" " <<rect.getLayerNum() <<endl;
   }
 }
 
@@ -901,7 +806,6 @@ void io::Parser::genGuides_buildNodeMap(map<pair<frPoint, frLayerNum>, set<int> 
                                         vector<frRect> &rects, map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2GCellMap) {
   bool enableOutput = false;
   // guideIdx
-  //map<pair<frPoint, frLayerNum>, set<int> > nodeMap;
   for (int i = 0; i < (int)rects.size(); i++) {
     auto &rect = rects[i];
     frBox box;
@@ -938,7 +842,6 @@ void io::Parser::genGuides_buildNodeMap(map<pair<frPoint, frLayerNum>, set<int> 
 bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<int> &adjPrevIdx, 
                                  map<pair<frPoint, frLayerNum>, set<int> > &nodeMap, int &gCnt, int &nCnt,
                                  bool forceFeedThrough, bool retry) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   // a star search
 
@@ -949,8 +852,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
   adjPrevIdx.clear();
   adjVisited.resize(nCnt, false);
   adjPrevIdx.resize(nCnt, -1);
-  //vector<bool> adjVisited(nCnt, false);
-  //vector<int>  adjPrevIdx(nCnt, -1);
   for (auto &[pr, idxS]: nodeMap) {
     auto &[pt, lNum] = pr;
     for (auto it1 = idxS.begin(); it1 != idxS.end(); it1++) {
@@ -970,7 +871,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
             adjVec[idx1].push_back(idx2);
             adjVec[idx2].push_back(idx1);
           }
-          //cout <<"add edge1 " <<idx1 <<" " <<idx2 <<endl;
         // one pin, one gcell
         } else {
           auto gIdx = min(idx1, idx2);
@@ -982,11 +882,9 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
           } else {
             if (pIdx == gCnt) {
               adjVec[pIdx].push_back(gIdx);
-              //cout <<"add edge2 " <<pIdx <<" " <<gIdx <<endl;
             // only in edge
             } else {
               adjVec[gIdx].push_back(pIdx);
-              //cout <<"add edge3 " <<gIdx <<" " <<pIdx <<endl;
             }
           }
         }
@@ -997,8 +895,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
           if (nbrIdx < gCnt) {
             adjVec[idx1].push_back(nbrIdx);
             adjVec[nbrIdx].push_back(idx1);
-            //cout <<"add edge4 " <<idx1 <<" " <<nbrIdx <<endl;
-            //cout <<"add edge5 " <<nbrIdx <<" " <<idx1 <<endl;
           }
         }
       }
@@ -1018,11 +914,8 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
     }
   };
   for (int findNode = gCnt; findNode < nCnt - 1; findNode++) {
-    //adjVisited = onPathIdx;
-    //cout <<"finished " <<findNode <<" nodes" <<endl;
     priority_queue<wf> pq;
     if (enableOutput) {
-      //cout <<"visit";
     }
     if (findNode == gCnt) {
       // push only first pin into pq
@@ -1030,7 +923,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
     } else {
       // push every visited node into pq
       for (int i = 0; i < nCnt; i++) {
-        //if (adjVisited[i]) {
         if (onPathIdx[i]) {
           // penalize feedthrough in normal mode
           if (ALLOW_PIN_AS_FEEDTHROUGH && i >= gCnt) {
@@ -1055,7 +947,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
         adjVisited[wfront.nodeIdx] = true;
         adjPrevIdx[wfront.nodeIdx] = wfront.prevIdx;
         if (enableOutput) {
-          //cout <<" " <<wfront.nodeIdx <<" (" <<wfront.cost <<"," <<wfront.prevIdx <<")" <<" exit" <<endl;
           cout <<"visit " <<wfront.nodeIdx <<" (" <<wfront.cost <<"," <<wfront.prevIdx <<")" <<" exit" <<endl;
         }
         lastNodeIdx = wfront.nodeIdx;
@@ -1064,7 +955,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
       adjVisited[wfront.nodeIdx] = true;
       adjPrevIdx[wfront.nodeIdx] = wfront.prevIdx;
       if (enableOutput) {
-        //cout <<" " <<wfront.nodeIdx <<" (" <<wfront.cost <<"," <<wfront.prevIdx <<")";
         cout <<"visit " <<wfront.nodeIdx <<" (" <<wfront.cost <<"," <<wfront.prevIdx <<")" <<endl;
       }
       // visit other nodes
@@ -1116,13 +1006,6 @@ bool io::Parser::genGuides_astar(frNet* net, vector<bool> &adjVisited, vector<in
   // fallback to feedthrough in next iter
   if (pinVisited != nCnt - gCnt && !ALLOW_PIN_AS_FEEDTHROUGH && !forceFeedThrough && retry) {
     cout <<"Warning: " <<net->getName() <<" " <<nCnt - gCnt - pinVisited <<" pin not visited, fall back to feedrough mode" <<endl;
-    //if (enableOutput) {
-    //  for (int i = gCnt; i < nCnt; i++) {
-    //    if (!adjVisited[i]) {
-    //      cout <<"  pin id = " <<i <<endl;
-    //    }
-    //  }
-    //}
   }
 
   if (pinVisited == nCnt - gCnt) {

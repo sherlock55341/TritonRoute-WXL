@@ -37,11 +37,9 @@ using namespace fr;
 void FlexGRCMap::initFrom3D(FlexGRCMap *cmap3D) {
   // fake zMap
   zMap[0] = frcNonePrefRoutingDir;
-  // numLayers = 1;
 
   // resize cmap
   unsigned size = xgp->getCount() * ygp->getCount();
-  // cout << "size = " << size << endl << flush;
   bits.resize(size, 0);
 
   // init supply / demand (from 3D cmap)
@@ -54,17 +52,13 @@ void FlexGRCMap::initFrom3D(FlexGRCMap *cmap3D) {
           // supply
           if (!cmap3D->hasBlock(xIdx, yIdx, zIdx, frDirEnum::E)) {
             auto supply2D = getSupply(xIdx, yIdx, 0, frDirEnum::E);
-            // auto supply3D = (zIdx != cmap3D->getZMap().size() - 1) ? cmap3D->getSupply(xIdx, yIdx, zIdx, frDirEnum::E) : 0;
             auto supply3D = cmap3D->getSupply(xIdx, yIdx, zIdx, frDirEnum::E);
             setSupply(xIdx, yIdx, 0, frDirEnum::E, supply2D + supply3D);
             // demand
             auto rawDemand2D = getRawDemand(xIdx, yIdx, 0, frDirEnum::E);
             auto rawDemand3D = cmap3D->getRawDemand(xIdx, yIdx, zIdx, frDirEnum::E);
             setRawDemand(xIdx, yIdx, 0, frDirEnum::E, rawDemand2D + rawDemand3D);
-            // // block
-            // if (getDemand(xIdx, yIdx, 0, frDirEnum::E) >= getSupply(xIdx, yIdx, 0, frDirEnum::E)) {
-            //   setBlock(xIdx, yIdx, 0, frDirEnum::E, true);
-            // }
+            // block
           }
         }
       }
@@ -74,17 +68,13 @@ void FlexGRCMap::initFrom3D(FlexGRCMap *cmap3D) {
           // supply
           if (!cmap3D->hasBlock(xIdx, yIdx, zIdx, frDirEnum::N)) {
             auto supply2D = getSupply(xIdx, yIdx, 0, frDirEnum::N);
-            // auto supply3D = (zIdx != cmap3D->getZMap().size() - 1) ? cmap3D->getSupply(xIdx, yIdx, zIdx, frDirEnum::N) : 0;
             auto supply3D = cmap3D->getSupply(xIdx, yIdx, zIdx, frDirEnum::N);
             setSupply(xIdx, yIdx, 0, frDirEnum::N, supply2D + supply3D);
             // demand
             auto rawDemand2D = getRawDemand(xIdx, yIdx, 0, frDirEnum::N);
             auto rawDemand3D = cmap3D->getRawDemand(xIdx, yIdx, zIdx, frDirEnum::N);
             setRawDemand(xIdx, yIdx, 0, frDirEnum::N, rawDemand2D + rawDemand3D);
-            // // block
-            // if (getDemand(xIdx, yIdx, 0, frDirEnum::N) >= getSupply(xIdx, yIdx, 0, frDirEnum::N)) {
-            //   setBlock(xIdx, yIdx, 0, frDirEnum::N, true);
-            // }
+            // block
           }
         }
       }
@@ -128,10 +118,7 @@ void FlexGRCMap::init() {
   // init supply (only for pref routing direction)
   unsigned cmapLayerIdx = 0;
   for (auto &[layerIdx, dir]: zMap) {
-    // // ignore top-most routing layer
-    // if (cmapLayerIdx == zMap.size() - 1) {
-    //   continue;
-    // }
+    // ignore top-most routing layer
     if (dir == frPrefRoutingDirEnum::frcHorzPrefRoutingDir) {
       for (unsigned yIdx = 0; yIdx < ygp->getCount(); yIdx++) {
         frBox startGCellBox;
@@ -196,7 +183,6 @@ void FlexGRCMap::init() {
         
         for (unsigned xIdx = 0; xIdx < xgp->getCount(); xIdx++) {
           // add initial demand
-          // addRawDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::E, 1);
           // add blocked track demand
           design->getTopBlock()->getGCellBox(frPoint(xIdx, yIdx), currGCellBox);
           queryResult.clear();
@@ -205,9 +191,6 @@ void FlexGRCMap::init() {
           
           addDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::E, numBlkTracks);
 
-          // if (getDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::E) >= getSupply(xIdx, yIdx, cmapLayerIdx, frDirEnum::E)) {
-          //   setBlock(xIdx, yIdx, cmapLayerIdx, frDirEnum::E, true);
-          // }
         }
       }
     } else if (dir == frPrefRoutingDirEnum::frcVertPrefRoutingDir) {
@@ -221,7 +204,6 @@ void FlexGRCMap::init() {
 
         for (unsigned yIdx = 0; yIdx < ygp->getCount(); yIdx++) {
           // add initial demand
-          // addRawDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::N, 1);
           // add blocked track demand
           design->getTopBlock()->getGCellBox(frPoint(xIdx, yIdx), currGCellBox);
           queryResult.clear();
@@ -229,9 +211,6 @@ void FlexGRCMap::init() {
           numBlkTracks = getNumBlkTracks(false, layerIdx, trackLocs, queryResult, width);
 
           addDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::N, numBlkTracks);
-          // if (getDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::N) >= getSupply(xIdx, yIdx, cmapLayerIdx, frDirEnum::N)) {
-          //   setBlock(xIdx, yIdx, cmapLayerIdx, frDirEnum::N, true);
-          // }
         }
       }
     }
@@ -320,7 +299,6 @@ unsigned FlexGRCMap::getNumBlkTracks(bool isHorz, frLayerNum lNum, const set<frC
     if (obj->typeId() == frcBlockage || obj->typeId() == frcInstBlockage) {
       auto inst = (static_cast<frInstBlockage*>(obj))->getInst();
       if (inst->getRefBlock()->getMacroClass() == MacroClassEnum::BLOCK) {
-        // actBloatDist = calcBloatDist(obj, lNum, boostB);
         // currently hack to prevent via EOL violation from above / below layer (see TA prevention for prl)
         actBloatDist = 1.5 * layer->getPitch();
       }
@@ -481,7 +459,6 @@ unsigned FlexGRCMap::getNumTracks(const vector<unique_ptr<frTrackPattern> > &tps
       }
     }
     if (startCoord != INT_MAX) {
-      // numTrack = 1;
       numTrack += (high - startCoord) / line2ViaPitch;
       if ((high - startCoord) % line2ViaPitch == 0) {
         numTrack--;
@@ -521,7 +498,6 @@ void FlexGRCMap::print(bool isAll, const std::string& outputPath) {
     cout << "#     Area              demand/supply tracks\n";
   }
 
-  // cout << "     Area              Density  demand/supply tracks\n";
   for (auto &[layerNum, dir]: zMap) {
     if (congMap.is_open()) {
       congMap << "----------------------" << design->getTech()->getLayer(layerNum)->getName() << "----------------------\n";
@@ -551,7 +527,6 @@ void FlexGRCMap::print(bool isAll, const std::string& outputPath) {
                  << "\n";
           }
 
-          
         }
       }
     }

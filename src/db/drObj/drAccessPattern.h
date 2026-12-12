@@ -218,7 +218,4 @@ namespace fr {
   };
 }
 
-
-
-
 #endif

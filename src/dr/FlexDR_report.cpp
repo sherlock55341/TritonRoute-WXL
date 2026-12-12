@@ -204,9 +204,6 @@ void FlexDR::reportDRC() {
               break;
             case frcInstTerm: {
               frInstTerm* instTerm = (static_cast<frInstTerm*>(src));
-              // drcRpt << instTerm->getInst()->getName()
-                     // << "/" << instTerm->getTerm()->getName() << " ";
-              //drcRpt << "Pin of Cell " << instTerm->getInst()->getName() << " ";
               drcRpt <<instTerm->getInst()->getName() <<"/" <<instTerm->getTerm()->getName() << " ";
               break;
             }
@@ -217,9 +214,6 @@ void FlexDR::reportDRC() {
             }
             case frcInstBlockage: {
               frInstBlockage* instBlockage = (static_cast<frInstBlockage*>(src));
-              // drcRpt << instTerm->getInst()->getName()
-                     // << "/" << instTerm->getTerm()->getName() << " ";
-              //drcRpt << "Blockage of Cell " << instBlockage->getInst()->getName() << " ";
               drcRpt <<instBlockage->getInst()->getName() <<"/OBS" << " ";
               break;
             }

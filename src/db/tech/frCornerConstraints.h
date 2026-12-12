@@ -193,7 +193,6 @@ namespace fr {
     bool sameXY; // indicate whether horz spacing == vert spacing // for write LEF some day
   };
 
-
   class frLef58CornerSpacingSpacingConstraint : public frConstraint {
   public:
     // constructor

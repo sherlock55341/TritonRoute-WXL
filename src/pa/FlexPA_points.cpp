@@ -112,7 +112,6 @@ void FlexPA::addGridCoordinates(map<frCoord, int> &coords, const map<frCoord, in
 
 // will not generate center for wider edge
 void FlexPA::addCenterCoordinates(map<frCoord, int> &coords, frLayerNum layerNum, frCoord low, frCoord high) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   // if touching two tracks, then no center??
   int cnt = 0;
@@ -128,9 +127,6 @@ void FlexPA::addCenterCoordinates(map<frCoord, int> &coords, frLayerNum layerNum
   if (cnt >= 2) {
     return;
   }
-  //if (high - low > 3 * (frCoord)(getDesign()->getTech()->getLayer(layerNum)->getWidth())) {
-  //  return;
-  //}
 
   frCoord manuGrid = getDesign()->getTech()->getManufacturingGrid();
   frCoord coord = (low + high) / 2 / manuGrid * manuGrid;
@@ -192,7 +188,6 @@ void FlexPA::addAccessPointGrid(AccessPoints &aps, AccessLocations &apset,
                                 frLayerNum layerNum, bool allowPlanar, bool allowVia, bool isLayer1Horz,
                                 const map<frCoord, int> &xCoords, const map<frCoord, int> &yCoords,
                                 int lowerType, int upperType) {
-  // build points;
   for (auto &[xCoord, costX]: xCoords) {
     for (auto &[yCoord, costY]: yCoords) {
       // lower full/half/center
@@ -230,14 +225,12 @@ void FlexPA::addEnclosureCoordinates(map<frCoord, int> &coords, const gtl::recta
     auto viaWidth  = box.right() - box.left();
     auto viaHeight = box.top()   - box.bottom();
     if (viaWidth > rectWidth || viaHeight > rectHeight) {
-      //cout <<"@@@" <<viaDef->getName() <<" rect " <<rectWidth <<" " <<rectHeight <<" via " <<viaWidth <<" " <<viaHeight <<endl;
       continue;
     }
     if (isCurrLayerHorz) {
       auto coord = gtl::yh(rect) - (box.top() - 0);
       auto it = coords.find(coord);
       if (it == coords.end()) {
-        //cout << coord / 2000.0 <<endl;
         coords.insert(make_pair(coord, 3));
       } else {
         coords[coord] = std::min(coords[coord], 3);
@@ -245,7 +238,6 @@ void FlexPA::addEnclosureCoordinates(map<frCoord, int> &coords, const gtl::recta
       coord = gtl::yl(rect) + (0 - box.bottom());
       it = coords.find(coord);
       if (it == coords.end()) {
-        //cout << coord / 2000.0 <<endl;
         coords.insert(make_pair(coord, 3));
       } else {
         coords[coord] = std::min(coords[coord], 3);
@@ -254,7 +246,6 @@ void FlexPA::addEnclosureCoordinates(map<frCoord, int> &coords, const gtl::recta
       auto coord = gtl::xh(rect) - (box.right() - 0);
       auto it = coords.find(coord);
       if (it == coords.end()) {
-        //cout << coord / 2000.0 <<endl;
         coords.insert(make_pair(coord, 3));
       } else {
         coords[coord] = std::min(coords[coord], 3);
@@ -262,7 +253,6 @@ void FlexPA::addEnclosureCoordinates(map<frCoord, int> &coords, const gtl::recta
       coord = gtl::xl(rect) + (0 - box.left());
       it = coords.find(coord);
       if (it == coords.end()) {
-        //cout << coord / 2000.0 <<endl;
         coords.insert(make_pair(coord, 3));
       } else {
         coords[coord] = std::min(coords[coord], 3);
@@ -354,14 +344,7 @@ void FlexPA::generateRectAccess(AccessPoints &aps, AccessLocations &apset,
         yCoords[yCoord] = 0;
       }
     } else {
-      // addGridCoordinates(xCoords, layer1TrackCoords, gtl::xl(rect), gtl::xh(rect));
       addGridCoordinates(yCoords, layer2TrackCoords, gtl::yl(rect), gtl::yh(rect));
-      // if (lowerType >= 2) {
-      //   addCenterCoordinates(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
-      // }
-      // if (lowerType >= 3) {
-      //   addEnclosureCoordinates(xCoords, rect, layerNum, isLayer1Horz);
-      // }
       if (upperType >= 2) {
         addCenterCoordinates(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
       }
@@ -382,8 +365,6 @@ void FlexPA::generateLayerAccess(AccessPoints &aps, AccessLocations &apset,
                                  frPin* pin, frInstTerm* instTerm,
                                  const gtl::polygon_90_set_data<frCoord> &layerShapes,
                                  frLayerNum layerNum, bool allowVia, int lowerType, int upperType) {
-  //bool enableOutput = false;
-  //bool enableOutput = true;
   if (getDesign()->getTech()->getLayer(layerNum)->getType() != frLayerTypeEnum::ROUTING) {
     return;
   }
@@ -418,7 +399,6 @@ void FlexPA::generatePinAccess(AccessPoints &aps, AccessLocations &apset,
                                const vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
                                int lowerType, int upperType) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   // only VIA_ACCESS_LAYERNUM layer can have via access
   bool allowVia = true;
   frLayerNum layerNum = (int)pinShapes.size() - 1;
@@ -429,9 +409,7 @@ void FlexPA::generatePinAccess(AccessPoints &aps, AccessLocations &apset,
       allowVia = false;
     }
     if (!it->empty() && getDesign()->getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
-      //cout <<"via layernum = " <<layerNum <<endl;
       generateLayerAccess(aps, apset, pin, instTerm, *it, layerNum, allowVia, lowerType, upperType);
-      // allowVia = false;
     }
     layerNum--;
   }

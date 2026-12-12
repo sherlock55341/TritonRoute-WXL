@@ -30,14 +30,12 @@
 #include <chrono>
 #include <iostream>
 #include <boost/graph/connected_components.hpp>
-//#include <boost/property_map/property_map.hpp>
 #include "global.h"
 #include "io/io.h"
 #include "frBaseTypes.h"
 #include <fstream>
 #include <sstream>
 
-//#include "frGuidePrep.h"
 using namespace std;
 using namespace fr;
 using namespace boost::polygon::operators;
@@ -62,9 +60,7 @@ bool io::Parser::initDefaultVias(bool generateVias) {
     }
     if (!layerNum2ViaDefs[layerNum][1].empty()) {
       auto defaultSingleCutVia = (layerNum2ViaDefs[layerNum][1].begin())->second;
-      // if (tech->getLayer(layerNum)->getDefaultViaDef() == nullptr) {
         tech->getLayer(layerNum)->setDefaultViaDef(defaultSingleCutVia);
-      // }
     } else {
       if (layerNum >= tech->bottomRoutingLayer()) {
         std::cout << "Error: " << tech->getLayer(layerNum)->getName() << " does not have single-cut via\n";
@@ -181,7 +177,6 @@ void io::Parser::initConstraintLayerIdx() {
     // reset same-net if diff-net does not exist
     for (int i = 0; i < (int)interLayerCutSpacingConstraints.size(); i++) {
       if (interLayerCutSpacingConstraints[i] == nullptr) {
-        // cout << i << endl << flush; 
         interLayerCutSpacingSamenetConstraints[i] = nullptr;
       } else {
         interLayerCutSpacingConstraints[i]->setSameNetConstraint(interLayerCutSpacingSamenetConstraints[i]);
@@ -304,11 +299,6 @@ void io::Parser::initDefaultVias_GF14(const string &node) {
       auto viaDef = uViaDef.get();
       if (viaDef->getCutLayerNum() == layerNum && node == "GF14_13M_3Mx_2Cx_4Kx_2Hx_2Gx_LB") {
         switch(layerNum) {
-          // case 1 : // VIA0
-          //          if (viaDef->getName() == "NR_VIA1_PH") {
-          //            tech->getLayer(layerNum)->setDefaultViaDef(viaDef);
-          //          }
-          //          break;
           case 3 : // VIA1
                    if (viaDef->getName() == "V1_0_15_0_25_VH_Vx") {
                      tech->getLayer(layerNum)->setDefaultViaDef(viaDef);
@@ -613,8 +603,6 @@ void io::Parser::writeRefDef(ReferenceDef& reference) {
 void io::Parser::postProcess(bool generateVias, ReferenceDef& reference) {
   if (tech->isGF14()) {
     generateVias = false;
-    // VIAONLY_STDCELLPIN_BOTTOMLAYERNUM = 2;
-    // VIAONLY_STDCELLPIN_TOPLAYERNUM = 2;
   }
 
   const bool addedVias = initDefaultVias(generateVias);
@@ -691,9 +679,6 @@ void io::Parser::postProcessGuide(const string& outputPath) {
       cout <<"Waring: no output guide specified, skipped writing guide" <<endl;
     }
   } else {
-    //if (verbosity > 0) {
-    //  cout <<endl <<"start writing output guide" <<endl;
-    //}
     writeGuideFile(outputPath);
   }
 }
@@ -803,7 +788,6 @@ void io::Parser::buildGCellPatterns_getWidth(frCoord &GCELLGRIDX, frCoord &GCELL
       tmpGCELLGRIDXCnt = cnt;
       tmpGCELLGRIDX = mapIt->first;
     }
-    //cout <<"X width=" <<mapIt->first <<"/" <<mapIt->second <<endl;
   }
   for (auto mapIt = guideGridYMap.begin(); mapIt != guideGridYMap.end(); ++mapIt) {
     auto cnt = mapIt->second;
@@ -811,7 +795,6 @@ void io::Parser::buildGCellPatterns_getWidth(frCoord &GCELLGRIDX, frCoord &GCELL
       tmpGCELLGRIDYCnt = cnt;
       tmpGCELLGRIDY = mapIt->first;
     }
-    //cout <<"Y width=" <<mapIt->first <<"/" <<mapIt->second <<endl;
   }
   if (tmpGCELLGRIDX != -1) {
     GCELLGRIDX = tmpGCELLGRIDX;
@@ -833,7 +816,6 @@ void io::Parser::buildGCellPatterns_getOffset(frCoord GCELLGRIDX, frCoord GCELLG
   // get GCell offset information loop
   for (auto &[netName, rects]: tmpGuides) {
     for (auto &rect: rects) {
-      //frLayerNum layerNum = rect.getLayerNum();
       frBox guideBBox;
       rect.getBBox(guideBBox);
       frCoord guideXOffset = guideBBox.left() % GCELLGRIDX;
@@ -896,21 +878,15 @@ void io::Parser::buildGCellPatterns() {
   xgp.setHorizontal(false);
   // find first coord >= dieBox.left()
   frCoord startCoordX = dieBox.left() / (frCoord)GCELLGRIDX * (frCoord)GCELLGRIDX + GCELLOFFSETX;
-  //cout <<"here " <<dieBox.left() <<" " <<GCELLGRIDX <<endl;
   if (startCoordX > dieBox.left()) {
     startCoordX -= (frCoord)GCELLGRIDX;
   }
-  // if (startCoordX < dieBox.left()) {
-  //   startCoordX += (frCoord)GCELLGRIDX;
-  // }
   xgp.setStartCoord(startCoordX);
-  //xgp.setStartCoord(GCELLOFFSETX);
   xgp.setSpacing(GCELLGRIDX);
   if ((dieBox.right() - (frCoord)GCELLOFFSETX) / (frCoord)GCELLGRIDX < 1) {
     cout <<"Error: gcell cnt < 1" <<endl;
     exit(1);
   }
-  //xgp.setCount((dieBox.right() - GCELLOFFSETX) / GCELLGRIDX + 1);
   xgp.setCount((dieBox.right() - (frCoord)startCoordX) / (frCoord)GCELLGRIDX);
   
   frGCellPattern ygp;
@@ -920,17 +896,12 @@ void io::Parser::buildGCellPatterns() {
   if (startCoordY > dieBox.bottom()) {
     startCoordY -= (frCoord)GCELLGRIDY;
   }
-  // if (startCoordY < dieBox.bottom()) {
-  //   startCoordY += (frCoord)GCELLGRIDY;
-  // }
   ygp.setStartCoord(startCoordY);
-  //ygp.setStartCoord(GCELLOFFSETY);
   ygp.setSpacing(GCELLGRIDY);
   if ((dieBox.top() - (frCoord)GCELLOFFSETY) / (frCoord)GCELLGRIDY < 1) {
     cout <<"Error: gcell cnt < 1" <<endl;
     exit(1);
   }
-  //ygp.setCount((dieBox.top() - GCELLOFFSETY) / GCELLGRIDY + 1);
   ygp.setCount((dieBox.top() - startCoordY) / (frCoord)GCELLGRIDY);
 
   if (verbosity > 0) {
@@ -951,15 +922,6 @@ void io::Parser::buildGCellPatterns() {
         bool isH = (tech->getLayers().at(layerNum)->getDir() == frcHorzPrefRoutingDir);
         frCoord gcLow  = isH ? gcellBox.bottom() : gcellBox.right();
         frCoord gcHigh = isH ? gcellBox.top()    : gcellBox.left();
-        //if (isH) {
-        //  if (j == (int)ygp.getCount() - 1) {
-        //    gcHigh = dieBox.top();
-        //  }
-        //} else {
-        //  if (i == (int)xgp.getCount() - 1) {
-        //    gcHigh = dieBox.right();
-        //  }
-        //}
         int trackCnt = 0;
         for (auto &tp: design->getTopBlock()->getTrackPatterns(layerNum)) {
           if ((tech->getLayer(layerNum)->getDir() == frcHorzPrefRoutingDir &&
@@ -983,11 +945,9 @@ void io::Parser::buildGCellPatterns() {
       }
     }
   }
-  //design->getTopBlock()->setCMap(cmap);
 }
 
 void io::Parser::buildCMap() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (verbosity > 0) {
     cout <<endl <<"building cmap ... " <<endl;
@@ -997,9 +957,6 @@ void io::Parser::buildCMap() {
   if (enableOutput) {
     cout <<"all guides = " <<guides.size() <<endl;
   }
-  //auto &gCellPatterns = design->getTopBlock()->getGCellPatterns();
-  //auto &xgp = gCellPatterns.at(0);
-  //auto &ygp = gCellPatterns.at(1);
   auto &cmap = design->getTopBlock()->getCMap();
 
   frPoint begin, end;
@@ -1011,15 +968,7 @@ void io::Parser::buildCMap() {
   frUInt4 layerNum2 = 0;
   for (auto &guide: guides) {
     guide->getPoints(begin, end);
-    //xIndex1 = (begin.x() - xgp.getStartCoord()) / xgp.getSpacing();
-    //yIndex1 = (begin.y() - ygp.getStartCoord()) / ygp.getSpacing();
-    //xIndex2 = (end.x()   - xgp.getStartCoord()) / xgp.getSpacing();
-    //yIndex2 = (end.y()   - ygp.getStartCoord()) / ygp.getSpacing();
     
-    //xIndex1 = (xIndex1 >= xgp.getCount()) ? xgp.getCount() - 1 : xIndex1;
-    //xIndex2 = (xIndex2 >= xgp.getCount()) ? xgp.getCount() - 1 : xIndex2;
-    //yIndex1 = (yIndex1 >= ygp.getCount()) ? ygp.getCount() - 1 : yIndex1;
-    //yIndex2 = (yIndex2 >= ygp.getCount()) ? ygp.getCount() - 1 : yIndex2;
     frPoint idx;
     design->getTopBlock()->getGCellIdx(begin, idx);
     xIndex1 = idx.x();
@@ -1055,11 +1004,6 @@ void io::Parser::buildCMap() {
     }
   }
 
-  
-  //if (verbosity > 0) {
-  //  cout <<endl <<"end building cmap" <<endl;
-  //}
-
   if (enableOutput) {
     design->printCMap();
   }
@@ -1067,12 +1011,7 @@ void io::Parser::buildCMap() {
 }
 
 void io::Parser::writeGuideFile(const string& outputPath) {
-  //auto &gp = design->getTopBlock()->getGCellPatterns();
-  //auto &xgp = gp[0];
-  //auto &ygp = gp[1];
   // use frCoord to prevent negative problems
-  //frCoord GCELLGRIDX   = xgp.getSpacing();
-  //frCoord GCELLGRIDY   = ygp.getSpacing();
   ofstream outputGuide(outputPath);
   if (!outputGuide) {
     throw std::runtime_error("Cannot write guide " + outputPath);

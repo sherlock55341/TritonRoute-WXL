@@ -66,10 +66,7 @@ void FlexGRWorker::route_addHistCost() {
 
   gridGraph.getDim(xDim, yDim, zDim);
 
-  // vector<grConnFig*> result;
-
   for (int zIdx = 0; zIdx < zDim; zIdx++) {
-    // frLayerNum lNum = (zIdx + 1) * 2;
     for (int xIdx = 0; xIdx <xDim; xIdx++) {
       for (int yIdx = 0; yIdx < yDim; yIdx++) {
         if (gridGraph.getRawDemand(xIdx, yIdx, zIdx, frDirEnum::E) > congThresh * gridGraph.getRawSupply(xIdx, yIdx, zIdx, frDirEnum::E) ||
@@ -206,9 +203,6 @@ void FlexGRWorker::mazeNetInit(grNet* net) {
   if (enableOutput) {
     cout << "mazeInit subnet of " << net->getFrNet()->getName() << endl;
   }
-  // if (net->getFrNet()->getName() == string("net282")) {
-  //   routeNet_printNet(net);
-  // }
 
   gridGraph.resetStatus();
   if (ripupMode == 0) {
@@ -337,7 +331,6 @@ void FlexGRWorker::modCong_pathSeg(grPathSeg* pathSeg, bool isAdd) {
   }
 } 
 
-// 
 void FlexGRWorker::mazeNetInit_removeNetNodes(grNet* net) {
   // remove non-terminal gcell nodes
   deque<grNode*> nodeQ;
@@ -361,7 +354,6 @@ void FlexGRWorker::mazeNetInit_removeNetNodes(grNet* net) {
   bool isRoot = true;
   while (!nodeQ.empty()) {
     auto node = nodeQ.front();
-    // cout << "  " << node << " (" << node->getLoc().x() << ", " << node->getLoc().y() << ", " << node->getLayerNum() << ")" << endl;
     nodeQ.pop_front();
 
     // push steiner child
@@ -372,7 +364,6 @@ void FlexGRWorker::mazeNetInit_removeNetNodes(grNet* net) {
     }
 
     // update connection
-    // for root terminal node, clear all steiner children;
     // for non-root terminal nodes, clear all steiner children and reset parent and remove node
     if (terminalNodes.find(node) != terminalNodes.end()) {
       std::vector<grNode*> steinerChildNodes;
@@ -470,7 +461,6 @@ void FlexGRWorker::routeNet_prep(grNet* net, set<grNode*, frBlockObjectComp> &un
       } else {
         cout << "Warning: overlapping leaf pinGCellNode\n";
       }
-      // routeNet_printNet(net);
     }
     mazeIdx2unConnPinGCellNode[mi] = pinGCellNode;
     if (enableOutput) {
@@ -609,21 +599,14 @@ grNode* FlexGRWorker::routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &
       gridGraph.getPoint(mazeIdx.x(), mazeIdx.y(), pt);
       if (enableOutput) {
         cout << "  mazeIdx2unConnPinGCellNode at mazeIdx = (" << mazeIdx.x() << ", " << mazeIdx.y() << ", " << mazeIdx.z() << ")\n";
-        // cout << "    absolute location = (" << pt.x() << ", " << pt.y() << ")\n" << flush;
       }
       frCoord dx = max(max(ll.x() - pt.x(), pt.x() - ur.x()), 0);
       frCoord dy = max(max(ll.y() - pt.y(), pt.y() - ur.y()), 0);
       frCoord dz = max(max(gridGraph.getZHeight(ccMazeIdx1.z()) - gridGraph.getZHeight(mazeIdx.z()), 
                            gridGraph.getZHeight(mazeIdx.z()) - gridGraph.getZHeight(ccMazeIdx2.z())), 0);
-      // if (enableOutput) {
-      //   cout << "    dx = " << dx << ", dy = " << dy << ", dz = " << dz << endl << flush;
-      // }
       if (dx + dy + dz < currDist) {
         currDist = dx + dy + dz;
         nextDst = node;
-        // if (enableOutput) {
-        //   cout << "    set new nextDst node " << nextDst <<"\n" << flush;
-        // }
       }
       if (currDist == 0) {
         break;
@@ -672,25 +655,21 @@ grNode* FlexGRWorker::updateMazeSources(vector<FlexMazeIdx> &path, vector<FlexMa
       for (auto currX = std::min(startX, endX); currX <= std::max(startX, endX); ++currX) {
         localConnComps.insert(FlexMazeIdx(currX, startY, startZ));
         gridGraph.setSrc(currX, startY, startZ);
-        //gridGraph.resetDst(currX, startY, startZ);
       }
     // vertical wire
     } else if (startX == endX && startY != endY && startZ == endZ) {
       for (auto currY = std::min(startY, endY); currY <= std::max(startY, endY); ++currY) {
         localConnComps.insert(FlexMazeIdx(startX, currY, startZ));
         gridGraph.setSrc(startX, currY, startZ);
-        //gridGraph.resetDst(startX, currY, startZ);
       }
     // via
     } else if (startX == endX && startY == endY && startZ != endZ) {
       for (auto currZ = std::min(startZ, endZ); currZ <= std::max(startZ, endZ); ++currZ) {
         localConnComps.insert(FlexMazeIdx(startX, startY, currZ));
         gridGraph.setSrc(startX, startY, currZ);
-        //gridGraph.resetDst(startX, startY, currZ);
       }
     // zero length
     } else if (startX == endX && startY == endY && startZ == endZ) {
-      //root.addPinGrid(startX, startY, startZ);
       std::cout << "Warning: zero-length path in updateFlexPin\n";
     } else {
       std::cout << "Error: non-colinear path in updateFlexPin\n";
@@ -761,7 +740,6 @@ void FlexGRWorker::writeMazePath(grNet* net, vector<FlexMazeIdx> &points, grNode
     }
     // if need to genParent, need to break pathSeg in case the source is not a pin (i.e., branch from pathSeg)
     if (needGenParent && i == (int)points.size() - 2) {
-      // cout << "    root need split pathSeg\n";
       frPoint srcLoc;
       gridGraph.getPoint(points.back().x(), points.back().y(), srcLoc);
       frLayerNum srcLNum = (points.back().z() + 1) * 2;
@@ -782,7 +760,6 @@ void FlexGRWorker::writeMazePath(grNet* net, vector<FlexMazeIdx> &points, grNode
 
     // create parent node if no existing done
     if (parent == nullptr) {
-      // cout << "    create new parent node at mazeIdx (" << points[i+1].x() << ", " << points[i+1].y() << ", " << points[i+1].z() << ")\n";
       frPoint parentLoc;
       frLayerNum parentLNum = (points[i+1].z() + 1) * 2;
       gridGraph.getPoint(points[i+1].x(), points[i+1].y(), parentLoc);
@@ -797,7 +774,6 @@ void FlexGRWorker::writeMazePath(grNet* net, vector<FlexMazeIdx> &points, grNode
       net->addNode(uParent);
       mazeIdx2endPointNode[points[i+1]] = parent;
     } else {
-      // cout << "    has existing parent at mazeIdx (" << points[i+1].x() << ", " << points[i+1].y() << ", " << points[i+1].z() << ")\n";
     }
 
     // child and parent are all set 
@@ -1021,7 +997,6 @@ grNode* FlexGRWorker::splitMazePathSegment(grNode* child, grNode* parent, const 
   pathSeg2->setLayerNum(lNum);
 
   // update region query
-  // workerRegionQuery.remove(pathSeg);
   workerRegionQuery.add(pathSeg1);
   workerRegionQuery.add(pathSeg2);
 

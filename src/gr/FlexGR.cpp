@@ -36,7 +36,6 @@
 #include "db/infra/frTime.h"
 #include <omp.h>
 
-
 using namespace std;
 using namespace fr;
 
@@ -44,7 +43,6 @@ void FlexGR::main(const string& guidePath) {
   init();
   // resource analysis
   ra();
-  // cmap->print(true);
 
   FlexGRCMap baseCMap(cmap.get());
   FlexGRCMap baseCMap2D(cmap2D.get());
@@ -59,21 +57,13 @@ void FlexGR::main(const string& guidePath) {
   reportCong2D();
 
   searchRepairMacro(0, 10, 2, 1 * CONGCOST, 0.5 * HISTCOST, 1.0, true, /*mode*/1);
-  // reportCong2D();
   searchRepairMacro(1, 30, 2, 1 * CONGCOST, 1 * HISTCOST, 0.9, true, /*mode*/1);
-  // reportCong2D();
   searchRepairMacro(2, 50, 2, 1 * CONGCOST, 1.5 * HISTCOST, 0.9, true, 1);
-  // reportCong2D();
   searchRepairMacro(3, 80, 2, 2 * CONGCOST, 2 * HISTCOST, 0.9, true, 1);
-  // reportCong2D();
 
-  //  reportCong2D();
   searchRepair(/*iter*/0, /*size*/200, /*offset*/0, /*mazeEndIter*/2, /*workerCongCost*/1 * CONGCOST, /*workerHistCost*/0.5 * HISTCOST, /*congThresh*/0.9, /*is2DRouting*/true, /*mode*/1, /*TEST*/false);
-  // reportCong2D();
   searchRepair(/*iter*/1, /*size*/200, /*offset*/-70, /*mazeEndIter*/2, /*workerCongCost*/1 * CONGCOST, /*workerHistCost*/1 * HISTCOST, /*congThresh*/0.9, /*is2DRouting*/true, /*mode*/1,  /*TEST*/false);
-  // reportCong2D();
   searchRepair(/*iter*/2, /*size*/200, /*offset*/-150, /*mazeEndIter*/2, /*workerCongCost*/2 * CONGCOST, /*workerHistCost*/2 * HISTCOST, /*congThresh*/0.8, /*is2DRouting*/true, /*mode*/1, /*TEST*/false);
-  // reportCong2D();
 
   reportCong2D();
 
@@ -82,8 +72,6 @@ void FlexGR::main(const string& guidePath) {
   // populate region query for 3D
   getRegionQuery()->initGRObj(getTech()->getLayers().size());
 
-  // reportCong3D();
-
   searchRepair(/*iter*/0, /*size*/10, /*offset*/0, /*mazeEndIter*/2, /*workerCongCost*/4 * CONGCOST, /*workerHistCost*/0.25 * HISTCOST, /*congThresh*/1.0, /*is2DRouting*/false, 1, /*TEST*/false);
   reportCong3D();
 
@@ -91,7 +79,6 @@ void FlexGR::main(const string& guidePath) {
 
   writeGuideFile(guidePath);
 
-  // end();
 }
 
 void FlexGR::searchRepairMacro(int iter, int size, int mazeEndIter, unsigned workerCongCost,
@@ -177,7 +164,6 @@ void FlexGR::searchRepairMacro(int iter, int size, int mazeEndIter, unsigned wor
     uworkers.push_back(std::move(worker));
   }
 
-  // omp_set_num_threads(1);
   // currently this is not mt-safe
   for (int i = 0; i < (int)uworkers.size(); i++) {
     uworkers[i]->initBoundary();
@@ -270,7 +256,6 @@ void FlexGR::searchRepair(int iter, int size, int offset, int mazeEndIter,
                        (routeBox2.left() + routeBox2.right()) / 2,
                        (routeBox2.bottom() + routeBox2.top()) / 2);
 
-        // worker->setGCellIdx(gcellIdxLL, gcellIdxUR);
         worker->setRouteGCellIdxLL(gcellIdxLL);
         worker->setRouteGCellIdxUR(gcellIdxUR);
         worker->setExtBox(extBox);
@@ -296,7 +281,6 @@ void FlexGR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     }
 
     omp_set_num_threads(min(8, threads));
-    // omp_set_num_threads(1);
 
     // parallel execution
     for (auto &workerBatch: workers) {
@@ -363,9 +347,6 @@ void FlexGR::ra() {
           auto supply = cmap->getSupply(xIdx, yIdx, cmapLayerIdx, frDirEnum::E);
           auto demand = cmap->getDemand(xIdx, yIdx, cmapLayerIdx, frDirEnum::E);
           if (demand >= supply) {
-            // if (cmapLayerIdx == 0) {
-              // cout << "blocked gcell: xIdx = " << xIdx << ", yIdx = " << yIdx << ", supply = " << supply << ", demand = " << demand << endl;
-            // }
             numBlockedGCell++;
           }
         }
@@ -425,7 +406,6 @@ void FlexGR::end() {
 void FlexGR::initGR() {
   // check rpin and node equivalence
   for (auto &net: design->getTopBlock()->getNets()) {
-    // cout << net->getName() << " " << net->getNodes().size() << " " << net->getRPins().size() << "\n";
     if (net->getNodes().size() != net->getRPins().size()) {
       cout << "Error: net " << net->getName() << " initial #node != #rpin\n";
     }
@@ -438,14 +418,6 @@ void FlexGR::initGR() {
 
   initGR_initObj();
 
-  // cmap->print2D(true);
-  // cmap2D->print2D(true);
-
-  // cmap->print();
-
-  // layerAssign();
-
-  // cmap->print();
 }
 
 // update congestion for colinear route (between child and parent)

@@ -140,7 +140,6 @@ bool FlexGCWorker::initDesign_skipObj(frBlockObject* obj) {
 
 void FlexGCWorker::initDesign() {
   bool enableOutput = false;
-  //bool enableOutput = true;
 
   if (ignoreDB) {
     return;
@@ -158,10 +157,8 @@ void FlexGCWorker::initDesign() {
   frBox box;
   int cnt = 0;
   // init all non-dr objs from design
-  // for (auto i = getDesign()->getTech()->getBottomLayerNum(); i <= design->getTech()->getTopLayerNum(); i++) {
   for (auto i = 0; i <= design->getTech()->getTopLayerNum(); i++) {
     queryResult.clear();
-    // queryResult.clear();
     regionQuery->query(queryBox, i, queryResult);
     for (auto &[boostB, obj]: queryResult) {
       if (initDesign_skipObj(obj)) {
@@ -294,7 +291,6 @@ void FlexGCWorker::initDRObj(drConnFig* obj, gcNet* currNet) {
 }
 
 void FlexGCWorker::initDRWorker() {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (!getDRWorker()) {
     return;
@@ -306,7 +302,6 @@ void FlexGCWorker::initDRWorker() {
     if (it == owner2nets.end()) {
       addNet(uDRNet->getFrNet());
     }
-    //auto net = uDRNet->getFrNet();
     for (auto &uConnFig: uDRNet->getExtConnFigs()) {
       initDRObj(uConnFig.get());
       cnt++;
@@ -416,16 +411,12 @@ void FlexGCWorker::buildOuterEdges(gcNet* net, gcPin* pin, gcPolygon* poly, frLa
     edge->setLayerNum(i);
     edge->addToPin(pin);
     edge->addToNet(net);
-    //edge->setPoints(bp, ep);
     edge->setSegment(bp1, ep1);
     if (fixedPolygonEdges[i].find(make_pair(bp, ep)) != fixedPolygonEdges[i].end()) {
       // fixed edge
       edge->setFixed(true);
-      //cntFixed++;
     } else {
-      // route edge;
       edge->setFixed(false);
-      //cntRoute++;
     }
     if (!tmpEdges.empty()) {
       edge->setPrevEdge(tmpEdges.back().get());
@@ -434,23 +425,18 @@ void FlexGCWorker::buildOuterEdges(gcNet* net, gcPin* pin, gcPolygon* poly, frLa
     tmpEdges.push_back(std::move(edge));
     bp.set(ep);
     bp1 = ep1;
-    //cntOuter++;
   }
   // last edge
   auto edge = make_unique<gcSegment>();
   edge->setLayerNum(i);
   edge->addToPin(pin);
   edge->addToNet(net);
-  //edge->setPoints(bp, firstPt);
   edge->setSegment(bp1, firstPt1);
   if (fixedPolygonEdges[i].find(make_pair(bp, firstPt)) != fixedPolygonEdges[i].end()) {
     // fixed edge
     edge->setFixed(true);
-    //cntFixed++;
   } else {
-    // route edge;
     edge->setFixed(false);
-    //cntRoute++;
   }
   edge->setPrevEdge(tmpEdges.back().get());
   tmpEdges.back()->setNextEdge(edge.get());
@@ -484,16 +470,12 @@ void FlexGCWorker::buildHoleEdges(gcNet* net, gcPin* pin,
     edge->setLayerNum(i);
     edge->addToPin(pin);
     edge->addToNet(net);
-    //edge->setPoints(bp, ep);
     edge->setSegment(bp1, ep1);
     if (fixedPolygonEdges[i].find(make_pair(bp, ep)) != fixedPolygonEdges[i].end()) {
       // fixed edge
       edge->setFixed(true);
-      //cntFixed++;
     } else {
-      // route edge;
       edge->setFixed(false);
-      //cntRoute++;
     }
     if (!tmpEdges.empty()) {
       edge->setPrevEdge(tmpEdges.back().get());
@@ -502,23 +484,18 @@ void FlexGCWorker::buildHoleEdges(gcNet* net, gcPin* pin,
     tmpEdges.push_back(std::move(edge));
     bp.set(ep);
     bp1 = ep1;
-    //cntInner++;
   }
   auto edge = make_unique<gcSegment>();
   edge->setLayerNum(i);
   edge->addToPin(pin);
   edge->addToNet(net);
-  //edge->setPoints(bp, firstPt);
   edge->setSegment(bp1, firstPt1);
   // last edge
   if (fixedPolygonEdges[i].find(make_pair(bp, firstPt)) != fixedPolygonEdges[i].end()) {
     // fixed edge
     edge->setFixed(true);
-    //cntFixed++;
   } else {
-    // route edge;
     edge->setFixed(false);
-    //cntRoute++;
   }
   edge->setPrevEdge(tmpEdges.back().get());
   tmpEdges.back()->setNextEdge(edge.get());
@@ -532,8 +509,6 @@ void FlexGCWorker::buildHoleEdges(gcNet* net, gcPin* pin,
 }
 
 void FlexGCWorker::buildPinEdges(gcNet* net) {
-  //bool enableOutput = true;
-  //bool enableOutput = false;
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<set<pair<frPoint, frPoint> > > fixedPolygonEdges(numLayers);
   // get all fixed polygon edges
@@ -551,10 +526,6 @@ void FlexGCWorker::buildPinEdges(gcNet* net) {
       }
     }
   }
-  //if (enableOutput) {
-  //  cout <<"#fixed/route polygon edges = " <<cntFixed <<"/" <<cntRoute <<endl;
-  //  cout <<"#outer/inner polygon edges = " <<cntOuter <<"/" <<cntInner <<endl;
-  //}
 }
 
 void FlexGCWorker::buildPolygonCorners(gcNet* net, gcPin* pin) {
@@ -618,7 +589,6 @@ void FlexGCWorker::buildPolygonCorners(gcNet* net, gcPin* pin) {
           }
         }
       }
-      // currCorner->setFixed(prevEdge->isFixed() && nextEdge->isFixed());
 
       if (prevCorner) {
         prevCorner->setNextCorner(currCorner);

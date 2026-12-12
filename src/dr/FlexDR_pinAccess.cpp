@@ -35,7 +35,6 @@ using namespace fr;
 void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
   using namespace boost::polygon::operators;
 
-  //bool enableOutput = true;
   auto routeBox = getRouteBox();
   Rectangle routeRect(routeBox.left(), routeBox.bottom(), routeBox.right(), routeBox.top());
   Point routeRectCenter;
@@ -115,7 +114,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
             // any non-zero value works
             uap->setPinCost(7);
             // to resolve temp AP end seg minArea patch problem
-            // frCoord reqArea = 0;
             auto minAreaConstraint = getDesign()->getTech()->getLayer(currLayerNum)->getAreaConstraint();
             if (minAreaConstraint) {
               auto reqArea = minAreaConstraint->getMinArea();
@@ -209,7 +207,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
             // any non-zero value works
             uap->setPinCost(7);
             // to resolve temp AP end seg minArea patch problem
-            // frCoord reqArea = 0;
             auto minAreaConstraint = getDesign()->getTech()->getLayer(currLayerNum)->getAreaConstraint();
             if (minAreaConstraint) {
               auto reqArea = minAreaConstraint->getMinArea();
@@ -240,7 +237,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
             continue;
           }
           frRect instPinRect(*rpinRect);
-          // instPinRect.move(xform);
           frBox instPinRectBBox;
           instPinRect.getBBox(instPinRectBBox);
           Rectangle pinRect(instPinRectBBox.left(), instPinRectBBox.bottom(), instPinRectBBox.right(), instPinRectBBox.top());
@@ -253,15 +249,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
           auto xSpan = instPinRectBBox.right() - instPinRectBBox.left();
           auto ySpan = instPinRectBBox.top() - instPinRectBBox.bottom();
           bool isPinRectHorz = (xSpan > ySpan);
-          // if ((isPinRectHorz && currPrefRouteDir == frcHorzPrefRoutingDir) ||
-          //     (!isPinRectHorz && currPrefRouteDir == frcVertPrefRoutingDir)) {
-          //   auto layerWidth = getTech()->getLayer(currLayerNum)->getWidth();
-          //   if ((isPinRectHorz && instPinRectBBox.width() < 2 * layerWidth) ||
-          //       (!isPinRectHorz && instPinRectBBox.width() < 2 * layerWidth)) {
-          //     useCenterLine = true;
-          //   }
-
-          // }
 
           if (!useCenterLine) {
             // get intersecting tracks if any
@@ -365,21 +352,16 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
             for (auto xLoc: xLocs) {
               for (auto yLoc: yLocs) {
                 auto uap = std::make_unique<drAccessPattern>();
-                // auto xLoc =*(xLocs.begin());
-                // auto yLoc =*(yLocs.begin());
                 frPoint pt(xLoc, yLoc);
                 uap->setBeginLayerNum(currLayerNum);
                 uap->setPoint(pt);
                 // to resolve temp AP end seg minArea patch problem
-                // frCoord reqArea = 0;
                 auto minAreaConstraint = getDesign()->getTech()->getLayer(currLayerNum)->getAreaConstraint();
                 if (minAreaConstraint) {
                   auto reqArea = minAreaConstraint->getMinArea();
                   uap->setBeginArea(reqArea);
                 }
                 // io pin pref direction setting
-                // Point pinCenter;
-                // center(pinCenter, pinRect);
                 vector<bool> validAccess(6, false);
                 if (isPinRectHorz) {
                     validAccess[0] = true;
@@ -394,10 +376,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
                   if (xLoc >= xl(routeRect) && xLoc < xh(routeRect) && yLoc >= yl(routeRect) && yLoc < yh(routeRect)) {
                     hasTempAp = true;
                     dPin->addAccessPattern(uap);
-                    // if (term->getName() == string("pin128")) {
-                    //   cout << "@@@ debug @@@: pin128 temp AP loc (" << xLoc / 2000.0 << ", " << yLoc / 2000.0 << ")\n";
-                    // }
-                    // break;
                   }
                 }
               }
@@ -426,7 +404,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
               continue;
             }
             frRect instPinRect(*rpinRect);
-            // instPinRect.move(xform);
             frBox instPinRectBBox;
             instPinRect.getBBox(instPinRectBBox);
             Rectangle pinRect(instPinRectBBox.left(), instPinRectBBox.bottom(), instPinRectBBox.right(), instPinRectBBox.top());
@@ -458,7 +435,6 @@ void FlexDRWorker::initNet_termGenAp_new(drPin* dPin) {
               uap->setPoint(pt);
               uap->setPin(dPin);
               // to resolve temp AP end seg minArea patch problem
-              // frCoord reqArea = 0;
               auto minAreaConstraint = getDesign()->getTech()->getLayer(currLayerNum)->getAreaConstraint();
               if (minAreaConstraint) {
                 auto reqArea = minAreaConstraint->getMinArea();
@@ -512,7 +488,6 @@ void FlexDRWorker::getTrackLocs(bool isHorzTracks, frLayerNum currLayerNum, frCo
 
 void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   for (auto term: terms) {
     auto dPin = make_unique<drPin>();
     dPin->setFrTerm(term);
@@ -521,20 +496,14 @@ void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) 
     frTransform shiftXform;
     frTerm* trueTerm = nullptr;
     string  name;
-    //bool hasInst = false;
     frInst* inst = nullptr;
-    //vector<frAccessPoint*> *instTermPrefAps = nullptr;
     if (term->typeId() == frcInstTerm) {
-      //hasInst = true;
       inst = static_cast<frInstTerm*>(term)->getInst();
-      //inst->getTransform(instXform);
       inst->getTransform(shiftXform);
       shiftXform.set(frOrient(frcR0));
       inst->getUpdatedXform(instXform);
-      //inst->getUpdatedXform(shiftXform, true); // get no orient version
       trueTerm = static_cast<frInstTerm*>(term)->getTerm();
       name = inst->getName() + string("/") + trueTerm->getName();
-      //instTermPrefAps = static_cast<frInstTerm*>(term)->getAccessPoints();
     } else if (term->typeId() == frcTerm) {
       trueTerm = static_cast<frTerm*>(term);
       name = string("PIN/") + trueTerm->getName();
@@ -568,15 +537,6 @@ void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) 
 
         auto dAp  = make_unique<drAccessPattern>();
         dAp->setPoint(bp);
-        // if (term->typeId() == frcInstTerm) {
-        //   inst = static_cast<frInstTerm*>(term)->getInst();
-        //   trueTerm = static_cast<frInstTerm*>(term)->getTerm();
-        //   if (inst->getRefBlock()->getName() == string("DFFSQ_X1N_A10P5PP84TR_C14_mod") && trueTerm->getName() == string("Q")) {
-        //     cout << "@@@191028: (" << bp.x() / 2000.0 << ", " << bp.y() / 2000.0 << "), routeBox = ("
-        //          << getRouteBox().left() / 2000.0 << ", " << getRouteBox().bottom() / 2000.0 << ") - ("
-        //          << getRouteBox().right() / 2000.0 << ", " << getRouteBox().top() / 2000.0 << ")\n";
-        //   }
-        // }
         dAp->setBeginLayerNum(bNum);
         if (ap.get() == prefAp) {
           dAp->setPinCost(0);
@@ -597,9 +557,6 @@ void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) 
             dAp->setAccessViaDef(frDirEnum::U, &(ap->getViaDefs()));
           }
         }
-        //if (!(ap->getAccessViaDef(frDirEnum::D).empty())) {
-        //  dAp->setAccessViaDef(frDirEnum::D, &(ap->getAccessViaDef(frDirEnum::D)));
-        //}
         if (getRouteBox().contains(bp)) {
           if (isInitDR() && getRouteBox().right() == bp.x() && getRouteBox().top() == bp.y()) {
             if (enableOutput) {
@@ -637,11 +594,6 @@ void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) 
     if (dPin->getAccessPatterns().empty()) {
       if (enableOutput) {
         cout <<"Warning: pin " <<name <<" does not have pre-calculated ap, gen temp ap ";
-        //for (auto &[bp, bNum]: pts) {
-        //  cout <<" (" <<bp.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", "
-        //              <<bp.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") ";
-        //}
-        //cout <<endl;
       }
       initNet_termGenAp_new(dPin.get());
       if (dPin->getAccessPatterns().empty()) {
@@ -668,13 +620,7 @@ void FlexDRWorker::initNet_term_new(drNet* dNet, vector<frBlockObject*> &terms) 
 
 void FlexDRWorker::initNet_boundary(drNet* dNet,
                                     vector<unique_ptr<drConnFig> > &extObjs) {
-  //bool enableOutput = true;
   bool enableOutput = false;
-  //if (!isInitDR() && dNet->getFrNet()->getName() == string("net14488")) {
-  //if (!isInitDR() && dNet->getFrNet()->getName() == string("net100629")) {
-  //  enableOutput = true;
-  //  cout <<"here" <<endl;
-  //}
   auto gridBBox = getRouteBox();
   // location to area
   map<pair<frPoint, frLayerNum>, frCoord> extBounds;
@@ -688,10 +634,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
         ps->getPoints(begin, end);
         // set begin area
         // moved to initNets_boundaryArea
-        //if (ENABLE_BOUNDARY_MAR_FIX) {
-        //  ps->getStyle(segStyle);
-        //  currArea = segStyle.getWidth() * (end.x() - begin.x() + end.y() - begin.y());
-        //}
         frLayerNum lNum = ps->getLayerNum();
         // vert pathseg
         if (begin.x() == end.x() && begin.x() >= gridBBox.left() && end.x() <= gridBBox.right()) {
@@ -704,7 +646,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
                    << end.y()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()<< ") "
                    << getTech()->getLayer(lNum)->getName() <<"\n";
             }
-            //extBounds.insert(make_pair(begin, lNum));
             extBounds[make_pair(begin, lNum)] = currArea;
           }
           if (end.y() == gridBBox.bottom()) {
@@ -716,7 +657,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
                    << end.y()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()<< ") "
                    << getTech()->getLayer(lNum)->getName() <<"\n";
             }
-            //extBounds.insert(make_pair(end, lNum));
             extBounds[make_pair(end, lNum)] = currArea;
           }
         // horz pathseg
@@ -730,7 +670,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
                    << end.y()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()<< ") "
                    << getTech()->getLayer(lNum)->getName() <<"\n";
             }
-            //extBounds.insert(make_pair(begin, lNum));
             extBounds[make_pair(begin, lNum)] = currArea;
           }
           if (end.x() == gridBBox.left()) {
@@ -742,7 +681,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
                    << end.y()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU()<< ") "
                    << getTech()->getLayer(lNum)->getName() <<"\n";
             }
-            //extBounds.insert(make_pair(end, lNum));
             extBounds[make_pair(end, lNum)] = currArea;
           }
         }
@@ -751,10 +689,7 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
   // initDR
   } else {
     auto it = boundaryPin.find(dNet->getFrNet());
-    //cout <<string(dNet->getFrNet() == nullptr ? "null" : dNet->getFrNet()->getName()) <<endl;
     if (it != boundaryPin.end()) {
-      //cout <<"here" <<endl;
-      //extBounds = it->second;
       transform(it->second.begin(), it->second.end(), inserter(extBounds, extBounds.end()),
                 [](const pair<frPoint, frLayerNum> &pr) {
                   return make_pair(pr, 0);
@@ -769,7 +704,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
       }
     }
   }
-  //for (auto &[pt, lNum]: extBounds) {
   for (auto &[pr, area]: extBounds) {
     auto &[pt, lNum] = pr;
     auto dPin = make_unique<drPin>();
@@ -777,9 +711,6 @@ void FlexDRWorker::initNet_boundary(drNet* dNet,
     dAp->setPoint(pt);
     dAp->setBeginLayerNum(lNum);
     // set begin area
-    //if (ENABLE_BOUNDARY_MAR_FIX) {
-    //  dAp->setBeginArea(area);
-    //}
     dPin->addAccessPattern(dAp);
     // ap
     dPin->setId(pinCnt);

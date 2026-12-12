@@ -40,7 +40,6 @@ using namespace std;
 using namespace fr;
 
 int io::Parser::getLefMacros(lefrCallbackType_e type, lefiMacro* macro, lefiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if ((type != lefrMacroCbkType)) {
     cout <<"Type is not lefrMacroCbkType!" <<endl;
@@ -66,7 +65,6 @@ int io::Parser::getLefMacros(lefrCallbackType_e type, lefiMacro* macro, lefiUser
   points.push_back(frPoint(originX, sizeY));
   bound.setPoints(points);
   bounds.push_back(bound);
-  //((io::Parser*)data)->tmpBlock->setBBox(frBox(originX, originY, sizeX, sizeY));
   ((io::Parser*)data)->tmpBlock->setBoundaries(bounds);
 
   if (enableOutput) {
@@ -114,7 +112,6 @@ int io::Parser::getLefMacros(lefrCallbackType_e type, lefiMacro* macro, lefiUser
 int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (type != lefrPinCbkType) {
     cout <<"Type is not lefrPinCbkType!" <<endl;
     exit(1);
@@ -127,9 +124,6 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
   parser.numTerms++;
   // term should add pin
   // instTerm
-  //shared_ptr<frInstTerm> instTerm = make_shared<frInstTerm>();
-  //instTerm->addToInst(((FlexRoute*)data)->tmpMacro);
-  //instTerm->addTerm(term);
   // instTerm creation completed
 
   // inst
@@ -189,10 +183,8 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
   int numPorts = pin->numPorts();
   int numItems = 0;
   int itemType = 0;
-  // cout <<"pin->numPorts: " <<numPorts <<endl;
   for (int i = 0; i < numPorts; ++i) {
     numItems = pin->port(i)->numItems();
-    // cout <<"pin->ports(" <<i <<")->numItems: " <<numItems <<endl;
     if (enableOutput) {
       cout <<"    PORT" <<endl;
     }
@@ -200,7 +192,6 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
     // pin
     auto pinIn = make_unique<frPin>();
     pinIn->setId(i);
-    //pinIn->setTerm(term);
     // pin should add pinFigs
 
     // term
@@ -219,11 +210,9 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
         }
 
         layerNum = parser.tech->name2layer.at(layer)->getLayerNum();
-        //cout <<"  layer: " <<pin->port(i)->getLayer(j) <<endl;
         if (enableOutput) {
           cout <<"    LAYER " <<layer <<" ;" <<endl;
         }
-        //cout <<"    LAYERNUM " <<layerNum <<" ;" <<endl;
       } else if (itemType == lefiGeomRectE) {
         if (layerNum == -1) {
           continue;
@@ -234,7 +223,6 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
         frCoord yh = round(pin->port(i)->getRect(j)->yh * parser.tech->getDBUPerUU());
 
         // pinFig
-        //shared_ptr<frPinFig> pinFig = make_shared<frRect>();
         unique_ptr<frRect> pinFig = make_unique<frRect>();
         pinFig->setBBox(frBox(xl, yl, xh, yh));
         pinFig->addToPin(pinIn.get());
@@ -244,7 +232,6 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
         unique_ptr<frPinFig> uptr(std::move(pinFig));
         pinIn->addPinFig(uptr);
         Rectangle pinFigRect(xl, yl, xh, yh);
-        // std::cout << "(" << xl << ", " << yl << ") -- (" << xh << ", " << yh << ")\n";
         pinIn->addLayerShape(layerNum, pinFigRect);
         // pin completed
 
@@ -259,7 +246,6 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
         if (layerNum == -1) {
           continue;
         }
-        //Polygon polygon;
         if (enableOutput) {
           cout <<"      POLYGON";
         }
@@ -286,7 +272,6 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
         frVector<Point> boostPolyPoints;
         for (auto &pt: tmpPoints) {
           boostPolyPoints.push_back(Point(pt.x(), pt.y()));
-          // std::cout << pt.x() << " " << pt.y() << "\n";
         }
         boost::polygon::set_points(pinFigPoly, boostPolyPoints.begin(), boostPolyPoints.end());
         pinIn->addLayerShape(layerNum, pinFigPoly);
@@ -300,9 +285,7 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
           cout <<"Error: unsupported lefiGeometries in getLefPins!" <<endl;
         }
         continue;
-        // exit(2);
       }
-      //cout <<"  enum: " <<pin->port(i)->itemType(j) <<endl;
     }
     term->addPin(pinIn);
     // term completed
@@ -319,16 +302,12 @@ int io::Parser::getLefPins(lefrCallbackType_e type, lefiPin* pin, lefiUserData d
 
 int io::Parser::getLefObs(lefrCallbackType_e type, lefiObstruction* obs, lefiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   if (type != lefrObstructionCbkType) {
     cout <<"Type is not lefrObstructionCbkType!" <<endl;
     exit(1);
   }
-
-  //vector<unique_ptr<frBlockage> > blks;
-  //frPin* pin = make_unique<frPin>():
 
   if (enableOutput) {
     cout <<"  OBS" <<endl;
@@ -364,7 +343,6 @@ int io::Parser::getLefObs(lefrCallbackType_e type, lefiObstruction* obs, lefiUse
       }
     } else if (geometry->itemType(i) == lefiGeomRectE) {
       if (layerNum == -1) {
-        // cout <<"Warning: OBS on undefined layer " <<" is skipped... " <<endl;
         continue;
       }
       auto rect = geometry->getRect(i);
@@ -382,7 +360,6 @@ int io::Parser::getLefObs(lefrCallbackType_e type, lefiObstruction* obs, lefiUse
       unique_ptr<frPinFig> uptr(std::move(pinFig));
       pinIn->addPinFig(uptr);
       Rectangle pinFigRect(xl, yl, xh, yh);
-      // std::cout << "(" << xl << ", " << yl << ") -- (" << xh << ", " << yh << ")\n";
       pinIn->addLayerShape(layerNum, pinFigRect);
       // pin completed
       if (enableOutput) {
@@ -390,7 +367,6 @@ int io::Parser::getLefObs(lefrCallbackType_e type, lefiObstruction* obs, lefiUse
       }
     } else if (geometry->itemType(i) == lefiGeomPolygonE) {
       if (layerNum == -1) {
-        // cout <<"Warning: OBS on undefined layer " <<" is skipped... " <<endl;
         continue;
       }
       std::vector<frPoint> tmpPoints;
@@ -416,31 +392,26 @@ int io::Parser::getLefObs(lefrCallbackType_e type, lefiObstruction* obs, lefiUse
       std::vector<Point> boostPolyPoints;
       for (auto &pt: tmpPoints) {
         boostPolyPoints.push_back(Point(pt.x(), pt.y()));
-        // std::cout << pt.x() << " " << pt.y() << "\n";
       }
       boost::polygon::set_points(pinFigPoly, boostPolyPoints.begin(), boostPolyPoints.end());
       pinIn->addLayerShape(layerNum, pinFigPoly);
       // pin completed
     } else if (geometry->itemType(i) == lefiGeomLayerMinSpacingE) {
       if (layerNum == -1) {
-        // cout <<"Warning: OBS on undefined layer " <<" is skipped... " <<endl;
         continue;
       }
       frCoord x = round(geometry->getLayerMinSpacing(i) * parser.tech->getDBUPerUU());
       if (enableOutput) {
          cout <<"      MINSPACING " <<x * 1.0 / parser.tech->getDBUPerUU() <<" ;" <<endl;
       }
-      //blkIn->setSpacing(layerNum, x);
     } else if (geometry->itemType(i) == lefiGeomLayerRuleWidthE) {
       if (layerNum == -1) {
-        // cout <<"Warning: OBS on undefined layer " <<" is skipped... " <<endl;
         continue;
       }
       frCoord x = round(geometry->getLayerRuleWidth(i) * parser.tech->getDBUPerUU());
       if (enableOutput) {
          cout <<"      DESIGNRULEWIDTH " <<x * 1.0 / parser.tech->getDBUPerUU() <<" ;" <<endl;
       }
-      //blkIn->setDesignRuleWidth(layerNum, x);
     } else {
       if (parser.verbosity > -1) {
         cout <<"Error: unsupported lefiGeometries in getLefObs" <<endl;
@@ -457,7 +428,6 @@ int io::Parser::getLefObs(lefrCallbackType_e type, lefiObstruction* obs, lefiUse
 }
 
 int io::Parser::getLefString(lefrCallbackType_e type, const char* str, lefiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (type == lefrMacroBeginCbkType) {
     auto &tmpBlock = ((io::Parser*)data)->tmpBlock;
@@ -478,13 +448,11 @@ int io::Parser::getLefString(lefrCallbackType_e type, const char* str, lefiUserD
     ((io::Parser*)data)->numBlockages = 0;
   } else {
     cout <<"Type is not supported!" <<endl;
-    // exit(2);
   }
   return 0;
 }
 
 int io::Parser::getLefUnits(lefrCallbackType_e type, lefiUnits* units, lefiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   ((io::Parser*)data)->tech->setDBUPerUU(frUInt4(units->databaseNumber()));
   if (enableOutput) {
@@ -503,7 +471,6 @@ int io::Parser::getLefUseMinSpacing(lefrCallbackType_e type, lefiUseMinSpacing* 
 }
 
 int io::Parser::getLefManufacturingGrid(lefrCallbackType_e type, double number, lefiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   ((io::Parser*)data)->tech->setManufacturingGrid(frUInt4(round(number * ((io::Parser*)data)->tech->getDBUPerUU())));
   if (enableOutput) {
@@ -515,10 +482,8 @@ int io::Parser::getLefManufacturingGrid(lefrCallbackType_e type, double number, 
 int io::Parser::getLefVias(lefrCallbackType_e type, lefiVia* via, lefiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
   bool enableOutput = false;
-  // bool enableOutput = true;
   if (type != lefrViaCbkType) {
     cout <<"Type is not lefrViaCbkType!" <<endl;
-    // exit(1);
   }
   if (enableOutput) {
     cout <<"VIA " <<via->name();
@@ -543,9 +508,6 @@ int io::Parser::getLefVias(lefrCallbackType_e type, lefiVia* via, lefiUserData d
     }
     lNum2Int[parser.tech->name2layer.at(via->layerName(i))->getLayerNum()] = i;
   }
-  //for (auto &m: lNum2Int) {
-  //  cout <<"print " <<m.first <<" " <<m.second <<endl;
-  //}
   if (lNum2Int.begin()->first + 2 != (--lNum2Int.end())->first) {
     if (parser.verbosity > -1) {
       cout <<"Error: non-consecutive layers" <<endl;
@@ -563,7 +525,6 @@ int io::Parser::getLefVias(lefrCallbackType_e type, lefiVia* via, lefiUserData d
     if (enableOutput) {
       cout <<"  LAYER " <<via->layerName(i) <<" ;" <<endl;
     }
-    //auto layerNum = ((FlexRoute*)data)->layers[via->layerName(i)]->getLayerNum();
     auto layerNum = m.first;
     for (int j = 0; j < via->numRects(i); ++j) {
       frCoord xl = round(via->xl(i, j) * parser.tech->getDBUPerUU());
@@ -663,10 +624,8 @@ int io::Parser::getLefVias(lefrCallbackType_e type, lefiVia* via, lefiUserData d
 int io::Parser::getLefViaRules(lefrCallbackType_e type, lefiViaRule* viaRule, lefiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (type != lefrViaRuleCbkType) {
     cout <<"Type is not lefrViaRuleCbkType!" <<endl;
-    // exit(1);
   }
   if (enableOutput) {
     cout <<"VIARULE " <<viaRule->name();

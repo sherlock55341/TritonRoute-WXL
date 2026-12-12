@@ -75,7 +75,6 @@ void FlexTAWorkerRegionQuery::query(const frBox &box, frLayerNum layerNum, set<t
   vector<rq_rptr_value_t<taPinFig> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   shapes.at(layerNum).query(bgi::intersects(boostb), back_inserter(temp));
-  //transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second->getPin();});
   for (auto &[boostb, rptr]: temp) {
     result.insert(rptr->getPin());
   }

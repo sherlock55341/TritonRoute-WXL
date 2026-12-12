@@ -62,11 +62,8 @@ namespace fr {
       std::vector<bgi::rtree<rq_rptr_value_t<gcRect>,          bgi::quadratic<16> > > max_rectangles; // merged
   };
 
-  // class FlexDRWorker;
   class drConnFig;
   class drNet;
-  // class drShape;
-  // class drPatchWire;
   class FlexGCWorker {
   public:
     // constructors

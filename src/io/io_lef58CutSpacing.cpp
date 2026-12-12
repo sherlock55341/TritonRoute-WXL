@@ -40,7 +40,6 @@ using namespace std;
 using namespace fr;
 
 int io::Parser::getLef58CutClass(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl <<"  PROPERTY LEF58_CUTCLASS \"";
@@ -106,7 +105,6 @@ int io::Parser::getLef58CutClass(void *data, frLayer* tmpLayer, const string &sI
       if (enableOutput) {
         cout <<" ;";
       }
-      // push rule here;
       auto cutClass = make_unique<frLef58CutClass>();
       cutClass->setName(name);
       cutClass->setViaWidth(viaWidth);
@@ -130,8 +128,6 @@ int io::Parser::getLef58CutClass(void *data, frLayer* tmpLayer, const string &sI
 }
 
 int io::Parser::getLef58CutSpacing_helper(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
-  //bool enableOutput = false;
 
   string keyword = "";
 
@@ -186,7 +182,6 @@ int io::Parser::getLef58CutSpacing_helper(void *data, frLayer* tmpLayer, const s
 }
 
 int io::Parser::getLef58CutSpacing(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
     cout <<endl <<"  PROPERTY LEF58_SPACING \"";
@@ -212,7 +207,6 @@ int io::Parser::getLef58CutSpacing(void *data, frLayer* tmpLayer, const string &
 }
 
 int io::Parser::getLef58CutSpacing_layer(void *data, frLayer* tmpLayer, const string &sIn) {
-  // bool enableOutput = true;
   bool enableOutput = false;
   bool isSkip = false;
 
@@ -299,7 +293,6 @@ int io::Parser::getLef58CutSpacing_layer(void *data, frLayer* tmpLayer, const st
             con->setCutClassName(className);
             auto cutClassIdx = tmpLayer->getCutClassIdx(className);
             if (cutClassIdx != -1) {
-              // cout << "cutClassIdx = " << cutClassIdx << endl;
               con->setCutClassIdx(cutClassIdx);
             } else {
               isSkip = true;
@@ -508,7 +501,6 @@ int io::Parser::getLef58CutSpacing_layer(void *data, frLayer* tmpLayer, const st
     cout << "Error: getLef58CutSpacing_layer" << endl;
     cout << sIn << endl;
   } else {
-    // cout << "addLef58CutSpacingConstraint\n";
     tmpLayer->addLef58CutSpacingConstraint(con.get());
     unique_ptr<frConstraint> lef58CutSpacingTempPtr = std::move(con);
     ((io::Parser*)data)->tech->addUConstraint(lef58CutSpacingTempPtr);
@@ -520,7 +512,6 @@ int io::Parser::getLef58CutSpacing_layer(void *data, frLayer* tmpLayer, const st
 // lefdef ref spacing
 int io::Parser::getLef58CutSpacing_adjacentCuts(void *data, frLayer* tmpLayer, const string &sIn) {
   bool enableOutput = false;
-  // bool enableOutput = true;
 
   bool isSkip = false;
 
@@ -640,20 +631,11 @@ int io::Parser::getLef58CutSpacing_adjacentCuts(void *data, frLayer* tmpLayer, c
             isSkip = true;
           }
           // TODO: bring this back after figure out how to correctly use seekg / tellg
-          // if (istr >> tmp2) {
-          //   cutWithin1 = frCoord(round(tmp1 * ((io::Parser*)data)->tech->getDBUPerUU()));
-          //   cutWithin2 = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-          //   con->setCutWithin1(cutWithin1);
-          //   con->setCutWithin2(cutWithin2);
-          //   pos = istr.tellg();
-          // } else {
             cutWithin2 = frCoord(round(tmp1 * ((io::Parser*)data)->tech->getDBUPerUU()));
             con->setCutWithin(cutWithin2);
-            // istr.seekg(pos);
             if (enableOutput) {
               cout << " WITHIN " << tmp1;
             }
-          // }
         } else if (word == string("EXCEPTSAMEPGNET")) {
           isExceptSamePGNet = true;
           con->setExceptSamePGNet(isExceptSamePGNet);
@@ -690,7 +672,6 @@ int io::Parser::getLef58CutSpacing_adjacentCuts(void *data, frLayer* tmpLayer, c
             con->setCutClassName(cutClassName);
             auto cutClassIdx = tmpLayer->getCutClassIdx(cutClassName);
             if (cutClassIdx != -1) {
-              // cout << "cutClassIdx = " << cutClassIdx << endl;
               con->setCutClassIdx(cutClassIdx);
             } else {
               isSkip = true;
@@ -734,7 +715,6 @@ int io::Parser::getLef58CutSpacing_adjacentCuts(void *data, frLayer* tmpLayer, c
   if (isSkip) {
     cout << "Error: getLef58CutSpacing_adjacentCuts" << endl;
   } else {
-    // cout << "addLef58CutSpacingConstraint\n";
     tmpLayer->addLef58CutSpacingConstraint(con.get());
     unique_ptr<frConstraint> lef58CutSpacingTempPtr = std::move(con);
     ((io::Parser*)data)->tech->addUConstraint(lef58CutSpacingTempPtr);

@@ -68,7 +68,6 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
   defiSubnet *s;
   int        path;
   defiVpin   *vpin;
-  // defiShield *noShield;
   defiWire   *wire;
 
   checkType(c);
@@ -78,11 +77,7 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
   if (net->pinIsMustJoin(0))
       fprintf(fout, "- MUSTJOIN ");
 // 5/6/2004 - don't need since I have a callback for the name
-//  else
-//      fprintf(fout, "- %s ", net->name());
 
-//  net->changeNetName("newNetName");
-//  fprintf(fout, "%s ", net->name());
   count = 0;
   // compName & pinName
   for (i = 0; i < net->numConnections(); i++) {
@@ -94,22 +89,16 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
       }
       fprintf(fout, "( %s %s ) ", net->instance(i),
               net->pin(i));
-//      net->changeInstance("newInstance", i);
-//      net->changePin("newPin", i);
-//      fprintf(fout, "( %s %s ) ", net->instance(i),
-//              net->pin(i));
       if (net->pinIsSynthesized(i))
           fprintf(fout, "+ SYNTHESIZED ");
   }
 
-  // fprintf(fout, "abc\n");
   // print routed wire segment
   int cnt = 0;
   fprintf(fout, "\n");
 
   if (true) {
     if (userData->connFigs.find(net->name()) == userData->connFigs.end()) {
-      //std::cout <<"Warning: no routes for " <<net->name() <<std::endl;
     } else {
       for (auto &connFig: userData->connFigs.at(net->name())) {
         if (cnt == 0) {
@@ -118,10 +107,8 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
           fprintf(fout, "    NEW ");
         }
         if (connFig->typeId() == frcPathSeg) {
-          //std::cout <<"here" <<std::endl;
           auto pathSeg = std::dynamic_pointer_cast<frPathSeg>(connFig);
           auto layerName = userData->getTech()->getLayer(pathSeg->getLayerNum())->getName();
-          //frCoord defaultWidth = userData->getTech()->getLayer(pathSeg->getLayerNum())->getWidth();
           fprintf(fout, "%s", layerName.c_str());
           frPoint begin, end;
           frSegStyle segStyle;
@@ -146,7 +133,6 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
             } else {
               ;
             }
-          //}
           fprintf(fout, "\n");
         } else if (connFig->typeId() == frcVia) {
           auto via = std::dynamic_pointer_cast<frVia>(connFig);
@@ -200,8 +186,6 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
   // 180903 BX
 
   if (false) {
-  // if (net->numWires()) {
-  // if (curNet->isPreRouted == true && net->numWires() > 0) {
      for (i = 0; i < net->numWires(); i++) {
         newLayer = 0;
         wire = net->wire(i);
@@ -282,61 +266,6 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
      for (i = 0; i < net->numShieldNets(); i++)
          fprintf(fout, "\n  + SHIELDNET %s", net->shieldNet(i));
   }
-  /* obsolete in 5.4
-  if (net->numNoShields()) {
-     for (i = 0; i < net->numNoShields(); i++) {
-         noShield = net->noShield(i);
-         fprintf(fout, "\n  + NOSHIELD ");
-         newLayer = 0;
-         for (j = 0; j < noShield->numPaths(); j++) {
-            p = noShield->path(j);
-            p->initTraverse();
-            while ((path = (int)p->next()) != DEFIPATH_DONE) {
-               count++;
-               // Don't want the line to be too long
-               if (count >= 5) {
-                   fprintf(fout, "\n");
-                   count = 0;
-               }
-               switch (path) {
-                 case DEFIPATH_LAYER:
-                      if (newLayer == 0) {
-                          fprintf(fout, "%s ", p->getLayer());
-                          newLayer = 1;
-                      } else
-                          fprintf(fout, "NEW %s ", p->getLayer());
-                      break;
-                 case DEFIPATH_VIA:
-                      fprintf(fout, "%s ", p->getVia());
-                      break;
-                 case DEFIPATH_VIAROTATION:
-                      fprintf(fout, "%s ",
-                             orientStr(p->getViaRotation()));
-                      break;
-                 case DEFIPATH_WIDTH:
-                      fprintf(fout, "%d ", p->getWidth());
-                      break;
-                 case DEFIPATH_POINT:
-                      p->getPoint(&x, &y);
-                      fprintf(fout, "( %d %d ) ", x, y);
-                      break;
-                 case DEFIPATH_FLUSHPOINT:
-                      p->getFlushPoint(&x, &y, &z);
-                      fprintf(fout, "( %d %d %d ) ", x, y, z);
-                      break;
-                 case DEFIPATH_TAPER:
-                      fprintf(fout, "TAPER ");
-                      break;
-                 case DEFIPATH_TAPERRULE:
-                      fprintf(fout, "TAPERRULE %s ",
-                              p->getTaperRule());
-                      break;
-               }
-            }
-         }
-     }
-  }
-*/
 
   if (net->hasSubnets()) {
      for (i = 0; i < net->numSubnets(); i++) {
@@ -420,8 +349,6 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
     for (i = 0; i < net->numProps(); i++) {
         fprintf(fout, "  + PROPERTY %s ", net->propName(i));
         switch (net->propType(i)) {
-           // case 'R': fprintf(fout, "%g REAL ", net->propNumber(i));
-                     // break;
            case 'R': fprintf(fout, "%g ", net->propNumber(i));
                      break;
            case 'I': fprintf(fout, "%g INTEGER ", net->propNumber(i));
@@ -456,7 +383,5 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
 
   fprintf (fout, ";\n");
   --numObjs;
-  //if (numObjs <= 0)
-  //    fprintf(fout, "END NETS\n");
   return 0;
 }

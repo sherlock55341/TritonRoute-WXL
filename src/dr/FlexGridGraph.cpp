@@ -46,7 +46,6 @@ void FlexGridGraph::initializeCells(const map<frCoord, map<frLayerNum, frTrackPa
                                     const map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
                                     const map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                                     bool followGuide, AStarStorage storage) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   // initialize coord vectors
   xCoords.clear();
@@ -54,8 +53,6 @@ void FlexGridGraph::initializeCells(const map<frCoord, map<frLayerNum, frTrackPa
   zCoords.clear();
   zHeights.clear();
   zDirs.clear();
-  //halfViaEncArea.clear();
-  //via2viaMinLen.clear();
   for (auto &[k, v]: xMap) {
     xCoords.push_back(k);
   }
@@ -63,14 +60,10 @@ void FlexGridGraph::initializeCells(const map<frCoord, map<frLayerNum, frTrackPa
     yCoords.push_back(k);
   }
   frCoord zHeight = 0;
-  //vector<frCoord> via2viaMinLenTmp(4, 0);
   for (auto &[k, v]: zMap) {
     zCoords.push_back(k);
 
       zHeight += getTech()->getLayer(k)->getPitch() * VIACOST;
-    // } else {
-    //   zHeight += getTech()->getLayer(k)->getPitch() * (VIACOST + 1);
-    // }
     zHeights.push_back(zHeight);
     zDirs.push_back((v == frPrefRoutingDirEnum::frcHorzPrefRoutingDir));
 
@@ -80,7 +73,6 @@ void FlexGridGraph::initializeCells(const map<frCoord, map<frLayerNum, frTrackPa
   getDim(xDim, yDim, zDim);
   bits.clear();
   bits.resize(xDim*yDim*zDim, 0);
-  // new
   astarCosts.clear();
   prevDirs.clear();
   srcs.clear();
@@ -126,7 +118,6 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
                               const map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
                               const map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                               const frBox &bbox, bool initDR) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   frMIdx xDim, yDim, zDim;
   getDim(xDim, yDim, zDim);
@@ -135,27 +126,14 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
   bool flag = false;
 
   // add cost to out-of-die edge
-  //frBox blockBox;
-  //getDesign()->getTopBlock()->getBoundaryBBox(blockBox);
-  //frBox viaBox, planarBox;
-  //frVia dVia(nullptr);
-  //dVia.setOrigin(frPoint(0,0));
-  //frCoord halfWidth = 0;
-  //frTransform xform;
 
   const bool useNonPreferredTracks = getTech()->useNonPreferredTracks();
   for (auto &[layerNum, dir]: zMap) {
     const bool routingLayerEnabled = layerNum >= getTech()->bottomRoutingLayer()
                                  && layerNum <= getTech()->topRoutingLayer();
-    // auto currLayer = getTech()->getLayer(layerNum);
     frLayerNum nonPrefLayerNum;
-    //viaBox.set(0,0,0,0);
-    //halfWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth() / 2;
-    //planarBox.set(-halfWidth, -halfWidth, halfWidth, halfWidth);
     if (layerNum + 2 <= getTech()->getTopLayerNum()) {
       nonPrefLayerNum = layerNum + 2;
-      //dVia.setViaDef(getDesign()->getTech()->getLayer(layerNum + 1)->getDefaultViaDef());
-      //dVia.getBBox(viaBox);
     } else if (layerNum - 2 >= getTech()->getBottomLayerNum()) {
       nonPrefLayerNum = layerNum - 2;
     } else {
@@ -179,14 +157,8 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
         bool xFound3 = (xIt3 != xSubMap.end());
 
         // add cost to out-of-die edge
-        //xform.set(frPoint(xCoord, yCoord));
-        //viaBox.transform(xform);
-        //planarBox.transform(xform);
-        //bool outOfDiePlanar = !blockBox.contains(planarBox);
-        //bool outOfDieVia    = !blockBox.contains(viaBox);
         bool outOfDiePlanar = false;
         bool outOfDieVia    = false;
-      //for (auto &[layerNum, dir]: zMap) {
         // add edge for preferred direction
         if (dir == frcHorzPrefRoutingDir && yFound) {
           if (routingLayerEnabled) {
@@ -368,7 +340,6 @@ void FlexGridGraph::initialize(const frBox &routeBBox, const frBox &extBBox,
                                map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
                                bool initDR, bool followGuide, AStarStorage storage) {
   bool enableOutput = false;
-  // bool enableOutput = true;
 
   halfViaEncArea = getDRWorker()->getDR()->getHalfViaEncArea();
   via2viaMinLen  = getDRWorker()->getDR()->getVia2ViaMinLen();
@@ -401,7 +372,6 @@ void FlexGridGraph::initTracks(map<frCoord, map<frLayerNum, frTrackPattern* > > 
                                map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                                const frBox &bbox) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   for (auto &layer: getTech()->getLayers()) {
     if (layer->getType() != frLayerTypeEnum::ROUTING) {
       continue;
@@ -411,13 +381,11 @@ void FlexGridGraph::initTracks(map<frCoord, map<frLayerNum, frTrackPattern* > > 
     }
     frLayerNum currLayerNum = layer->getLayerNum();
     frPrefRoutingDirEnum currPrefRouteDir = layer->getDir();
-    //bool hasTrack = false;
     for (auto &tp: getDesign()->getTopBlock()->getTrackPatterns(currLayerNum)) {
       const bool followsLayerDirection =
           (tp->isHorizontal() && currPrefRouteDir == frcVertPrefRoutingDir) ||
           (!tp->isHorizontal() && currPrefRouteDir == frcHorzPrefRoutingDir);
       if (!getTech()->useNonPreferredTracks() || followsLayerDirection) {
-        //cout <<"checkPoint 1" <<endl <<flush;
         int trackNum = ((tp->isHorizontal() ? bbox.left() : bbox.bottom()) - tp->getStartCoord()) / (int)tp->getTrackSpacing();
         if (trackNum < 0) {
           trackNum = 0;
@@ -430,8 +398,6 @@ void FlexGridGraph::initTracks(map<frCoord, map<frLayerNum, frTrackPattern* > > 
              trackNum * (int)tp->getTrackSpacing() + tp->getStartCoord() < (tp->isHorizontal() ? bbox.right() : bbox.top()); 
              ++trackNum) {
           frCoord trackLoc = trackNum * tp->getTrackSpacing() + tp->getStartCoord();
-          //cout <<"checkPoint 2" <<endl <<flush;
-          //hasTrack = true;
           if (tp->isHorizontal()) {
             xMap[trackLoc][currLayerNum] = tp.get();
           } else {
@@ -440,10 +406,7 @@ void FlexGridGraph::initTracks(map<frCoord, map<frLayerNum, frTrackPattern* > > 
         }
       }
     }
-    //if (hasTrack) {
-      //cout <<"checkPoint 3" <<endl <<flush;
       zMap[currLayerNum] = currPrefRouteDir;
-    //}
   }
   if (enableOutput) {
     cout <<"finish initTracks" <<endl <<flush;
@@ -471,15 +434,6 @@ void FlexGridGraph::resetAStarCosts() {
 }
 
 void FlexGridGraph::resetPrevNodeDir() {
-  //frMIdx xDim, yDim, zDim;
-  //getDim(xDim, yDim, zDim);
-  //for (frMIdx z = 0; z < zDim; z++) {
-  //  for (frMIdx y = 0; y < yDim; y++) {
-  //    for (frMIdx x = 0; x < xDim; x++) {
-  //      setPrevAstarNodeDir(x, y, z, frDirEnum::UNKNOWN);
-  //    }
-  //  }
-  //}
   prevDirs.assign(prevDirs.size(), 0);
 }
 
@@ -502,14 +456,10 @@ void FlexGridGraph::print(const std::string& path) {
       cout << "extBBox (xDim, yDim, zDim) = (" << xDim << ", " << yDim << ", " << zDim << ")\n";
     }
 
-    // mazeLog << "xDim = " << xDim << ", yDim = " << yDim << ", zDim = " << zDim << "\n";
-
     frPoint p;
     for (frMIdx xIdx = 0; xIdx < xDim; ++xIdx) {
-      // mazeLog << "xxxIdx = " << xIdx << "\n" << std::flush;
       for (frMIdx yIdx = 0; yIdx < yDim; ++yIdx) {
         for (frMIdx zIdx = 0; zIdx < zDim; ++zIdx) {
-          // mazeLog << "xIdx = " << xIdx << ", yIdx = " << yIdx << ", zIdx = " << zIdx << "\n" << std::flush;
           if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
             if (yIdx + 1 >= yDim) {
               cout <<"Error: no edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) " <<yDim <<endl;

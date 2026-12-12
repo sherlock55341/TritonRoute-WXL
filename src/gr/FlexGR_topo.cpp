@@ -73,7 +73,6 @@ void FlexGR::genSTTopology_FLUTE(vector<frNode*> &pinGCellNodes, vector<frNode*>
     }
     
     // colinear
-    // if (bp.x() == ep.x() || bp.y() == ep.y()) {
       frNode *bpNode = nullptr;
       frNode *epNode = nullptr;
 
@@ -232,17 +231,10 @@ void FlexGR::genSTTopology_HVW(vector<frNode*> &nodes, vector<frNode*> &steinerN
 
   // recursively get L/U
   if (overlapL[0] >= overlapU[0]) {
-    genSTTopology_HVW_commit(nodes[0], false, nodes, /*overlapL, overlapU,*/ bestCombL, bestCombU, isU);
-    // cout << "  overlap = " << overlapL[0] << "\n";
+    genSTTopology_HVW_commit(nodes[0], false, nodes,  bestCombL, bestCombU, isU);
   } else {
-    genSTTopology_HVW_commit(nodes[0], true,  nodes, /*overlapL, overlapU,*/ bestCombL, bestCombU, isU);
-    // cout << "  overlap = " << overlapU[0] << "\n";
+    genSTTopology_HVW_commit(nodes[0], true,  nodes,  bestCombL, bestCombU, isU);
   }
-  // cout << "  isU = ";
-  // for (int i = 0; i < (int)isU.size(); i++) {
-  //   cout << isU[i];
-  // }
-  // cout << "\n";
 
   // additional steiner nodes needed for tree construction 
   genSTTopology_build_tree(nodes, isU, steinerNodes);
@@ -272,7 +264,6 @@ void FlexGR::genSTTopology_HVW_compute(frNode *currNode,
   unsigned currMaxOverlap = 0;
   unsigned bestComb = 0;
   int currNodeIdx = distance(nodes[0]->getIter(), currNode->getIter());
-  // cout << "1. currNodeIdx = " << currNodeIdx << "\n";
 
   // curr overlapL = min(comb(children) + L)
   // bit 1 means using U, 0 means using L
@@ -421,13 +412,10 @@ void FlexGR::collectBendIntervals(frNode *parent, frNode *child, bool isCurrU,
 void FlexGR::genSTTopology_HVW_commit(frNode *currNode,
                                       bool isCurrU,
                                       vector<frNode*> &nodes,
-                                      // vector<unsigned> &overlapL,
-                                      // vector<unsigned> &overlapU,
                                       vector<unsigned> &bestCombL,
                                       vector<unsigned> &bestCombU,
                                       vector<bool> &isU) {
   int currNodeIdx = distance(nodes[0]->getIter(), currNode->getIter());
-  // cout << "2. currNodeIdx = " << currNodeIdx << "\n";
   isU[currNodeIdx] = isCurrU;
 
   unsigned comb = 0;
@@ -440,7 +428,7 @@ void FlexGR::genSTTopology_HVW_commit(frNode *currNode,
   unsigned combIdx = 0;
   for (auto child: currNode->getChildren()) {
     bool isChildU = (comb >> combIdx) & 1;
-    genSTTopology_HVW_commit(child, isChildU, nodes, /*overlapL, overlapU,*/ bestCombL, bestCombU, isU);
+    genSTTopology_HVW_commit(child, isChildU, nodes,  bestCombL, bestCombU, isU);
 
     combIdx++;
   }
@@ -466,9 +454,6 @@ void FlexGR::genSTTopology_build_tree(vector<frNode*> &pinNodes,
 
   // sanity check
   for (int i = 0; i < (int)pinNodes.size(); i++) {
-    // frPoint loc;
-    // pinNodes[i]->getLoc(loc);
-    // cout << "pin node " << i << ": (" << loc.x() << ", " << loc.y() << ")\n";
     if (i != 0) {
       if (pinNodes[i]->getParent() == nullptr) {
         cout << "Error: non-root pin node does not have parent\n";
@@ -476,9 +461,6 @@ void FlexGR::genSTTopology_build_tree(vector<frNode*> &pinNodes,
     }
   }
   for (int i = 0; i < (int)steinerNodes.size(); i++) {
-    // frPoint loc;
-    // steinerNodes[i]->getLoc(loc);
-    // cout << "steiner node " << i << ": (" << loc.x() << ", " << loc.y() << ")\n";
     if (steinerNodes[i]->getParent() == nullptr) {
       cout << "Error: non-root steiner node does not have parent\n";
     }
@@ -546,8 +528,6 @@ void FlexGR::splitTreeSegments(vector<frNode*> &pinNodes,
         cout << "Error: genSTTopology_build_tree_splitSeg lineIdx is empty\n";
         exit(1);
       } else if (lineIdx.size() == 1) {
-        // cout << "Error: genSTTopology_build_tree_splitSeg lineIdx size == 1\n";
-        // exit(1);
       } else {
         auto prevIt = lineIdx.begin();
         for (auto currIt = (++(lineIdx.begin())); currIt != lineIdx.end(); currIt++) {
@@ -582,8 +562,6 @@ void FlexGR::splitTreeSegments(vector<frNode*> &pinNodes,
         cout << "Error: genSTTopology_build_tree_splitSeg lineIdx is empty\n";
         exit(1);
       } else if (lineIdx.size() == 1) {
-        // cout << "Error: genSTTopology_build_tree_splitSeg lineIdx size == 1\n";
-        // exit(1);
       } else {
         auto prevIt = lineIdx.begin();
         for (auto currIt = (++(lineIdx.begin())); currIt != lineIdx.end(); currIt++) {

@@ -87,8 +87,6 @@ void FlexDRWorkerRegionQuery::add(drConnFig* connFig) {
   }
 }
 
-
-
 void FlexDRWorkerRegionQuery::add(drConnFig* connFig, vector<vector<rq_rptr_value_t<drConnFig> > > &allShapes) {
   frBox frb;
   box_t boostb;
@@ -222,8 +220,5 @@ void FlexDRWorkerRegionQuery::init() {
     shapes.at(i) = boost::move(bgi::rtree<rq_rptr_value_t<drConnFig>, bgi::quadratic<16> >(allShapes.at(i)));
     allShapes.at(i).clear();
     allShapes.at(i).shrink_to_fit();
-    //if (VERBOSE > 0) {
-    //  cout <<"  complete " <<design->getTech()->getLayer(i)->getName() <<endl;
-    //}
   }
 }

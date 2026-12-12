@@ -36,13 +36,11 @@
 #include "db/tech/frConstraint.h"
 #include "db/obj/frNode.h"
 
-
 using namespace std;
 using namespace fr;
 
 void io::Parser::readLefDef(const string& lefPath, const string& defPath) {
   bool enableOutput = false;
-  // bool enableOutput = true;
 
   if (verbosity > 0) {
     cout <<endl <<"reading lef ..." <<endl;
@@ -58,16 +56,9 @@ void io::Parser::readLefDef(const string& lefPath, const string& defPath) {
     cout <<"#vias:       " <<tech->vias.size()        <<endl;
     cout <<"#viarulegen: " <<tech->viaRuleGenerates.size() <<endl;
   }
-  //exit(1);
   auto numLefVia = tech->vias.size();
 
-  //tech->printAllConstraints();
-
   if (enableOutput) {
-    //design->printAllMacros();
-    // printAllLayers();
-    //tech->printAllVias();
-    //printLayerMaps();
   }
 
   if (verbosity > 0) {
@@ -88,21 +79,10 @@ void io::Parser::readLefDef(const string& lefPath, const string& defPath) {
     cout <<"#terminals:  " <<design->getTopBlock()->terms.size() <<endl;
     cout <<"#snets:      " <<design->getTopBlock()->snets.size() <<endl;
     cout <<"#nets:       " <<design->getTopBlock()->nets.size()  <<endl;
-    //cout <<"#pins:       " <<numPins <<endl;
   }
-  //cout <<flush;
 
   if (enableOutput) {
-    //tech->printAllVias();
-    //design->printAllComps();
-    //printCompMaps();
-    //design->printAllTerms();
-    //printTermMaps();
-    //printAllNets();
-    //printAllTrackGens();
-    //printAllTrackPatterns();
   }
-  //exit(1);
 
 }
 
@@ -125,7 +105,6 @@ void io::Parser::readGuide(const string& guidePath) {
   if (fin.is_open()){
     while (fin.good()) {
       getline(fin, line);
-      //cout <<line <<endl <<line.size() <<endl;
       if (line == "(" || line == "") continue;
       if (line == ")") {
         continue;
@@ -137,9 +116,7 @@ void io::Parser::readGuide(const string& guidePath) {
       while (!ss.eof()) {
         ss >>word;
         vLine.push_back(word);
-        //cout <<word <<" ";
       }
-      //cout <<endl;
 
       if (vLine.size() == 0) {
         cout <<"Error: reading guide file!" <<endl;
@@ -161,7 +138,6 @@ void io::Parser::readGuide(const string& guidePath) {
         frRect rect;
         rect.setBBox(box);
         rect.setLayerNum(layerNum);
-        //tmpGuides[netName].push_back(rect);
         tmpGuides[net].push_back(rect);
         ++numGuides;
         if (numGuides < 1000000) {

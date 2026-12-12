@@ -32,7 +32,6 @@
 #include "db/taObj/taFig.h"
 #include "db/infra/frSegStyle.h"
 
-
 namespace fr {
   class frNet;
   class taPin;
@@ -46,7 +45,6 @@ namespace fr {
     // getters
     virtual frLayerNum getLayerNum() const = 0;
     // others
-    //frBlockObjectEnum typeId() const override = 0;
 
     /* from frPinFig
      * hasPin

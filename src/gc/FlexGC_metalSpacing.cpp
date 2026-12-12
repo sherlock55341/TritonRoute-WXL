@@ -58,14 +58,11 @@ frCoord FlexGCWorker::checkMetalSpacing_getMaxSpcVal(frLayerNum layerNum) {
   return maxSpcVal;
 }
 
-frCoord FlexGCWorker::requiredParallelSpacing(gcRect* rect1, gcRect* rect2, frCoord prl/*, bool &hasRoute*/) {
+frCoord FlexGCWorker::requiredParallelSpacing(gcRect* rect1, gcRect* rect2, frCoord prl) {
   auto layerNum = rect1->getLayerNum();
   frCoord reqSpcVal = 0;
   auto currLayer = getDesign()->getTech()->getLayer(layerNum);
   bool isObs  = false;
-  //bool hasOverrideSpacing = false;
-  //bool hasOverrideWidth = false;
-  //frCoord overrideSpacingVal = 0;
   auto width1 = rect1->width();
   auto width2 = rect2->width();
   // override width and spacing
@@ -90,17 +87,9 @@ frCoord FlexGCWorker::requiredParallelSpacing(gcRect* rect1, gcRect* rect2, frCo
   if (currLayer->hasMinSpacing()) {
     auto con = currLayer->getMinSpacing();
     switch (con->typeId()) {
-      //case frConstraintTypeEnum::frcSpacingConstraint:
-      //  reqSpcVal = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      //  break;
       case frConstraintTypeEnum::frcSpacingTablePrlConstraint:
         reqSpcVal = static_cast<frSpacingTablePrlConstraint*>(con)->find(std::max(width1, width2), prl);
         // obs override
-        //if (isObs) {
-        //  if (hasOverrideSpacing) {
-        //    reqSpcVal = overrideSpacingVal;
-        //  }
-        //}
         // same-net override
         if (!isObs && rect1->getNet() == rect2->getNet()) {
           if (currLayer->hasSpacingSamenet()) {
@@ -221,7 +210,6 @@ void FlexGCWorker::checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl
   auto layerNum = rect1->getLayerNum();
   auto net1 = rect1->getNet();
   auto net2 = rect2->getNet();
-  //bool hasRoute = false;
   auto reqSpcVal = requiredParallelSpacing(rect1, rect2, prl);
   bool testflag = false;
 
@@ -492,7 +480,6 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
     auto &workerRegionQuery = getWorkerRegionQuery();
     vector<rq_rptr_value_t<gcRect> > result;
     workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
-    //cout <<"3rd obj" <<endl;
     for (auto &[objBox, objPtr]: result) {
       if (objPtr == rect1 || objPtr == rect2) {
         continue;
@@ -506,12 +493,6 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
       if (gtl::delta(*objPtr, gtl::HORIZONTAL) < minWidth || gtl::delta(*objPtr, gtl::VERTICAL) < minWidth) {
         continue;
       }
-      //cout <<"@@@x ("
-      //     <<gtl::xl(*objPtr) / 2000.0 <<", "
-      //     <<gtl::yl(*objPtr) / 2000.0 <<") ("
-      //     <<gtl::xh(*objPtr) / 2000.0 <<", "
-      //     <<gtl::yh(*objPtr) / 2000.0 <<") ("
-      //     <<endl;
       // only check same net third object
       gtl::rectangle_data<frCoord> tmpRect1(*rect1);
       gtl::rectangle_data<frCoord> tmpRect2(*rect2);
@@ -521,19 +502,8 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
         auto yLen1 = gtl::delta(tmpRect1, gtl::VERTICAL);
         auto xLen2 = gtl::delta(tmpRect2, gtl::HORIZONTAL);
         auto yLen2 = gtl::delta(tmpRect2, gtl::VERTICAL);
-        //cout <<"@@@x5 ("
-        //     <<gtl::xl(tmpRect1) / 2000.0 <<", "
-        //     <<gtl::yl(tmpRect1) / 2000.0 <<") ("
-        //     <<gtl::xh(tmpRect1) / 2000.0 <<", "
-        //     <<gtl::yh(tmpRect1) / 2000.0 <<") ("
-        //     <<gtl::xl(tmpRect2) / 2000.0 <<", "
-        //     <<gtl::yl(tmpRect2) / 2000.0 <<") ("
-        //     <<gtl::xh(tmpRect2) / 2000.0 <<", "
-        //     <<gtl::yh(tmpRect2) / 2000.0 <<")"
-        //     <<endl;
         if (xLen1 * xLen1 + yLen1 * yLen1 >= minWidth * minWidth &&
             xLen2 * xLen2 + yLen2 * yLen2 >= minWidth * minWidth) {
-          //cout <<"@@@x5 returned" <<endl;
           if (testflag) {
             cout <<"@@@5 ("
                  <<gtl::xl(tmpRect1) / 2000.0 <<", "
@@ -573,12 +543,6 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
     // true marker
     if (enableOutput) {
       double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-      //cout <<"@@@("
-      //     <<gtl::xl(*rect1) / dbu <<", " <<gtl::yl(*rect1) / dbu <<") ("
-      //     <<gtl::xh(*rect1) / dbu <<", " <<gtl::yh(*rect1) / dbu <<") ("
-      //     <<gtl::xl(*rect2) / dbu <<", " <<gtl::yl(*rect2) / dbu <<") ("
-      //     <<gtl::xh(*rect2) / dbu <<", " <<gtl::yh(*rect2) / dbu <<") "
-      //     <<endl;
       if (net1 == net2) {
         cout <<"NSMetal@(";
       } else {
@@ -632,16 +596,12 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
 }
 
 void FlexGCWorker::checkMetalSpacing_main(gcRect* ptr1, gcRect* ptr2) {
-  //bool enableOutput = true;
 
   // NSMetal does not need self-intersection
   // Minimum width rule handles outsite this function
   if (ptr1 == ptr2) {
     return;
   }
-  //auto layerNum = ptr1->getLayerNum();
-  //auto net1 = ptr1->getNet();
-  //auto net2 = ptr2->getNet();
 
   gtl::rectangle_data<frCoord> markerRect(*ptr1);
   auto distX = gtl::euclidean_distance(markerRect, *ptr2, gtl::HORIZONTAL);
@@ -668,7 +628,6 @@ void FlexGCWorker::checkMetalSpacing_main(gcRect* ptr1, gcRect* ptr2) {
 }
 
 void FlexGCWorker::checkMetalSpacing_main(gcRect* rect) {
-  //bool enableOutput = true;
   bool enableOutput = false;
 
   auto layerNum = rect->getLayerNum();
@@ -715,7 +674,6 @@ void FlexGCWorker::checkMetalSpacing_main(gcRect* rect) {
   workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
   // Short, metSpc, NSMetal here
   for (auto &[objBox, ptr]: result) {
-    //cout <<"from " <<rect <<" to " <<ptr <<endl;
     checkMetalSpacing_main(rect, ptr);
   }
 }
@@ -747,7 +705,6 @@ void FlexGCWorker::checkMetalSpacing() {
         for (auto &pin: net->getPins(i)) {
           for (auto &maxrect: pin->getMaxRectangles()) {
             // Short, NSMetal, metSpc
-            //cout <<"from " <<maxrect.get() <<endl;
             checkMetalSpacing_main(maxrect.get());
           }
         }

@@ -40,7 +40,6 @@ using namespace std;
 using namespace fr;
 
 int io::Parser::getDefBlockages(defrCallbackType_e type, defiBlockage* blockage, defiUserData data) {
-  // bool enableOutput = true;
   bool enableOutput = false;
   if ((type != defrBlockageCbkType)) {
     cout << "Type is not defrBlockageCbkType!" << endl;
@@ -63,7 +62,6 @@ int io::Parser::getDefBlockages(defrCallbackType_e type, defiBlockage* blockage,
       layerNum = ((io::Parser*)data)->tech->name2layer[layerName]->getLayerNum();
     } else {
         cout << "Warning: DEF OBS on layer " << layerName <<" is skipped..." << endl;
-      // }
       layerNum = -1;
       return 0;
     }
@@ -119,7 +117,6 @@ int io::Parser::getDefBlockages(defrCallbackType_e type, defiBlockage* blockage,
     unique_ptr<frPinFig> uptr(std::move(pinFig));
     pinIn->addPinFig(uptr);
     Rectangle pinFigRect(xl, yl, xh, yh);
-    // std::cout << "(" << xl << ", " << yl << ") -- (" << xh << ", " << yh << ")\n";
     pinIn->addLayerShape(layerNum, pinFigRect);
     // pin completed
     if (enableOutput) {
@@ -141,7 +138,6 @@ int io::Parser::getDefBlockages(defrCallbackType_e type, defiBlockage* blockage,
 
 int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
-  //bool enableOutput = true;
   bool enableOutput = false;
   if ((type != defrViaCbkType)) {
     cout <<"Type is not defrViaCbkType!" <<endl;
@@ -150,7 +146,6 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
 
   if (enableOutput) {
     cout <<"- " <<via->name() <<endl;
-    //cout <<"  numLayers = " <<via->numLayers() <<endl;
   }
   // viaRule defined via
   if (via->hasViaRule()) {
@@ -180,8 +175,6 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
     }
     if (enableOutput) {
       cout <<" + VIARULE "    <<viaRuleName <<endl;
-      //cout <<" + CUTSIZE " <<xSize * 1.0 / parser.tmpBlock->getDBUPerUU() <<" "
-      //                     <<ySize * 1.0 / parser.tmpBlock->getDBUPerUU() <<endl;
       cout <<" + CUTSIZE "    <<xSize       <<" " <<ySize       <<endl;
       cout <<" + LAYERS "     <<botLayer    <<" " <<cutLayer    <<" "   <<topLayer <<endl;
       cout <<" + CUTSPACING " <<xCutSpacing <<" " <<yCutSpacing <<endl;
@@ -234,7 +227,6 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
         frBox tmpBox(currX, currY, currX + xSize, currY + ySize);
         rect->setBBox(tmpBox);
         rect->setLayerNum(cutLayerNum);
-        //cout <<"cutFig (" <<currX <<", " <<currY <<") (" <<currX+xSize <<"," <<currY+ySize <<") " <<cutLayer <<endl;
 
         unique_ptr<frShape> tmp(std::move(rect));
         cutFigs.push_back(std::move(tmp));
@@ -245,14 +237,11 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
     }
     currX -= xCutSpacing; // max cut X
     currY -= yCutSpacing; // max cut Y
-    //cout <<"max x/y " <<currX <<" " <<currY <<endl;
 
     frTransform cutXform(-currX / 2 + xOffset, -currY / 2 + yOffset);
     for (auto &uShape: cutFigs) {
       auto rect = static_cast<frRect*>(uShape.get());
-      //cout <<"orig " <<*rect <<endl;
       rect->move(cutXform);
-      //cout <<"move " <<*rect <<endl;
     }
 
     unique_ptr<frShape> uBotFig = make_unique<frRect>();
@@ -303,7 +292,6 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
       }
       auto layerNum = parser.tech->name2layer.at(layerName)->getLayerNum();
       lNum2Int[layerNum].insert(i);
-      //cout <<"layerNum " <<layerNum <<" i " <<i <<endl;
     }
     if ((int)lNum2Int.size() != 3) {
       if (parser.verbosity > -1) {
@@ -355,7 +343,6 @@ int io::Parser::getDefVias(defrCallbackType_e type, defiVia* via, defiUserData d
 
 int io::Parser::getDefComponents(defrCallbackType_e type, defiComponent* comp, defiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
-  //bool enableOutput = true;
   bool enableOutput = false;
   if ((type != defrComponentCbkType)) {
     cout <<"Type is not defrComponentCbkType!" <<endl;
@@ -424,7 +411,6 @@ int io::Parser::getDefComponents(defrCallbackType_e type, defiComponent* comp, d
 }
 
 int io::Parser::getDefString(defrCallbackType_e type, const char* str, defiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if ((type == defrDesignStartCbkType)) {
     auto &tmpBlock = ((io::Parser*)data)->tmpBlock;
@@ -440,7 +426,6 @@ int io::Parser::getDefString(defrCallbackType_e type, const char* str, defiUserD
 }
 
 int io::Parser::getDefVoid(defrCallbackType_e type, void* variable, defiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if ((type == defrDesignEndCbkType)) {
     ((io::Parser*)data)->tmpBlock->setId(0);
@@ -453,13 +438,11 @@ int io::Parser::getDefVoid(defrCallbackType_e type, void* variable, defiUserData
 }
 
 int io::Parser::getDefDieArea(defrCallbackType_e type, defiBox* box, defiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   if ((type != defrDieAreaCbkType)) {
     cout <<"Type is not defrDieAreaCbkType!" <<endl;
     exit(1);
   }
-  //((io::Parser*)data)->tmpBlock->setBBox(frBox(box->xl(), box->yl(), box->xh(), box->yh()));
   vector<frBoundary> bounds;
   frBoundary bound;
   vector<frPoint> points;
@@ -479,7 +462,6 @@ int io::Parser::getDefDieArea(defrCallbackType_e type, defiBox* box, defiUserDat
 int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
   bool enableOutput = false;
-  // bool enableOutput = true;
   bool isSNet = false;
 
   if (type != defrNetCbkType && type != defrSNetCbkType) {
@@ -488,8 +470,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
   }
 
   if (type == defrSNetCbkType) {
-    //cout <<"Type is Special Net: " <<net->name() <<endl;
-    //exit(1);
     isSNet = true;
   }
 
@@ -580,9 +560,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
     }
   }
   // read pre-route
-  //cout << "Net " << net->name() << " has " << net->numWires() << " wires\n";
-  //cout << "Net " << net->name() << " has " << net->numPaths() << " paths\n"; // no paths
-  //cout << "Net " << net->name() << " has " << net->numVpins() << " vpins\n"; // no vpins
 
   // initialize
   string layerName   = "";
@@ -604,9 +581,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
   frCoord width      = 0;
   for (int i = 0; i < (int)net->numWires(); i++) {
     defiWire* tmpWire = net->wire(i);
-    //cout << "Wire " << i << "\n";
-    //cout << "  Type: " << tmpWire->wireType() << endl;
-    //cout << "  has " << tmpWire->numPaths() << " paths\n";
 
     if (enableOutput) {
        cout <<endl <<"  + " <<tmpWire->wireType();
@@ -633,11 +607,9 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
       right         = -1;
       top           = -1;
       width         = 0;
-      //cout <<"path here" <<endl;
 
       int pathId;
       while ((pathId = path->next()) != DEFIPATH_DONE) {
-        //cout << "  pathId = " << pathId << endl;
         switch(pathId) {
           case DEFIPATH_LAYER:
             layerName = string(path->getLayer());
@@ -645,7 +617,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
               if (parser.verbosity > -1) {
                 cout <<"Error: unsupported layer: " <<layerName <<endl;
               }
-              //continue;
               exit(1);
             }
             if (enableOutput) {
@@ -735,7 +706,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
       auto layerNum = parser.tech->name2layer[layerName]->getLayerNum();
       // add rect
       if (hasRect) {
-        //shared_ptr<frBlockObject> rect = make_shared<frRect>(); // incomplete
         // end steiner = frRect
         continue;
       }
@@ -836,11 +806,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
     cout <<endl <<" ;" <<endl;
   }
 
-  //if (enableOutput) {
-  //  cout <<net->name() <<endl;
-  ////cout <<"numRect " <<net->numRectangles() <<endl; // rect always 0
-  //}
-
   if (isSNet) {
     parser.tmpBlock->addSNet(uNetIn);
     if (parser.tmpBlock->snets.size() < 100000) {
@@ -871,7 +836,6 @@ int io::Parser::getDefNets(defrCallbackType_e type, defiNet* net, defiUserData d
 int io::Parser::getDefTerminals(defrCallbackType_e type, defiPin* term, defiUserData data) {
   auto& parser = *static_cast<io::Parser*>(data);
   bool enableOutput = false;
-  //bool enableOutput = true;
   if (type != defrPinCbkType) {
     cout <<"Type is not defrPinCbkType!" <<endl;
     exit(1);
@@ -925,11 +889,6 @@ int io::Parser::getDefTerminals(defrCallbackType_e type, defiPin* term, defiUser
     cout <<"Error: multiple pin ports existing in DEF" <<endl;
     exit(1);
   } else {
-    //cout <<"  pinName  = " <<term->pinName() <<endl;
-    //cout <<"  hasLayer = " <<term->hasLayer() <<endl;
-    //cout <<"  numLayer = " <<term->numLayer() <<endl;
-    //cout <<"  numPolys = " <<term->numPolygons() <<endl;
-    //cout <<"  numPorts = " <<term->numPorts() <<endl;
 
     // term
     auto uTermIn = make_unique<frTerm>(term->pinName());
@@ -942,18 +901,14 @@ int io::Parser::getDefTerminals(defrCallbackType_e type, defiPin* term, defiUser
     // pin
     auto pinIn  = make_unique<frPin>();
     pinIn->setId(0);
-    //pinIn->setTerm(termIn);
     // pin should add pinFigs
     // term
-    //frOrientEnum orient = frOrientEnum(term->orient());
     for (int i = 0; i < term->numLayer(); ++i) {
-      //cout <<"  layerName= " <<term->layer(i) <<endl;
       string layer = term->layer(i);
       if (parser.tech->name2layer.find(layer) == parser.tech->name2layer.end()) {
         if (parser.verbosity > -1) {
           cout <<"Error: unsupported layer: " <<layer <<endl;
         }
-        //continue;
         exit(1);
       }
 
@@ -969,28 +924,23 @@ int io::Parser::getDefTerminals(defrCallbackType_e type, defiPin* term, defiUser
       pinFig->addToPin(pinIn.get());
       pinFig->setLayerNum(layerNum);
       pinFig->move(frTransform(term->placementX(), term->placementY(), frOrientEnum(term->orient())));
-      //cout <<"move" <<endl;
       frBox transformedBBox;
       pinFig->getBBox(transformedBBox);
       // pinFig completed
       // pin
       unique_ptr<frPinFig> uptr(std::move(pinFig));
       pinIn->addPinFig(uptr);
-      // Rectangle pinFigRect(xl, yl, xh, yh);
-      // std::cout << "Rect" << transformedBBox.left() << ", " << transformedBBox.bottom() << ", " << transformedBBox.right() << ", " << transformedBBox.top() << "\n";
       Rectangle pinFigRect(transformedBBox.left(), transformedBBox.bottom(), transformedBBox.right(), transformedBBox.top());
       pinIn->addLayerShape(layerNum, pinFigRect);
       // pin completed
     }
     // polygon
     for (int i = 0; i < term->numPolygons(); ++i) {
-      //cout <<"  polyName= " <<term->polygonName(i) <<endl;
       string layer = term->polygonName(i);
       if (parser.tech->name2layer.find(layer) == parser.tech->name2layer.end()) {
         if (parser.verbosity > -1) {
           cout <<"Error: unsupported layer: " <<layer <<endl;
         }
-        //continue;
         exit(1);
       }
 
@@ -1017,14 +967,12 @@ int io::Parser::getDefTerminals(defrCallbackType_e type, defiPin* term, defiUser
       for (auto &pt: tmpPoints) {
         pt.transform(tmpXform);
         boostPolyPoints.push_back(Point(pt.x(), pt.y()));
-        // std::cout << pt.x() << " " << pt.y() << "\n";
       }
       boost::polygon::set_points(pinFigPoly, boostPolyPoints.begin(), boostPolyPoints.end());
       pinIn->addLayerShape(layerNum, pinFigPoly);
       // pin completed
     }
     termIn->addPin(pinIn);
-    //cout <<"  placeXY  = (" <<term->placementX() <<"," <<term->placementY() <<")" <<endl;
     parser.tmpBlock->addTerm(uTermIn);
   }
 
@@ -1038,7 +986,6 @@ int io::Parser::getDefTerminals(defrCallbackType_e type, defiPin* term, defiUser
 
 int io::Parser::getDefTracks(defrCallbackType_e type, defiTrack* track, defiUserData data) {
   bool enableOutput = false;
-  //bool enableOutput = true;
   if ((type != defrTrackCbkType)) {
     cout <<"Type is not defrTrackCbkType!" <<endl;
     exit(1);
@@ -1068,13 +1015,11 @@ int io::Parser::getDefTracks(defrCallbackType_e type, defiTrack* track, defiUser
   tmpTrackPattern->setNumTracks(track->xNum());
   tmpTrackPattern->setTrackSpacing(track->xStep());
   ((io::Parser*)data)->tmpBlock->trackPatterns.at(tmpTrackPattern->getLayerNum()).push_back(std::move(tmpTrackPattern));
-  //cout <<"here" <<endl;
 
   return 0;
 }
 
 int io::Parser::getDefUnits(defrCallbackType_e type, double number, defiUserData data) {
-  //bool enableOutput = true;
   bool enableOutput = false;
   ((io::Parser*)data)->tmpBlock->setDBUPerUU(static_cast<frUInt4>(number));
   if (enableOutput) {
@@ -1101,15 +1046,11 @@ void io::Parser::readDef(const string& path) {
   defrSetTrackCbk(getDefTracks);
   defrSetComponentCbk(getDefComponents);
   defrSetPinCbk(getDefTerminals);
-  //defrSetSNetStartCbk(getDefInteger);
   defrSetSNetCbk(getDefNets);
   defrSetNetCbk(getDefNets);
   defrSetAddPathToNet();
   defrSetViaCbk(getDefVias);
   defrSetBlockageCbk(getDefBlockages);
-
-  // debug
-  // exit(1);
 
   if ((f = fopen(path.c_str(),"r")) == 0) {
     cout <<"Couldn't open def file" <<endl;
@@ -1122,8 +1063,6 @@ void io::Parser::readDef(const string& path) {
     exit(2);
   }
   fclose(f);
-
-  //numPins = readPinCnt;
 
   defrClear();
 

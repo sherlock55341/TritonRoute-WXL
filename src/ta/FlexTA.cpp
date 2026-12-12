@@ -44,7 +44,6 @@ int FlexTAWorker::main() {
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
   if (verbosity > 1) {
     stringstream ss;
-    //cout <<endl <<"start TA worker (BOX/LAYER) " <<routeBox <<" " <<layerNum <<endl;
     ss <<endl <<"start TA worker (BOX) ("
        <<routeBox.left()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", "
        <<routeBox.bottom() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") ("
@@ -58,7 +57,6 @@ int FlexTAWorker::main() {
     ss <<endl;
     cout <<ss.str();
   }
-
 
   init();
   high_resolution_clock::time_point t1 = high_resolution_clock::now();
@@ -87,7 +85,6 @@ int FlexTAWorker::main_mt() {
   high_resolution_clock::time_point t0 = high_resolution_clock::now();
   if (verbosity > 1) {
     stringstream ss;
-    //cout <<endl <<"start TA worker (BOX/LAYER) " <<routeBox <<" " <<layerNum <<endl;
     ss <<endl <<"start TA worker (BOX) ("
        <<routeBox.left()   * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<", "
        <<routeBox.bottom() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() <<") ("
@@ -101,7 +98,6 @@ int FlexTAWorker::main_mt() {
     ss <<endl;
     cout <<ss.str();
   }
-
 
   init();
   high_resolution_clock::time_point t1 = high_resolution_clock::now();
@@ -264,7 +260,6 @@ void FlexTA::searchRepair(int iter, int size, int offset) {
   }
   bool isBottomLayerH = (bottomLayer->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
 
-  //int sol = 0;
   int numAssigned = 0;
   int numPanels = 0;
   // H first
@@ -297,13 +292,9 @@ int FlexTA::main() {
   }
   initTA(50);
   searchRepair(1, 50, 0);
-  //searchRepair(2, 50, 0);
-  //searchRepair(2, 50, 0);
-  //searchRepair(-1, 50, 0);
 
   if (verbosity > 0) {
     cout <<endl <<"complete track assignment";
-    //end();
   }
   if (verbosity > 0) {
     cout <<endl;

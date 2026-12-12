@@ -134,7 +134,6 @@ namespace fr {
     void layerAssign_node_commit(frNode *currNode, frNet *net, frLayerNum layerNum,
                                         std::vector<std::vector<unsigned> > &bestLayers);
     
-
     // cost
     double getCongCost(unsigned supply, unsigned demand);
 
@@ -219,7 +218,7 @@ namespace fr {
                  design(grIn->getDesign()), gr(grIn), routeGCellIdxLL(), routeGCellIdxUR(),
                  extBox(), routeBox(), grIter(0), mazeEndIter(1), workerCongCost(0), workerHistCost(0), 
                  congThresh(1.0), is2DRouting(false), ripupMode(0),
-                 nets(), owner2nets(), /*owner2extBoundPtNodes(), owner2routeBoundPtNodes(), owner2pinGCellNodes(),*/
+                 nets(), owner2nets(),
                  gridGraph(grIn->getDesign(), this), rq(this) {}
     // setters
     void setRouteGCellIdxLL(const frPoint &in) {
@@ -341,7 +340,6 @@ namespace fr {
     void end();
     void cleanup();
 
-
   protected:
     frDesign*  design;
     FlexGR*    gr;
@@ -360,9 +358,6 @@ namespace fr {
     // local storage
     std::vector<std::unique_ptr<grNet> >   nets;
     std::map<frNet*, std::vector<grNet*>, frBlockObjectComp> owner2nets;
-    // std::map<frNet*, std::map<std::pair<frPoint, frLayerNum>, vector<grNode*> > > owner2extBoundPtNodes;
-    // std::map<frNet*, std::map<std::pair<frPoint, frLayerNum>, vector<grNode*> > > owner2routeBoundPtNodes;
-    // std::map<frNet*, std::map<std::pair<frPoint, frLayerNum>, vector<frNode*> > > owner2pinNodes;
 
     FlexGRGridGraph                        gridGraph;
     FlexGRWorkerRegionQuery                rq;
@@ -371,7 +366,6 @@ namespace fr {
     void initBoundary_splitPathSeg(grPathSeg* pathSeg);
     void findBoundaryCrossings(const frPoint &bp, const frPoint &ep, frPoint &breakPt1, frPoint &breakPt2);
     frNode* initBoundary_splitPathSeg_split(frNode* child, frNode* parent, const frPoint &breakPt);
-
 
     // init
     void init();
@@ -397,24 +391,11 @@ namespace fr {
     void initGridGraph();
     void initGridGraph_fromCMap();
 
-
-    // debug
     void initNets_printNets();
     void initNets_printNet(grNet* net);
     void initNets_printFNets(std::map<frNet*, std::vector<frNode*>, frBlockObjectComp> &netRoots);
     void initNets_printFNet(frNode* root);
 
-    // void initNetObjs(std::set<frNet*, frBlockObjectComp> &nets,
-    //                  std::map<frNet*, std::vector<std::unique_ptr<grConnFig> >, frBlockObjectComp> &netObjs);
-    // void initNetObjs_pathSeg(grPathSeg* pathSeg,
-    //                          std::set<frNet*, frBlockObjectComp> &nets,
-    //                          std::map<frNet*, std::vector<std::unique_ptr<grConnFig> >, frBlockObjectComp> &netObjs);
-    // void initNetObjs_via(frVia* via,
-    //                      std::set<frNet*, frBlockObjectComp> &nets,
-    //                      std::map<frNet*, std::vector<std::unique_ptr<grConnFig> >, frBlockObjectComp> &netRouteObjs);
-    // void initNets(std::set<frNet*, frBlockObjectComp> &nets,
-    //               std::map<frNet*, std::vector<std::unique_ptr<grConnFig> >, frBlockObjectComp> &netRouteObjs);
-    
     // route
     void route();
     void route_addHistCost();
@@ -466,16 +447,12 @@ namespace fr {
     void endStitchBoundary_net(grNet* net);
     void endWriteBackCMap();
 
-
-
     // other
     frPoint getBoundaryPinGCellNodeLoc(const frPoint &boundaryPinLoc);
 
-    // debug
     void routeNet_printNet(grNet* net);
 
   };
 }
-
 
 #endif
