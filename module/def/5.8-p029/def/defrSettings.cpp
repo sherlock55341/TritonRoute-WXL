@@ -191,6 +191,7 @@ defrSettings::init_symbol_table()
     Keyword_set["IOWIRE"] = K_IOWIRE;
     Keyword_set["LAYER"] = K_LAYER;
     Keyword_set["LAYERS"] = K_LAYERS;
+    Keyword_set["MACRO"] = K_MACRO;
     Keyword_set["MASK"] = K_MASK;
     Keyword_set["MASKSHIFT"] = K_MASKSHIFT;
     Keyword_set["MAX"] = K_MAX;
@@ -299,6 +300,7 @@ defrSettings::init_symbol_table()
     Keyword_set["TEST"] = K_TEST;
     Keyword_set["TIEOFF"] = K_TIEOFF;
     Keyword_set["TIMING"] = K_TIMING;
+    Keyword_set["THRUPIN"] = K_THRUPIN;
     Keyword_set["TIMINGDISABLES"] = K_TIMINGDISABLES;
     Keyword_set["TOCLOCKPIN"] = K_TOCLOCKPIN;
     Keyword_set["TOCOMPPIN"] = K_TOCOMPPIN;

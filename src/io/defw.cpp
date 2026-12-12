@@ -110,6 +110,8 @@ int endfunc(defrCallbackType_e c, void*, defiUserData ud) {
     fprintf(fout, "END PINS\n");
   } else if (c == defrNetEndCbkType) {
     fprintf(fout, "END NETS\n");
+  } else if (c == defrTimingDisablesEndCbkType) {
+    fprintf(fout, "END TIMINGDISABLES\n");
   }
   return 0;
 }
@@ -360,7 +362,7 @@ int cs(defrCallbackType_e c, int num, defiUserData ud) {
   case defrScanchainsStartCbkType : name = address("SCANCHAINS"); break;
   case defrIOTimingsStartCbkType : name = address("IOTIMINGS"); break;
   case defrFPCStartCbkType : name = address("FLOORPLANCONSTRAINTS"); break;
-  case defrTimingDisablesStartCbkType : name = address("TIMING DISABLES"); break;
+  case defrTimingDisablesStartCbkType : name = address("TIMINGDISABLES"); break;
   case defrPartitionsStartCbkType : name = address("PARTITIONS"); break;
   case defrPinPropStartCbkType : name = address("PINPROPERTIES"); break;
   case defrBlockageStartCbkType : name = address("BLOCKAGES"); break;

@@ -3,11 +3,28 @@
 #include "io/io.h"
 
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
 
 namespace {
+const char* timingDisables = R"(TIMINGDISABLES 4 ;
+- FROMPIN A IN TOPIN B OUT ;
+- THRUPIN C PORT ;
+- MACRO CELL FROMPIN IN TOPIN OUT ;
+- MACRO CELL THRUPIN PORT ;
+END TIMINGDISABLES
+)";
+
+void checkTimingDisables(const char* file) {
+  std::ifstream input(file);
+  const std::string output((std::istreambuf_iterator<char>(input)), {});
+  if (output.find(timingDisables) == std::string::npos) {
+    throw std::runtime_error(std::string(file) + " changed the timing disable records");
+  }
+}
+
 void checkPattern(const char* file) {
   std::ifstream input(file);
   std::string token;
@@ -38,7 +55,7 @@ VIAS 1 ;
   + LAYERS Metal3 Via3 Metal4 + CUTSPACING 400 150
   + ENCLOSURE 120 25 120 25 + ROWCOL 6 2 + PATTERN 5_F_1_0 ;
 END VIAS
-END DESIGN
+)" << timingDisables << R"(END DESIGN
 )";
   input.close();
   if (!input) throw std::runtime_error("Failed to create the input DEF");
@@ -50,7 +67,9 @@ END DESIGN
   fr::io::ReferenceDef source("input.def", "ta.def");
   writer.writeFromTA(source, "ta.def");
   checkPattern("ta.def");
+  checkTimingDisables("ta.def");
   fr::io::ReferenceDef fromTA("ta.def", "dr.def");
   writer.writeFromDR(fromTA, "dr.def");
   checkPattern("dr.def");
+  checkTimingDisables("dr.def");
 }
