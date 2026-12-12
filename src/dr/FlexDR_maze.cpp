@@ -779,6 +779,35 @@ void FlexDRWorker::route_queue() {
   setBestMarkers();
 }
 
+namespace {
+[[noreturn]] void reportMazeFailure(drNet* net, const frBox& box, const RouterConfig& config,
+                                    FlexGridGraph& graph, bool listPins) {
+  cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << ") in "
+       << "(" << box.left() / 2000.0 << ", " << box.bottom() / 2000.0
+       << ") - (" << box.right() / 2000.0 << ", " << box.top() / 2000.0
+       << "). Connectivity Changed.\n";
+  if (listPins) {
+    cout << "#local pin = " << net->getPins().size() << endl;
+    for (const auto& pin : net->getPins()) {
+      if (!pin->hasFrTerm()) {
+        cout << "  boundary pin\n";
+      } else if (pin->getFrTerm()->typeId() == frcInstTerm) {
+        auto* term = static_cast<frInstTerm*>(pin->getFrTerm());
+        cout << "  instTerm " << term->getInst()->getName() << "/" << term->getTerm()->getName() << "\n";
+      } else {
+        cout << "  term\n";
+      }
+    }
+  }
+  if (!config.mazeOutputFile.empty()) {
+    graph.print(config.mazeOutputFile);
+  } else if (config.settings.verbose > 0) {
+    cout << "Waring: no output maze log specified, skipped writing maze log" << endl;
+  }
+  exit(1);
+}
+} // namespace
+
 void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
   auto &workerRegionQuery = getWorkerRegionQuery();
   while (!rerouteQueue.empty()) {
@@ -808,22 +837,8 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
       net->clear();
 
       mazeNetInit(net);
-      bool isRouted = routeNet(net);
-      if (isRouted == false) {
-        frBox routeBox = getRouteBox();
-        // TODO: output maze area
-        cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << ") in "
-             << "(" << routeBox.left() / 2000.0 << ", " << routeBox.bottom() / 2000.0
-             << ") - (" << routeBox.right() / 2000.0 << ", " << routeBox.top() / 2000.0
-             << "). Connectivity Changed.\n";
-        if (getDR()->getConfig().mazeOutputFile.empty()) {
-          if (getDR()->getConfig().settings.verbose > 0) {
-            cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
-          }
-        } else {
-          gridGraph.print(getDR()->getConfig().mazeOutputFile);
-        }
-        exit(1);
+      if (!routeNet(net)) {
+        reportMazeFailure(net, getRouteBox(), getDR()->getConfig(), gridGraph, /*listPins=*/false);
       }
       mazeNetEnd(net);
       net->addNumReroutes();
@@ -859,17 +874,9 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
       }
     } else {
       gcWorker->setEnableSurgicalFix(false);
-      if (obj->typeId() == frcNet) {
-        auto net = static_cast<frNet*>(obj);
-        if (gcWorker->setTargetNet(net)) {
-          gcWorker->main();
-          didCheck = true;
-        }
-      } else {
-        if (gcWorker->setTargetNet(obj)) {
-          gcWorker->main();
-          didCheck = true;
-        }
+      if (gcWorker->setTargetNet(obj)) {
+        gcWorker->main();
+        didCheck = true;
       }
     }
 
@@ -886,39 +893,13 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
 }
 
 void FlexDRWorker::route() {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  if (enableOutput) {
-    cout << "start Maze route #nets = " <<nets.size() <<endl;
-  }
   if (!DRCTEST && isEnableDRC() && getRipupMode() == 0 && getInitNumMarkers() == 0) {
     return;
   }
   if (DRCTEST) {
-    //DRCWorker drcWorker(getDesign(), fixedObjs);
-    //drcWorker.addDRNets(nets);
     using namespace std::chrono;
-    //high_resolution_clock::time_point t0 = high_resolution_clock::now();
-    //drcWorker.init();
-    //high_resolution_clock::time_point t1 = high_resolution_clock::now();
-    //drcWorker.setup();
-    //high_resolution_clock::time_point t2 = high_resolution_clock::now();
-    //// drcWorker.main();
-    //drcWorker.check();
-    //high_resolution_clock::time_point t3 = high_resolution_clock::now();
-    //drcWorker.report();
-    //
-    //duration<double> time_span0 = duration_cast<duration<double>>(t1 - t0);
 
-    //duration<double> time_span1 = duration_cast<duration<double>>(t2 - t1);
 
-    //duration<double> time_span2 = duration_cast<duration<double>>(t3 - t2);
-    //stringstream ss;
-    //ss   <<"time (INIT/SETUP/MAIN) " <<time_span0.count() <<" "
-    //                                 <<time_span1.count() <<" "
-    //                                 <<time_span2.count() <<" "
-    //                                 <<endl;
-    //cout <<ss.str() <<flush;
     FlexGCWorker gcWorker(getDesign(), this);
     gcWorker.setExtBox(getExtBox());
     gcWorker.setDrcBox(getDrcBox());
@@ -927,11 +908,9 @@ void FlexDRWorker::route() {
     high_resolution_clock::time_point t1x = high_resolution_clock::now();
     gcWorker.main();
     high_resolution_clock::time_point t2x = high_resolution_clock::now();
-    // drcWorker.main();
     gcWorker.end();
     setMarkers(gcWorker.getMarkers());
     high_resolution_clock::time_point t3x = high_resolution_clock::now();
-    //drcWorker.report();
 
     duration<double> time_span0x = duration_cast<duration<double>>(t1x - t0x);
 
@@ -949,162 +928,35 @@ void FlexDRWorker::route() {
     }
 
   } else {
-    // FlexGCWorker gcWorker(getDesign(), this);
-    // gcWorker.setExtBox(getExtBox());
-    // gcWorker.setDrcBox(getDrcBox());
-    // gcWorker.init();
-    // gcWorker.main();
 
-    // setMarkers(gcWorker.getMarkers());
 
     vector<drNet*> rerouteNets;
     for (int i = 0; i < mazeEndIter; ++i) {
       if (!mazeIterInit(i, rerouteNets)) {
         return;
       }
-      //minAreaVios.clear();
-      //if (i == 0) {
-      //  workerDRCCost    = DRCCOST;
-      //  workerMarkerCost = MARKERCOST;
-      //} else {
-      //  workerDRCCost *= 2;
-      //  workerMarkerCost *= 2;
-      //}
       for (auto net: rerouteNets) {
-        //for (auto &pin: net->getPins()) {
-        //  for (auto &ap: )
         mazeNetInit(net);
-        bool isRouted = routeNet(net);
-        if (isRouted == false) {
-          // TODO: output maze area
-          cout << "Fatal error: Maze Route cannot find path (" << net->getFrNet()->getName() << ") in "
-             << "(" << routeBox.left() / 2000.0 << ", " << routeBox.bottom() / 2000.0
-             << ") - (" << routeBox.right() / 2000.0 << ", " << routeBox.top() / 2000.0
-             << "). Connectivity Changed.\n";
-          cout << "#local pin = " << net->getPins().size() << endl;
-          for (auto &pin: net->getPins()) {
-            if (pin->hasFrTerm()) {
-              if (pin->getFrTerm()->typeId() == frcInstTerm) {
-                auto instTerm = static_cast<frInstTerm*>(pin->getFrTerm());
-                cout << "  instTerm " << instTerm->getInst()->getName() << "/" << instTerm->getTerm()->getName() << "\n";
-              } else {
-                cout << "  term\n";
-              }
-            } else {
-              cout << "  boundary pin\n";
-            }
-          }
-          if (getDR()->getConfig().mazeOutputFile.empty()) {
-            if (getDR()->getConfig().settings.verbose > 0) {
-              cout <<"Waring: no output maze log specified, skipped writing maze log" <<endl;
-            }
-          } else {
-            gridGraph.print(getDR()->getConfig().mazeOutputFile);
-          }
-          exit(1);
+        if (!routeNet(net)) {
+          reportMazeFailure(net, getRouteBox(), getDR()->getConfig(), gridGraph, /*listPins=*/true);
         }
         mazeNetEnd(net);
       }
-      // drc worker here
       if (!rerouteNets.empty() && isEnableDRC()) {
         route_drc();
-        //route_postRouteViaSwap(); // blindly swap via cause more violations in tsmc65lp_aes
       }
 
-      // quick drc
       int violNum = getNumQuickMarkers();
       if (getDR()->getConfig().settings.verbose > 1) {
         cout <<"#quick viol = " <<getNumQuickMarkers() <<endl;
       }
 
-      // save to best drc
-      // if (i == 0 || (isEnableDRC() && getMarkers().size() < getBestMarkers().size())) {
       if (i == 0 || (isEnableDRC() && (getMarkers().size() < getBestMarkers().size() || workerMarkerBloatWidth > 0))) {
-      //if (true) {
         for (auto &net: nets) {
           net->setBestRouteConnFigs();
         }
-        //double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //if (getRouteBox().left()    == 63     * dbu &&
-        //    getRouteBox().right()   == 84     * dbu &&
-        //    getRouteBox().bottom()  == 139.65 * dbu &&
-        //    getRouteBox().top()     == 159.6  * dbu) {
-        //  for (auto &net: nets) {
-        //    if (net->getFrNet()->getName() == string("net144") || net->getFrNet()->getName() == string("net221")) {
-        //      cout <<net->getFrNet()->getName() <<": " <<endl;
-        //      cout <<"routeConnFigs" <<endl;
-        //      for (auto &uConnFig: net->getRouteConnFigs()) {
-        //        if (uConnFig->typeId() == drcPathSeg) {
-        //          auto obj = static_cast<drPathSeg*>(uConnFig.get());
-        //          frPoint bp, ep;
-        //          obj->getPoints(bp, ep);
-        //          cout <<"  ps ("
-        //               <<bp.x() / dbu <<", " <<bp.y() / dbu <<") ("
-        //               <<ep.x() / dbu <<", " <<ep.y() / dbu <<") "
-        //               <<getDesign()->getTech()->getLayer(obj->getLayerNum())->getName()
-        //               <<endl;
 
-        //        } else if (uConnFig->typeId() == drcVia) {
-        //          auto obj = static_cast<drVia*>(uConnFig.get());
-        //          frPoint pt;
-        //          obj->getOrigin(pt);
-        //          cout <<"  via ("
-        //               <<pt.x() / dbu <<", " <<pt.y() / dbu <<") "
-        //               <<obj->getViaDef()->getName()
-        //               <<endl;
-        //        } else if (uConnFig->typeId() == drcPatchWire) {
-        //          auto obj = static_cast<drPatchWire*>(uConnFig.get());
-        //          frPoint pt;
-        //          obj->getOrigin(pt);
-        //          frBox offsetBox;
-        //          obj->getOffsetBox(offsetBox);
-        //          cout <<"  pWire (" <<pt.x() / dbu <<", " <<pt.y() / dbu <<") RECT ("
-        //               <<offsetBox.left()   / dbu <<" "
-        //               <<offsetBox.bottom() / dbu <<" "
-        //               <<offsetBox.right()  / dbu <<" "
-        //               <<offsetBox.top()    / dbu <<") "
-        //               <<getDesign()->getTech()->getLayer(obj->getLayerNum())->getName()
-        //               <<endl;
-        //        }
-        //      }
-        //      cout <<"extConnFigs" <<endl;
-        //      for (auto &uConnFig: net->getExtConnFigs()) {
-        //        if (uConnFig->typeId() == drcPathSeg) {
-        //          auto obj = static_cast<drPathSeg*>(uConnFig.get());
-        //          frPoint bp, ep;
-        //          obj->getPoints(bp, ep);
-        //          cout <<"  ps ("
-        //               <<bp.x() / dbu <<", " <<bp.y() / dbu <<") ("
-        //               <<ep.x() / dbu <<", " <<ep.y() / dbu <<") "
-        //               <<getDesign()->getTech()->getLayer(obj->getLayerNum())->getName()
-        //               <<endl;
 
-        //        } else if (uConnFig->typeId() == drcVia) {
-        //          auto obj = static_cast<drVia*>(uConnFig.get());
-        //          frPoint pt;
-        //          obj->getOrigin(pt);
-        //          cout <<"  via ("
-        //               <<pt.x() / dbu <<", " <<pt.y() / dbu <<") "
-        //               <<obj->getViaDef()->getName()
-        //               <<endl;
-        //        } else if (uConnFig->typeId() == drcPatchWire) {
-        //          auto obj = static_cast<drPatchWire*>(uConnFig.get());
-        //          frPoint pt;
-        //          obj->getOrigin(pt);
-        //          frBox offsetBox;
-        //          obj->getOffsetBox(offsetBox);
-        //          cout <<"  pWire (" <<pt.x() / dbu <<", " <<pt.y() / dbu <<") RECT ("
-        //               <<offsetBox.left()   / dbu <<" "
-        //               <<offsetBox.bottom() / dbu <<" "
-        //               <<offsetBox.right()  / dbu <<" "
-        //               <<offsetBox.top()    / dbu <<") "
-        //               <<getDesign()->getTech()->getLayer(obj->getLayerNum())->getName()
-        //               <<endl;
-        //        }
-        //      }
-        //    }
-        //  }
-        //}
         setBestMarkers();
         if (getDR()->getConfig().settings.verbose > 1 && i > 0) {
           cout <<"best iter = " <<i <<endl;

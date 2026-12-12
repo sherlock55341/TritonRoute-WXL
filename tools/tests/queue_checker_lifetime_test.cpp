@@ -14,6 +14,45 @@ class QueueWorker : public FlexDRWorker {
   using FlexDRWorker::FlexDRWorker;
   using FlexDRWorker::route_queue;
 
+  void checkMarkerSelection() {
+    frNet clock("clock");
+    clock.setType(frNetEnum::frcClockNet);
+    frNet signal("signal");
+    frNet other("other");
+    drNet first, exhausted, last, fallback;
+    exhausted.addNumReroutes();
+    setMazeEndIter(1);
+    owner2nets[&clock] = {&first, &exhausted, &last};
+    owner2nets[&signal] = {&fallback};
+
+    std::set<frBlockObject*> victims, aggressors;
+    std::vector<RerouteEntry> checks, routes;
+    frMarker marker;
+    marker.addAggressor(&clock, {});
+    marker.addSrc(&clock);
+    marker.addSrc(&signal);
+    route_queue_update_from_marker(&marker, victims, aggressors, checks, routes);
+    if (routes.size() != 2 || routes[0].object != &first || routes[1].object != &last ||
+        checks.size() != 1 || checks[0].object != &signal) {
+      throw std::runtime_error("marker lost aggressor priority or worker subnet order");
+    }
+
+    marker.addSrc(&other);
+    route_queue_update_from_marker(&marker, victims, aggressors, checks, routes);
+    if (routes.size() != 2 || checks.size() != 2 || checks.back().object != &other) {
+      throw std::runtime_error("repeated aggressor must still check new victims");
+    }
+
+    first.addNumReroutes();
+    last.addNumReroutes();
+    route_queue_update_from_marker(&marker, victims, aggressors, checks, routes);
+    if (routes.size() != 3 || routes.back().object != &fallback ||
+        checks.size() != 3 || checks.back().object != &clock) {
+      throw std::runtime_error("exhausted aggressor must fall back to a routable source");
+    }
+    owner2nets.clear();
+  }
+
   void setSkip(bool skip) {
     skipRouting = skip;
   }
@@ -82,6 +121,7 @@ int main() {
     const fr::RouterConfig settings;
     fr::io::ReferenceDef reference("unused.def", "unused-output.def");
     fr::FlexDR router(&design, reference, settings);
+    QueueWorker(&router).checkMarkerSelection();
     checkChecker(router, false);
     checkChecker(router, true);
   } catch (const std::exception& error) {

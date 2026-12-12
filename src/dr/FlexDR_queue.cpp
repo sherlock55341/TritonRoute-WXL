@@ -39,50 +39,38 @@ void FlexDRWorker::route_queue_resetRipup() {
 }
 
 void FlexDRWorker::route_queue_markerCostDecay() {
-  for (auto it = planarHistoryMarkers.begin(); it != planarHistoryMarkers.end();) {
-    auto currIt = it;
-    auto &mi = *currIt;
-    ++it;
-    if (gridGraph.decayMarkerCostPlanar(mi.x(), mi.y(), mi.z(), MARKERDECAY)) {
-    // if (gridGraph.decayMarkerCostPlanar(mi.x(), mi.y(), mi.z())) {
-      planarHistoryMarkers.erase(currIt);
+  auto decay = [](auto& history, auto decayCost) {
+    for (auto it = history.begin(); it != history.end();) {
+      if (decayCost(*it)) {
+        it = history.erase(it);
+      } else {
+        ++it;
+      }
     }
-  }
-  for (auto it = viaHistoryMarkers.begin(); it != viaHistoryMarkers.end();) {
-    auto currIt = it;
-    auto &mi = *currIt;
-    ++it;
-    if (gridGraph.decayMarkerCostVia(mi.x(), mi.y(), mi.z(), MARKERDECAY)) {
-    // if (gridGraph.decayMarkerCostVia(mi.x(), mi.y(), mi.z())) {
-      viaHistoryMarkers.erase(currIt);
+  };
+  decay(planarHistoryMarkers, [&](const auto& index) {
+    return gridGraph.decayMarkerCostPlanar(index.x(), index.y(), index.z(), MARKERDECAY);
+  });
+  decay(viaHistoryMarkers, [&](const auto& index) {
+    return gridGraph.decayMarkerCostVia(index.x(), index.y(), index.z(), MARKERDECAY);
+  });
+}
+
+void FlexDRWorker::route_queue_addMarkerCost(const vector<unique_ptr<frMarker>>& newMarkers) {
+  for (const auto& marker : newMarkers) {
+    if (getFixMode() < 9) {
+      initMazeCost_marker_fixMode_3(*marker);
+    } else {
+      initMazeCost_marker_route_queue(*marker);
     }
   }
 }
 
-void FlexDRWorker::route_queue_addMarkerCost(const vector<unique_ptr<frMarker> > &markers) {
-  if (getFixMode() < 9) {
-  // if (true) {
-    for (auto &uMarker: markers) {
-      auto &marker = *(uMarker.get());
-      initMazeCost_marker_fixMode_3(marker);
-    }
-  } else {
-    for (auto &uMarker: markers) {
-      auto &marker = *(uMarker.get());
-      initMazeCost_marker_route_queue(marker);
-    }
-  }
-}
-
-// init from member markers
 void FlexDRWorker::route_queue_addMarkerCost() {
-  if (getFixMode() < 9) {
-  // if (true) {
-    for (auto &marker: markers) {
+  for (auto& marker : markers) {
+    if (getFixMode() < 9) {
       initMazeCost_marker_fixMode_3(marker);
-    }
-  } else {
-    for (auto &marker: markers) {
+    } else {
       initMazeCost_marker_route_queue(marker);
     }
   }
@@ -135,135 +123,56 @@ void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
                                                   set<frBlockObject*> &uniqueAggressors,
                                                   vector<RerouteEntry> &checks,
                                                   vector<RerouteEntry> &routes) {
-  vector<frBlockObject*> newCheckOwners;
-  vector<frBlockObject*> newRouteOwners;
+  const auto canReroute = [this](const drNet* subnet) {
+    return subnet->getNumReroutes() < getMazeEndIter();
+  };
 
-  // Prefer normal and clock aggressors that still have a subnet eligible for rerouting.
-  auto &markerAggressors = marker->getAggressors();
-  set<frNet*> signalAggressorNets;
-  set<frBlockObject*> routableAggressors;
+  // Consider all eligible aggressors before falling back to the marker sources.
+  set<frBlockObject*> routeOwners;
+  const auto considerOwner = [&](frBlockObject* owner) {
+    if (!owner || owner->typeId() != frcNet) {
+      return;
+    }
+    auto* net = static_cast<frNet*>(owner);
+    if (net->getType() != frNetEnum::frcNormalNet && net->getType() != frNetEnum::frcClockNet) {
+      return;
+    }
+    const auto* subnets = getDRNets(net);
+    if (subnets && any_of(subnets->begin(), subnets->end(), canReroute)) {
+      routeOwners.insert(owner);
+    }
+  };
 
-  for (auto &aggressorPair: markerAggressors) {
-    auto &aggressor = aggressorPair.first;
-    if (aggressor && aggressor->typeId() == frcNet) {
-      auto designNet = static_cast<frNet*>(aggressor);
-      if (designNet->getType() == frNetEnum::frcNormalNet || designNet->getType() == frNetEnum::frcClockNet) {
-        signalAggressorNets.insert(designNet);
-        if (getDRNets(designNet)) {
-          for (auto subnet: *(getDRNets(designNet))) {
-            if (subnet->getNumReroutes() >= getMazeEndIter()) {
-              continue;
-            }
-            routableAggressors.insert(aggressor);
-          }
-        }
+  for (const auto& aggressor : marker->getAggressors()) {
+    considerOwner(aggressor.first);
+  }
+  const auto& sources = marker->getSrcs();
+  if (routeOwners.empty()) {
+    for (auto* source : sources) {
+      considerOwner(source);
+    }
+  }
+  if (routeOwners.empty()) {
+    return;
+  }
+
+  // Both owner sets use pointer order. Keep worker order within each owner.
+  for (auto* owner : routeOwners) {
+    if (!uniqueAggressors.insert(owner).second) {
+      continue;
+    }
+    for (auto* subnet : *getDRNets(static_cast<frNet*>(owner))) {
+      if (canReroute(subnet)) {
+        routes.push_back({subnet, QueueAction::route, subnet->getNumReroutes()});
       }
     }
   }
 
-  bool hasRoutableSubnet = false;
-  if (!signalAggressorNets.empty()) {
-    for (auto &designNet: signalAggressorNets) {
-      if (getDRNets(designNet)) {
-        for (auto subnet: *(getDRNets(designNet))) {
-          if (subnet->getNumReroutes() >= getMazeEndIter()) {
-            continue;
-          }
-          if (uniqueAggressors.find(designNet) == uniqueAggressors.end()) {
-            uniqueAggressors.insert(designNet);
-            newRouteOwners.push_back(designNet);
-          }
-          hasRoutableSubnet = true;
-        }
-      }
+  // An owner queued by an earlier marker still suppresses fallback for this one.
+  for (auto* source : sources) {
+    if (source && !routeOwners.count(source) && uniqueVictims.insert(source).second) {
+      checks.push_back({source, QueueAction::check, -1});
     }
-  }
-
-  // A previously queued aggressor can still require checks on the other owners.
-  if (hasRoutableSubnet) {
-    set<frBlockObject*> ownersToCheck;
-    for (auto &src: marker->getSrcs()) {
-      if (routableAggressors.find(src) == routableAggressors.end()) {
-        if (src) {
-          ownersToCheck.insert(src);
-        }
-      }
-    }
-    for (auto &owner: ownersToCheck) {
-      if (uniqueVictims.find(owner) == uniqueVictims.end()) {
-        uniqueVictims.insert(owner);
-        newCheckOwners.push_back(owner);
-      }
-    }
-  } else {
-    // Without an eligible aggressor, try the owners listed as marker sources.
-    set<frBlockObject*> owners, fallbackOwners, routableSources;
-    auto &srcs = marker->getSrcs();
-    for (auto &src: srcs) {
-      if (src) {
-        owners.insert(src);
-      }
-    }
-    std::set_difference(owners.begin(), owners.end(),
-                        routableAggressors.begin(), routableAggressors.end(),
-                        std::inserter(fallbackOwners, fallbackOwners.end()));
-    for (auto &owner: fallbackOwners) {
-      if (owner && owner->typeId() == frcNet) {
-        auto designNet = static_cast<frNet*>(owner);
-        if (designNet->getType() == frNetEnum::frcNormalNet || designNet->getType() == frNetEnum::frcClockNet) {
-          if (getDRNets(designNet)) {
-            for (auto subnet: *(getDRNets(designNet))) {
-              if (subnet->getNumReroutes() >= getMazeEndIter()) {
-                continue;
-              }
-              if (uniqueAggressors.find(designNet) == uniqueAggressors.end()) {
-                uniqueAggressors.insert(designNet);
-                newRouteOwners.push_back(designNet);
-              }
-              routableSources.insert(owner);
-              hasRoutableSubnet = true;
-            }
-          }
-        }
-      }
-    }
-    if (hasRoutableSubnet) {
-      set<frBlockObject*> ownersToCheck;
-      for (auto &src: marker->getSrcs()) {
-        if (routableSources.find(src) == routableSources.end()) {
-          if (src) {
-            ownersToCheck.insert(src);
-          }
-        }
-      }
-      for (auto &owner: ownersToCheck) {
-        if (uniqueVictims.find(owner) == uniqueVictims.end()) {
-          uniqueVictims.insert(owner);
-          newCheckOwners.push_back(owner);
-        }
-      }
-    }
-  }
-
-  // The pointer-ordered sets determine owner order. Emit subnets of each owner in worker order.
-  for (auto &routeOwner: newRouteOwners) {
-    if (routeOwner && routeOwner->typeId() == frcNet) {
-      auto designNet = static_cast<frNet*>(routeOwner);
-      if (designNet->getType() == frNetEnum::frcNormalNet || designNet->getType() == frNetEnum::frcClockNet) {
-        if (getDRNets(designNet)) {
-          for (auto subnet: *(getDRNets(designNet))) {
-            if (subnet->getNumReroutes() >= getMazeEndIter()) {
-              continue;
-            }
-            routes.push_back({subnet, QueueAction::route, subnet->getNumReroutes()});
-          }
-        }
-      }
-    }
-  }
-
-  for (auto &checkOwner: newCheckOwners) {
-    checks.push_back({checkOwner, QueueAction::check, -1});
   }
 }
 
@@ -281,91 +190,3 @@ void FlexDRWorker::route_queue_update_queue(const vector<unique_ptr<frMarker> > 
 
   route_queue_update_queue(checks, routes, rerouteQueue);
 }
-
-// void FlexDRWorker::init_snr_iter() {
-//   mazeIterInit_snr_resetRipup();
-//   initMazeCost_marker_snr();
-// }
-
-// void FlexDRWorker::mazeIterInit_snr_resetRipup() {
-//   if (getFixMode() == 9) {
-//     for (auto &net: nets) {
-//       net->resetNumReroutes();
-//     }
-//   }
-// }
-
-// void FlexDRWorker::initMazeCost_marker_snr() {
-//   for (auto it = planarHistoryMarkers.begin(); it != planarHistoryMarkers.end();) {
-//     auto currIt = it;
-//     auto &mi = *currIt;
-//     ++it;
-//     if (gridGraph.decayMarkerCostPlanar(mi.x(), mi.y(), mi.z(), MARKERDECAY)) {
-//       planarHistoryMarkers.erase(currIt);
-//     }
-//   }
-//   for (auto it = viaHistoryMarkers.begin(); it != viaHistoryMarkers.end();) {
-//     auto currIt = it;
-//     auto &mi = *currIt;
-//     ++it;
-//     if (gridGraph.decayMarkerCostVia(mi.x(), mi.y(), mi.z(), MARKERDECAY)) {
-//       viaHistoryMarkers.erase(currIt);
-//     }
-//   }
-
-//   if (getFixMode() == 9) {
-//     for (auto &marker: markers) {
-//       initMazeCost_marker_fixMode_9(marker);
-//     }
-//   }
-// }
-
-// void FlexDRWorker::initMazeCost_marker_fixMode_9(const frMarker &marker) {
-//   bool fixable = false;
-//   fixable = initMazeCost_marker_fixMode_9_addHistoryCost(marker, true);
-//   if (!fixable) {
-//     return;
-//   }
-// }
-
-// bool FlexDRWorker::initMazeCost_marker_fixMode_9_addHistoryCost(const frMarker &marker, bool isAddCost) {
-//   bool enableOutput = false;
-//   //bool enableOutput = true;
-
-//   frBox mBox, bloatBox;
-//   FlexMazeIdx mIdx1, mIdx2;
-
-//   marker.getBBox(mBox);
-//   auto lNum   = marker.getLayerNum();
-//   auto topLNum = getDesign()->getTech()->getTopLayerNum();
-//   frCoord width;
-//   frMIdx zIdx;
-//   if (getDesign()->getTech()->getLayer(lNum)->getType() == frLayerTypeEnum::CUT) {
-//     width = getDesign()->getTech()->getLayer(lNum - 1)->getWidth();
-//     zIdx = gridGraph.getMazeZIdx(lNum - 1);
-//   } else {
-//     width = getDesign()->getTech()->getLayer(lNum)->getWidth();
-//     zIdx = gridGraph.getMazeZIdx(lNum);
-//   }
-//   mBox.bloat(width * workerMarkerBloatWidth, bloatBox);
-//   gridGraph.getIdxBox(mIdx1, mIdx2, bloatBox);
-
-//   frMIdx minZIdx = max(0, int(zIdx - workerMarkerBloatDepth / 2));
-//   frMIdx maxZIdx;
-//   if (getDesign()->getTech()->getLayer(topLNum)->getType() == frLayerTypeEnum::CUT) {
-//     maxZIdx = gridGraph.getMazeZIdx(topLNum- 1);
-//   } else {
-//     maxZIdx = gridGraph.getMazeZIdx(topLNum);
-//   }
-//   maxZIdx = min(int(maxZIdx), int(zIdx + workerMarkerBloatDepth / 2));
-
-//   for (int k = minZIdx; k <= maxZIdx; k++) {
-//     for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
-//       for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
-//         gridGraph.addMarkerCostPlanar(i, j, k);
-//         gridGraph.addMarkerCost(i, j, k, frDirEnum::U); // always block upper via in case stack via
-//       }
-//     }
-//   }
-//   return true;
-// }
