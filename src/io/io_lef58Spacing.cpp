@@ -680,6 +680,7 @@ int io::Parser::getLef58Spacing(void *data, frLayer* tmpLayer, const string &sIn
       ss <<word;
       //cout <<"xxx " <<ss.str() <<endl;
       keyword = "";
+      keyword2.clear();
     } else if (word == string("EOLPERPENDICULAR")) {
       keyword = "EOLPERPENDICULAR";
       ss <<" " <<word;
