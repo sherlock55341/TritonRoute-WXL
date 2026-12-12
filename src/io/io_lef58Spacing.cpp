@@ -730,7 +730,6 @@ int io::Parser::getLef58CornerSpacing(void *data, frLayer *tmpLayer, const strin
         double tmpNotchLength;
         istr >> tmpNotchLength;
         notchLength = round(tmpNotchLength * ((io::Parser*)data)->tech->getDBUPerUU());
-      } else {
       }
     }
 

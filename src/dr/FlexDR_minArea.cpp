@@ -162,7 +162,6 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
         auto patchWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth();
 
         addPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
-      } else {
       }
       // init for next path
       if (currIdx.z() < prevIdx.z()) {
@@ -265,7 +264,6 @@ void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, con
       auto patchWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth();
 
       addPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
-    } else {
     }
   }
 }

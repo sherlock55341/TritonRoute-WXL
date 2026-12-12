@@ -47,7 +47,6 @@ void FlexDR::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum,
           cout <<"    found " <<instTerm->getInst()->getName() <<"/" <<instTerm->getTerm()->getName() <<endl;
         }
         pin2epMap[rqObj].insert(make_pair(bp, lNum));
-      } else {
       }
     } else if (rqObj->typeId() == frcTerm) {
       auto term = static_cast<frTerm*>(rqObj);
@@ -56,7 +55,6 @@ void FlexDR::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum,
           cout <<"    found PIN/" <<term->getName() <<endl;
         }
         pin2epMap[rqObj].insert(make_pair(bp, lNum));
-      } else {
       }
     }
   }
@@ -447,8 +445,6 @@ bool FlexDR::checkConnectivity_astar(frNet* net, vector<bool> &adjVisited, vecto
   };
   for (int findNode = gCnt; findNode < nCnt - 1; findNode++) {
     priority_queue<wf> pq;
-    if (enableOutput) {
-    }
     seedSearchFrontier(findNode, pq);
     int lastNodeIdx = -1;
     while (!pq.empty()) {

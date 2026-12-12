@@ -340,7 +340,6 @@ namespace fr {
             default:
               ;
           }
-        } else {
         }
       }
       return sol;

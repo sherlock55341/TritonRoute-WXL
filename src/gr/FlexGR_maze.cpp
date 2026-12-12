@@ -773,7 +773,6 @@ void FlexGRWorker::writeMazePath(grNet* net, vector<FlexMazeIdx> &points, grNode
 
       net->addNode(uParent);
       mazeIdx2endPointNode[points[i+1]] = parent;
-    } else {
     }
 
     // child and parent are all set 

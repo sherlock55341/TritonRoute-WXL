@@ -116,22 +116,21 @@ void FlexGridGraph::expand(FlexWavefrontGrid &currGrid, const frDirEnum &dir,
   }
   // update wavefront buffer
   auto tailDir = nextWavefrontGrid.shiftAddBuffer(dir);
-  // non-buffer enablement is faster for ripup all
-    // commit grid prev direction if needed
-    auto tailIdx = getTailIdx(nextIdx, nextWavefrontGrid);
-    if (tailDir != frDirEnum::UNKNOWN) {
-      if (getPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z()) == frDirEnum::UNKNOWN ||
-          getPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z()) == tailDir) {
-        setPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z(), tailDir);
-        wavefront.push(nextWavefrontGrid);
-        if (enableOutput) {
-          std::cout << "    commit (" << tailIdx.x() << ", " << tailIdx.y() << ", " << tailIdx.z() << ") prev accessing dir = " << (int)tailDir << "\n";
-        }
-      }
-    } else {  
-      // add to wavefront
+  // Commit the direction leaving the buffer only if it agrees with any prior visit.
+  auto tailIdx = getTailIdx(nextIdx, nextWavefrontGrid);
+  if (tailDir != frDirEnum::UNKNOWN) {
+    if (getPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z()) == frDirEnum::UNKNOWN ||
+        getPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z()) == tailDir) {
+      setPrevAstarNodeDir(tailIdx.x(), tailIdx.y(), tailIdx.z(), tailDir);
       wavefront.push(nextWavefrontGrid);
+      if (enableOutput) {
+        std::cout << "    commit (" << tailIdx.x() << ", " << tailIdx.y() << ", " << tailIdx.z() << ") prev accessing dir = " << (int)tailDir << "\n";
+      }
     }
+  } else {
+    // add to wavefront
+    wavefront.push(nextWavefrontGrid);
+  }
 
   return;
 }
