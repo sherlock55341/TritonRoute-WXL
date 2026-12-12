@@ -439,7 +439,6 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
       xform.set(pt);
       tmpBx.set(viaBox);
       if (gridGraph.isSVia(i, j, viaZ)) {
-        //auto sViaDef= apSVia[FlexMazeIdx(i, j, viaZ)];
         auto sViaDef = apSVia[FlexMazeIdx(i, j, viaZ)]->getAccessViaDef();
         sVia.setViaDef(sViaDef);
         if (isUpperVia) {
@@ -448,7 +447,6 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
           sVia.getLayer2BBox(sViaBox);
         }
         tmpBx.set(sViaBox);
-        //continue;
       }
       tmpBx.transform(xform);
       distSquare = box2boxDistSquareNew(box, tmpBx, dx, dy);
@@ -848,91 +846,71 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
   modPathCost(connFig, removeDrc);
 }
 
-void FlexDRWorker::modPathCost(drConnFig *connFig, int type) {
-  if (connFig->typeId() == drcPathSeg) {
-    auto obj = static_cast<drPathSeg*>(connFig);
-    //auto net = obj->getNet();
-    FlexMazeIdx bi, ei;
-    obj->getMazeIdx(bi, ei);
+void FlexDRWorker::modPathCost(drConnFig* figure, int change) {
+  const auto kind = figure->typeId();
+  const bool wire = kind != drcVia;
+  auto applySpacing = [&](const frBox& box, frMIdx z) {
+    modMinSpacingCostPlanar(box, z, change);
+    modMinSpacingCostVia(box, z, change, true, wire);
+    modMinSpacingCostVia(box, z, change, false, wire);
+  };
+
+  frBox box;
+  if (kind == drcPatchWire) {
+    auto* patch = static_cast<drPatchWire*>(figure);
+    const auto z = gridGraph.getMazeZIdx(patch->getLayerNum());
+    patch->getBBox(box);
+    applySpacing(box, z);
+    modEolSpacingCost(box, z, change);
+    return;
+  }
+  if (kind != drcPathSeg && kind != drcVia) {
+    return;
+  }
+
+  FlexMazeIdx begin, end;
+  auto readEndpoints = [&](auto* object, const char* label) {
+    object->getMazeIdx(begin, end);
     if (QUICKDRCTEST) {
-      cout <<"  ";
-      if (type) {
-        cout <<"add";
-      } else {
-        cout <<"sub";
-      }
-      cout <<"PsCost for " <<bi <<" -- " <<ei <<endl;
+      cout << "  " << (change ? "add" : "sub") << label << "Cost for " << begin << " -- " << end << endl;
     }
-    // new
-    frBox box;
-    obj->getBBox(box);
+  };
+  if (kind == drcPathSeg) {
+    auto* segment = static_cast<drPathSeg*>(figure);
+    readEndpoints(segment, "Ps");
+    segment->getBBox(box);
+    applySpacing(box, begin.z());
+    modViaForbiddenThrough(begin, end, change);
 
-    modMinSpacingCostPlanar(box, bi.z(), type);
-    modMinSpacingCostVia(box, bi.z(), type, true,  true);
-    modMinSpacingCostVia(box, bi.z(), type, false, true);
-    modViaForbiddenThrough(bi, ei, type);
-    // wrong way wire cannot have eol problem: (1) with via at end, then via will add eol cost; (2) with pref-dir wire, then not eol edge
-    bool isHLayer = (getDesign()->getTech()->getLayer(gridGraph.getLayerNum(bi.z()))->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-    if (isHLayer == (bi.y() == ei.y())) {
-      modEolSpacingCost(box, bi.z(), type);
+    // Wrong-way segments end at a via or join a preferred-direction wire.
+    // The via accounts for its own ends, and a wire junction has no exposed end.
+    const auto* layer = getTech()->getLayer(gridGraph.getLayerNum(begin.z()));
+    const bool horizontal = layer->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir;
+    if (horizontal == (begin.y() == end.y())) {
+      modEolSpacingCost(box, begin.z(), change);
     }
-  } else if (connFig->typeId() == drcPatchWire) {
-    auto obj = static_cast<drPatchWire*>(connFig);
-    //auto net = obj->getNet();
-    frMIdx zIdx = gridGraph.getMazeZIdx(obj->getLayerNum());
+    return;
+  }
 
-    frBox box;
-    obj->getBBox(box);
+  auto* via = static_cast<drVia*>(figure);
+  readEndpoints(via, "Via");
+  via->getLayer1BBox(box);
+  applySpacing(box, begin.z());
+  modEolSpacingCost(box, begin.z(), change);
+  via->getLayer2BBox(box);
+  applySpacing(box, end.z());
+  modEolSpacingCost(box, end.z(), change);
 
-    modMinSpacingCostPlanar(box, zIdx, type);
-    modMinSpacingCostVia(box, zIdx, type, true,  true);
-    modMinSpacingCostVia(box, zIdx, type, false, true);
-    modEolSpacingCost(box, zIdx, type);
-  } else if (connFig->typeId() == drcVia) {
-    auto obj = static_cast<drVia*>(connFig);
-    //auto net = obj->getNet();
-    FlexMazeIdx bi, ei;
-    obj->getMazeIdx(bi, ei);
-    if (QUICKDRCTEST) {
-      cout <<"  ";
-      if (type) {
-        cout <<"add";
-      } else {
-        cout <<"sub";
-      }
-      cout <<"ViaCost for " <<bi <<" -- " <<ei <<endl;
-    }
-    // new
-
-    frBox box;
-    obj->getLayer1BBox(box); // assumes enclosure for via is always rectangle
-
-    modMinSpacingCostPlanar(box, bi.z(), type);
-    modMinSpacingCostVia(box, bi.z(), type, true,  false);
-    modMinSpacingCostVia(box, bi.z(), type, false, false);
-    modEolSpacingCost(box, bi.z(), type);
-
-    obj->getLayer2BBox(box); // assumes enclosure for via is always rectangle
-
-    modMinSpacingCostPlanar(box, ei.z(), type);
-    modMinSpacingCostVia(box, ei.z(), type, true,  false);
-    modMinSpacingCostVia(box, ei.z(), type, false, false);
-    modEolSpacingCost(box, ei.z(), type);
-
-    //obj->getCutBBox(box);
-    frTransform xform;
-    frPoint pt;
-    obj->getOrigin(pt);
-    xform.set(pt);
-    for (auto &uFig: obj->getViaDef()->getCutFigs()) {
-      //if (uFig->typeId() == frcRect) {
-        auto rect = static_cast<frRect*>(uFig.get());
-        rect->getBBox(box);
-        box.transform(xform);
-        modCutSpacingCost(box, bi.z(), type);
-        modInterLayerCutSpacingCost(box, bi.z(), type, true);
-        modInterLayerCutSpacingCost(box, bi.z(), type, false);
-      //}
-    }
+  // Cut rectangles are relative to the via origin. Charge each cut separately.
+  frPoint origin;
+  via->getOrigin(origin);
+  frTransform transform;
+  transform.set(origin);
+  for (const auto& cut : via->getViaDef()->getCutFigs()) {
+    static_cast<frRect*>(cut.get())->getBBox(box);
+    box.transform(transform);
+    modCutSpacingCost(box, begin.z(), change);
+    modInterLayerCutSpacingCost(box, begin.z(), change, true);
+    modInterLayerCutSpacingCost(box, begin.z(), change, false);
   }
 }
