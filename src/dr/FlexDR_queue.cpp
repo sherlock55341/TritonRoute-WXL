@@ -32,13 +32,13 @@
 using namespace std;
 using namespace fr;
 
-void FlexDRWorker::route_queue_resetRipup() {
+void FlexDRWorker::resetRerouteCounts() {
   for (auto &net: nets) {
     net->resetNumReroutes();
   }
 }
 
-void FlexDRWorker::route_queue_markerCostDecay() {
+void FlexDRWorker::decayMarkerCosts() {
   auto decay = [](auto& history, auto decayCost) {
     for (auto it = history.begin(); it != history.end();) {
       if (decayCost(*it)) {
@@ -56,27 +56,27 @@ void FlexDRWorker::route_queue_markerCostDecay() {
   });
 }
 
-void FlexDRWorker::route_queue_addMarkerCost(const vector<unique_ptr<frMarker>>& newMarkers) {
+void FlexDRWorker::addMarkerCosts(const vector<unique_ptr<frMarker>>& newMarkers) {
   for (const auto& marker : newMarkers) {
     if (getFixMode() < 9) {
       initMazeCost_marker_fixMode_3(*marker);
     } else {
-      initMazeCost_marker_route_queue(*marker);
+      applyQueueMarker(*marker);
     }
   }
 }
 
-void FlexDRWorker::route_queue_addMarkerCost() {
+void FlexDRWorker::addMarkerCosts() {
   for (auto& marker : markers) {
     if (getFixMode() < 9) {
       initMazeCost_marker_fixMode_3(marker);
     } else {
-      initMazeCost_marker_route_queue(marker);
+      applyQueueMarker(marker);
     }
   }
 }
 
-void FlexDRWorker::route_queue_init_queue(deque<RerouteEntry> &rerouteQueue) {
+void FlexDRWorker::seedRepairQueue(deque<RerouteEntry> &rerouteQueue) {
   set<frBlockObject*> uniqueVictims;
   set<frBlockObject*> uniqueAggressors;
   vector<RerouteEntry> checks;
@@ -84,7 +84,7 @@ void FlexDRWorker::route_queue_init_queue(deque<RerouteEntry> &rerouteQueue) {
 
   if (getRipupMode() == 0) {
     for (auto &marker: markers) {
-      route_queue_update_from_marker(&marker, uniqueVictims, uniqueAggressors, checks, routes);
+      collectMarkerActions(&marker, uniqueVictims, uniqueAggressors, checks, routes);
     }
   } else if (getRipupMode() == 1 || getRipupMode() == 2) {
     // initNet omitted existing route figures for both full rip-up modes.
@@ -103,12 +103,12 @@ void FlexDRWorker::route_queue_init_queue(deque<RerouteEntry> &rerouteQueue) {
   } else {
     cout << "Error: unsupported ripup mode\n";
   }
-  route_queue_update_queue(checks, routes, rerouteQueue);
+  appendRepairActions(checks, routes, rerouteQueue);
 }
 
-void FlexDRWorker::route_queue_update_queue(const vector<RerouteEntry> &checks,
-                                            const vector<RerouteEntry> &routes,
-                                            deque<RerouteEntry> &rerouteQueue) {
+void FlexDRWorker::appendRepairActions(const vector<RerouteEntry> &checks,
+                                       const vector<RerouteEntry> &routes,
+                                       deque<RerouteEntry> &rerouteQueue) {
   for (auto &route: routes) {
     rerouteQueue.push_back(route);
   }
@@ -118,11 +118,11 @@ void FlexDRWorker::route_queue_update_queue(const vector<RerouteEntry> &checks,
 }
 
 // uniqueVictims and uniqueAggressors track check and route owners across the entire marker batch.
-void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
-                                                  set<frBlockObject*> &uniqueVictims,
-                                                  set<frBlockObject*> &uniqueAggressors,
-                                                  vector<RerouteEntry> &checks,
-                                                  vector<RerouteEntry> &routes) {
+void FlexDRWorker::collectMarkerActions(frMarker *marker,
+                                        set<frBlockObject*> &uniqueVictims,
+                                        set<frBlockObject*> &uniqueAggressors,
+                                        vector<RerouteEntry> &checks,
+                                        vector<RerouteEntry> &routes) {
   const auto canReroute = [this](const drNet* subnet) {
     return subnet->getNumReroutes() < getMazeEndIter();
   };
@@ -176,8 +176,8 @@ void FlexDRWorker::route_queue_update_from_marker(frMarker *marker,
   }
 }
 
-void FlexDRWorker::route_queue_update_queue(const vector<unique_ptr<frMarker> > &markers,
-                                            deque<RerouteEntry> &rerouteQueue) {
+void FlexDRWorker::appendRepairActions(const vector<unique_ptr<frMarker> > &markers,
+                                       deque<RerouteEntry> &rerouteQueue) {
   set<frBlockObject*> uniqueVictims;
   set<frBlockObject*> uniqueAggressors;
   vector<RerouteEntry> checks;
@@ -185,8 +185,8 @@ void FlexDRWorker::route_queue_update_queue(const vector<unique_ptr<frMarker> > 
 
   for (auto &uMarker: markers) {
     auto marker = uMarker.get();
-    route_queue_update_from_marker(marker, uniqueVictims, uniqueAggressors, checks, routes);
+    collectMarkerActions(marker, uniqueVictims, uniqueAggressors, checks, routes);
   }
 
-  route_queue_update_queue(checks, routes, rerouteQueue);
+  appendRepairActions(checks, routes, rerouteQueue);
 }

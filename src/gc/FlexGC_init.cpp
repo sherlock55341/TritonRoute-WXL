@@ -321,7 +321,7 @@ void FlexGCWorker::initDRWorker() {
   }
 }
 
-void FlexGCWorker::initNet_pins_polygon(gcNet* net) {
+void FlexGCWorker::buildPinPolygons(gcNet* net) {
   using namespace gtl::operators;
   const int numLayers = getDesign()->getTech()->getLayers().size();
   vector<gtl::polygon_90_with_holes_data<frCoord>> polygons;
@@ -353,7 +353,7 @@ void FlexGCWorker::initNet_pins_polygon(gcNet* net) {
   }
 }
 
-void FlexGCWorker::initNet_pins_polygonEdges_getFixedPolygonEdges(gcNet* net, vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
+void FlexGCWorker::collectFixedEdges(gcNet* net, vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<gtl::polygon_90_with_holes_data<frCoord> > polys;
   for (int i = 0; i < numLayers; ++i) {
@@ -396,8 +396,8 @@ void FlexGCWorker::initNet_pins_polygonEdges_getFixedPolygonEdges(gcNet* net, ve
   }
 }
 
-void FlexGCWorker::initNet_pins_polygonEdges_helper_outer(gcNet* net, gcPin* pin, gcPolygon* poly, frLayerNum i, 
-                                                          const vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
+void FlexGCWorker::buildOuterEdges(gcNet* net, gcPin* pin, gcPolygon* poly, frLayerNum i,
+                                   const vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
   frPoint bp, ep, firstPt;
   gtl::point_data<frCoord> bp1, ep1, firstPt1;
   vector<unique_ptr<gcSegment> > tmpEdges;
@@ -463,9 +463,9 @@ void FlexGCWorker::initNet_pins_polygonEdges_helper_outer(gcNet* net, gcPin* pin
   pin->addPolygonEdges(tmpEdges);
 }
 
-void FlexGCWorker::initNet_pins_polygonEdges_helper_inner(gcNet* net, gcPin* pin, 
-                                                          const gtl::polygon_90_data<frCoord> &hole_poly, frLayerNum i, 
-                                                          const vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
+void FlexGCWorker::buildHoleEdges(gcNet* net, gcPin* pin,
+                                  const gtl::polygon_90_data<frCoord> &hole_poly, frLayerNum i,
+                                  const vector<set<pair<frPoint, frPoint> > > &fixedPolygonEdges) {
   frPoint bp, ep, firstPt;
   gtl::point_data<frCoord> bp1, ep1, firstPt1;
   vector<unique_ptr<gcSegment> > tmpEdges;
@@ -531,23 +531,23 @@ void FlexGCWorker::initNet_pins_polygonEdges_helper_inner(gcNet* net, gcPin* pin
   pin->addPolygonEdges(tmpEdges);
 }
 
-void FlexGCWorker::initNet_pins_polygonEdges(gcNet* net) {
+void FlexGCWorker::buildPinEdges(gcNet* net) {
   //bool enableOutput = true;
   //bool enableOutput = false;
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<set<pair<frPoint, frPoint> > > fixedPolygonEdges(numLayers);
   // get all fixed polygon edges
-  initNet_pins_polygonEdges_getFixedPolygonEdges(net, fixedPolygonEdges);
+  collectFixedEdges(net, fixedPolygonEdges);
 
   // loop through all merged polygons and build mark edges
   for (int i = 0; i < numLayers; i++) {
     for (auto &pin: net->getPins(i)) {
       auto poly = pin->getPolygon();
-      initNet_pins_polygonEdges_helper_outer(net, pin.get(), poly, i, fixedPolygonEdges);
+      buildOuterEdges(net, pin.get(), poly, i, fixedPolygonEdges);
       // pending
       for (auto holeIt = poly->begin_holes(); holeIt != poly->end_holes(); holeIt++) {
         auto &hole_poly = *holeIt;
-        initNet_pins_polygonEdges_helper_inner(net, pin.get(), hole_poly, i, fixedPolygonEdges);
+        buildHoleEdges(net, pin.get(), hole_poly, i, fixedPolygonEdges);
       }
     }
   }
@@ -557,7 +557,7 @@ void FlexGCWorker::initNet_pins_polygonEdges(gcNet* net) {
   //}
 }
 
-void FlexGCWorker::initNet_pins_polygonCorners_helper(gcNet* net, gcPin* pin) {
+void FlexGCWorker::buildPolygonCorners(gcNet* net, gcPin* pin) {
   for (auto &edges: pin->getPolygonEdges()) {
     vector<unique_ptr<gcCorner> > tmpCorners;
     auto prevEdge = edges.back().get();
@@ -636,16 +636,16 @@ void FlexGCWorker::initNet_pins_polygonCorners_helper(gcNet* net, gcPin* pin) {
   }
 }
 
-void FlexGCWorker::initNet_pins_polygonCorners(gcNet* net) {
+void FlexGCWorker::buildPinCorners(gcNet* net) {
   int numLayers = getDesign()->getTech()->getLayers().size();
   for (int i = 0; i < numLayers; i++) {
     for (auto &pin: net->getPins(i)) {
-      initNet_pins_polygonCorners_helper(net, pin.get());
+      buildPolygonCorners(net, pin.get());
     }
   }
 }
 
-void FlexGCWorker::initNet_pins_maxRectangles_getFixedMaxRectangles(gcNet* net, vector<set<pair<frPoint, frPoint> > > &fixedMaxRectangles) {
+void FlexGCWorker::collectFixedRectangles(gcNet* net, vector<set<pair<frPoint, frPoint> > > &fixedMaxRectangles) {
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<gtl::rectangle_data<frCoord> > rects;
   for (int i = 0; i < numLayers; i++) {
@@ -667,8 +667,8 @@ void FlexGCWorker::initNet_pins_maxRectangles_getFixedMaxRectangles(gcNet* net, 
   }
 }
 
-void FlexGCWorker::initNet_pins_maxRectangles_helper(gcNet* net, gcPin* pin, const gtl::rectangle_data<frCoord>& rect, frLayerNum i,
-                                                     const vector<set<pair<frPoint, frPoint> > > &fixedMaxRectangles) {
+void FlexGCWorker::addMaxRectangle(gcNet* net, gcPin* pin, const gtl::rectangle_data<frCoord>& rect, frLayerNum i,
+                                   const vector<set<pair<frPoint, frPoint> > > &fixedMaxRectangles) {
   auto rectangle = make_unique<gcRect>();
   rectangle->setRect(rect);
   rectangle->setLayerNum(i);
@@ -688,13 +688,13 @@ void FlexGCWorker::initNet_pins_maxRectangles_helper(gcNet* net, gcPin* pin, con
   pin->addMaxRectangle(rectangle);
 }
 
-void FlexGCWorker::initNet_pins_maxRectangles(gcNet* net) {
+void FlexGCWorker::buildMaxRectangles(gcNet* net) {
   //bool enableOutput = true;
   //bool enableOutput = false;
   int numLayers = getDesign()->getTech()->getLayers().size();
   vector<set<pair<frPoint, frPoint> > > fixedMaxRectangles(numLayers);
   // get all fixed max rectangles
-  initNet_pins_maxRectangles_getFixedMaxRectangles(net, fixedMaxRectangles);
+  collectFixedRectangles(net, fixedMaxRectangles);
   
   // gen all max rectangles
   //int cntFixed = 0;
@@ -711,7 +711,7 @@ void FlexGCWorker::initNet_pins_maxRectangles(gcNet* net) {
         //if (flag && (gtl::delta(rect, gtl::HORIZONTAL) < minWidth || gtl::delta(rect, gtl::VERTICAL) < minWidth)) {
         //  continue;
         //}
-        initNet_pins_maxRectangles_helper(net, pin.get(), rect, i, fixedMaxRectangles);
+        addMaxRectangle(net, pin.get(), rect, i, fixedMaxRectangles);
       }
     }
   }
@@ -721,10 +721,10 @@ void FlexGCWorker::initNet_pins_maxRectangles(gcNet* net) {
 }
 
 void FlexGCWorker::initNet(gcNet* net) {
-  initNet_pins_polygon(net);
-  initNet_pins_polygonEdges(net);
-  initNet_pins_polygonCorners(net);
-  initNet_pins_maxRectangles(net);
+  buildPinPolygons(net);
+  buildPinEdges(net);
+  buildPinCorners(net);
+  buildMaxRectangles(net);
 }
 
 void FlexGCWorker::initNets() {

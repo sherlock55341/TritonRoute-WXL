@@ -776,7 +776,7 @@ void FlexTAWorker::initFixedObjs() {
             frCoord viaWidth = viaBox.width();
             // only add for fat via
             if (viaWidth > width) {
-              bloatDist = initFixedObjs_calcOBSBloatDistVia(cutLayer->getDefaultViaDef(), layerNum, boostb, false);
+              bloatDist = viaObstructionBloat(cutLayer->getDefaultViaDef(), layerNum, boostb, false);
               initFixedObjs_helper(box, bloatDist, layerNum, netPtr);
             }
           }
@@ -790,7 +790,7 @@ void FlexTAWorker::initFixedObjs() {
             frCoord viaWidth = viaBox.width();
             // only add for fat via
             if (viaWidth > width) {
-              bloatDist = initFixedObjs_calcOBSBloatDistVia(cutLayer->getDefaultViaDef(), layerNum, boostb, false);
+              bloatDist = viaObstructionBloat(cutLayer->getDefaultViaDef(), layerNum, boostb, false);
               initFixedObjs_helper(box, bloatDist, layerNum, netPtr);
             }
           }
@@ -832,14 +832,14 @@ void FlexTAWorker::initFixedObjs() {
             if (layerNum - 2 >= getDesign()->getTech()->getBottomLayerNum() && 
                 getTech()->getLayer(layerNum - 2)->getType() == frLayerTypeEnum::ROUTING) {
               auto cutLayer = getTech()->getLayer(layerNum - 1);
-              bloatDist = initFixedObjs_calcOBSBloatDistVia(cutLayer->getDefaultViaDef(), layerNum, boostb);
+              bloatDist = viaObstructionBloat(cutLayer->getDefaultViaDef(), layerNum, boostb);
               initFixedObjs_helper(box, bloatDist, layerNum - 2, nullptr);
             }
             // up-via
             if (layerNum + 2 < (int)design->getTech()->getLayers().size() && 
                 getTech()->getLayer(layerNum + 2)->getType() == frLayerTypeEnum::ROUTING) {
               auto cutLayer = getTech()->getLayer(layerNum + 1);
-              bloatDist = initFixedObjs_calcOBSBloatDistVia(cutLayer->getDefaultViaDef(), layerNum, boostb);
+              bloatDist = viaObstructionBloat(cutLayer->getDefaultViaDef(), layerNum, boostb);
               initFixedObjs_helper(box, bloatDist, layerNum + 2, nullptr);
             }
           }
@@ -851,7 +851,7 @@ void FlexTAWorker::initFixedObjs() {
   }
 }
 
-frCoord FlexTAWorker::initFixedObjs_calcOBSBloatDistVia(frViaDef *viaDef, const frLayerNum lNum, const box_t &boostb, bool isOBS) {
+frCoord FlexTAWorker::viaObstructionBloat(frViaDef *viaDef, const frLayerNum lNum, const box_t &boostb, bool isOBS) {
   auto layer = getTech()->getLayer(lNum);
   frBox viaBox;
   auto via = make_unique<frVia>(viaDef);

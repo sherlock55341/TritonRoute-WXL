@@ -39,7 +39,7 @@
 using namespace std;
 using namespace fr;
 
-int io::Parser::getLef58SpacingTable_parallelRunLength(void *data, frLayer* tmpLayer, const string &sIn) {
+int io::Parser::readParallelRunLengthTable(void *data, frLayer* tmpLayer, const string &sIn) {
   //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
@@ -196,7 +196,7 @@ int io::Parser::getLef58SpacingTable(void *data, frLayer* tmpLayer, const string
     } else if (word == string(";")) {
       ss <<" " <<word;
       if (keyword == string("PARALLELRUNLENGTH")) {
-        getLef58SpacingTable_parallelRunLength(data, tmpLayer, ss.str());
+        readParallelRunLengthTable(data, tmpLayer, ss.str());
       }
       //cout <<"found ;" <<endl;
     } else {

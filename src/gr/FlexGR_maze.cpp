@@ -437,8 +437,8 @@ bool FlexGRWorker::routeNet(grNet* net) {
       cout << "      dst at (" << nextPinGCellNode->getLoc().x() << ", " << nextPinGCellNode->getLoc().y() << ", " << nextPinGCellNode->getLayerNum() << ")\n";
     }
     if (gridGraph.search(connComps, nextPinGCellNode, path, ccMazeIdx1, ccMazeIdx2, centerPt)) {
-      auto leaf = routeNet_postAstarUpdate(path, connComps, unConnPinGCellNodes, mazeIdx2unConnPinGCellNode);
-      routeNet_postAstarWritePath(net, path, leaf, mazeIdx2endPointNode);
+      auto leaf = updateMazeSources(path, connComps, unConnPinGCellNodes, mazeIdx2unConnPinGCellNode);
+      writeMazePath(net, path, leaf, mazeIdx2endPointNode);
     } else {
       return false;
     }
@@ -638,9 +638,9 @@ grNode* FlexGRWorker::routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &
   return nextDst;
 }
 
-grNode* FlexGRWorker::routeNet_postAstarUpdate(vector<FlexMazeIdx> &path, vector<FlexMazeIdx> &connComps,
-                                               set<grNode*, frBlockObjectComp> &unConnPinGCellNodes, 
-                                               map<FlexMazeIdx, grNode*> &mazeIdx2unConnPinGCellNode) {
+grNode* FlexGRWorker::updateMazeSources(vector<FlexMazeIdx> &path, vector<FlexMazeIdx> &connComps,
+                                        set<grNode*, frBlockObjectComp> &unConnPinGCellNodes,
+                                        map<FlexMazeIdx, grNode*> &mazeIdx2unConnPinGCellNode) {
   set<FlexMazeIdx> localConnComps;
   grNode* leaf = nullptr;
   if (!path.empty()) {
@@ -705,8 +705,8 @@ grNode* FlexGRWorker::routeNet_postAstarUpdate(vector<FlexMazeIdx> &path, vector
   return leaf;
 }
 
-void FlexGRWorker::routeNet_postAstarWritePath(grNet* net, vector<FlexMazeIdx> &points, grNode* leaf,
-                                               map<FlexMazeIdx, grNode*> &mazeIdx2endPointNode) {
+void FlexGRWorker::writeMazePath(grNet* net, vector<FlexMazeIdx> &points, grNode* leaf,
+                                 map<FlexMazeIdx, grNode*> &mazeIdx2endPointNode) {
   bool enableOutput = false;
   
   if (points.empty()) {
@@ -772,7 +772,7 @@ void FlexGRWorker::routeNet_postAstarWritePath(grNet* net, vector<FlexMazeIdx> &
         if (rptr->typeId() == grcPathSeg) {
           auto cptr = static_cast<grPathSeg*>(rptr);
           if (cptr->hasGrNet() && cptr->getGrNet() == net) {
-            parent = routeNet_postAstarWritePath_splitPathSeg(cptr->getGrChild(), cptr->getGrParent(), srcLoc);
+            parent = splitMazePathSegment(cptr->getGrChild(), cptr->getGrParent(), srcLoc);
             mazeIdx2endPointNode[points.back()] = parent;
             break;
           }
@@ -964,7 +964,7 @@ void FlexGRWorker::routeNet_postAstarWritePath(grNet* net, vector<FlexMazeIdx> &
   }
 }
 
-grNode* FlexGRWorker::routeNet_postAstarWritePath_splitPathSeg(grNode* child, grNode* parent, const frPoint &breakPt) {
+grNode* FlexGRWorker::splitMazePathSegment(grNode* child, grNode* parent, const frPoint &breakPt) {
   auto &workerRegionQuery = getWorkerRegionQuery();
 
   auto pathSeg = static_cast<grPathSeg*>(child->getConnFig());

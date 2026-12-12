@@ -15,7 +15,7 @@ class ClipWorker : public FlexDRWorker {
   using FlexDRWorker::FlexDRWorker;
   using FlexDRWorker::endRemoveNets_pathSeg;
   using FlexDRWorker::initNetObjs_pathSeg;
-  using FlexDRWorker::initNets_searchRepair;
+  using FlexDRWorker::buildRepairSubnets;
 };
 
 void require(bool value, const char* message) {
@@ -149,7 +149,7 @@ void checkRepairSubnets() {
     wire.setStyle(style);
     worker.initNetObjs_pathSeg(&wire, nets, routes, external);
   }
-  worker.initNets_searchRepair(nets, routes, external, guides);
+  worker.buildRepairSubnets(nets, routes, external, guides);
   const auto* subnets = worker.getDRNets(&net);
   require(subnets && subnets->size() == 2, "disconnected tracks must form two subnets");
   auto checkPiece = [](const drNet* owner, const auto& piece, frPoint first, frPoint last) {

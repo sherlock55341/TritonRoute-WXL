@@ -234,19 +234,19 @@ namespace fr {
     void initDRWorker();
     void initNets();
     void initNet(gcNet* net);
-    void initNet_pins_polygon(gcNet* net);
-    void initNet_pins_polygonEdges(gcNet* net);
-    void initNet_pins_polygonEdges_getFixedPolygonEdges(gcNet* net, std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
-    void initNet_pins_polygonEdges_helper_outer(gcNet* net, gcPin* pin, gcPolygon* poly, frLayerNum i, 
-                                                const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
-    void initNet_pins_polygonEdges_helper_inner(gcNet* net, gcPin* pin, const gtl::polygon_90_data<frCoord> &hole_poly, frLayerNum i, 
-                                                const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
-    void initNet_pins_polygonCorners(gcNet* net);
-    void initNet_pins_polygonCorners_helper(gcNet* net, gcPin* pin);
-    void initNet_pins_maxRectangles(gcNet* net);
-    void initNet_pins_maxRectangles_getFixedMaxRectangles(gcNet* net, std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedMaxRectangles);
-    void initNet_pins_maxRectangles_helper(gcNet* net, gcPin* pin, const gtl::rectangle_data<frCoord>& rect, frLayerNum i,
-                                           const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedMaxRectangles);
+    void buildPinPolygons(gcNet* net);
+    void buildPinEdges(gcNet* net);
+    void collectFixedEdges(gcNet* net, std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
+    void buildOuterEdges(gcNet* net, gcPin* pin, gcPolygon* poly, frLayerNum i,
+                         const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
+    void buildHoleEdges(gcNet* net, gcPin* pin, const gtl::polygon_90_data<frCoord> &hole_poly, frLayerNum i,
+                        const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
+    void buildPinCorners(gcNet* net);
+    void buildPolygonCorners(gcNet* net, gcPin* pin);
+    void buildMaxRectangles(gcNet* net);
+    void collectFixedRectangles(gcNet* net, std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedMaxRectangles);
+    void addMaxRectangle(gcNet* net, gcPin* pin, const gtl::rectangle_data<frCoord>& rect, frLayerNum i,
+                         const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedMaxRectangles);
 
     void initRegionQuery();
 
@@ -263,39 +263,39 @@ namespace fr {
     frCoord checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* rect2, frCoord prl);
     bool checkMetalSpacing_prl_hasPolyEdge(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, int type, frCoord prl);
     void checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frCoord prl, frCoord distX, frCoord distY);
-    box_t checkMetalCornerSpacing_getQueryBox(gcCorner* corner, frCoord &maxSpcValX, frCoord &maxSpcValY);
+    box_t getCornerQueryBox(gcCorner* corner, frCoord &maxSpcValX, frCoord &maxSpcValY);
     void checkMetalCornerSpacing();
-    void checkMetalCornerSpacing_getMaxSpcVal(frLayerNum layerNum, frCoord &maxSpcValX, frCoord &maxSpcValY);
+    void getMaxCornerSpacing(frLayerNum layerNum, frCoord &maxSpcValX, frCoord &maxSpcValY);
     
-    void checkMetalCornerSpacing_main(gcCorner* corner);
-    void checkMetalCornerSpacing_main(gcCorner* corner, gcRect* rect, frLef58CornerSpacingConstraint* con);
-    void checkMetalCornerSpacing_main(gcCorner* corner, gcSegment* seg, frLef58CornerSpacingConstraint* con);
+    void checkCornerSpacing(gcCorner* corner);
+    void checkCornerSpacing(gcCorner* corner, gcRect* rect, frLef58CornerSpacingConstraint* con);
+    void checkCornerSpacing(gcCorner* corner, gcSegment* seg, frLef58CornerSpacingConstraint* con);
 
     void checkMetalShape();
-    void checkMetalShape_main(gcPin* pin);
-    void checkMetalShape_minWidth(const gtl::rectangle_data<frCoord> &rect, frLayerNum layerNum, gcNet* net, bool isH);
-    void checkMetalShape_offGrid(gcPin* pin);
-    void checkMetalShape_minEnclosedArea(gcPin* pin);
-    void checkMetalShape_minStep(gcPin* pin);
-    void checkMetalShape_minStep_helper(const frBox &markerBox, frLayerNum layerNum, gcNet* net, frMinStepConstraint* con,
-                                        bool hasInsideCorner, bool hasOutsideCorner, bool hasStep,
-                                        int currEdges, frCoord currLength, bool hasRoute);
-    void checkMetalShape_rectOnly(gcPin* pin);
-    void checkMetalShape_minArea(gcPin* pin);
+    void checkPinShape(gcPin* pin);
+    void checkMinWidth(const gtl::rectangle_data<frCoord> &rect, frLayerNum layerNum, gcNet* net, bool isH);
+    void checkOffGrid(gcPin* pin);
+    void checkMinEnclosedArea(gcPin* pin);
+    void checkMinStep(gcPin* pin);
+    void reportMinStep(const frBox &markerBox, frLayerNum layerNum, gcNet* net, frMinStepConstraint* con,
+                       bool hasInsideCorner, bool hasOutsideCorner, bool hasStep,
+                       int currEdges, frCoord currLength, bool hasRoute);
+    void checkRectOnly(gcPin* pin);
+    void checkMinArea(gcPin* pin);
 
     void checkMetalEndOfLine();
-    void checkMetalEndOfLine_main(gcPin* pin);
-    void checkMetalEndOfLine_eol(gcSegment* edge, frSpacingEndOfLineConstraint* con);
-    bool checkMetalEndOfLine_eol_isEolEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con);
-    bool checkMetalEndOfLine_eol_hasParallelEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool &hasRoute);
-    bool checkMetalEndOfLine_eol_hasParallelEdge_oneDir(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool isSegLow, bool &hasRoute);
-    void checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con, 
-                                                                    bool isSegLow, box_t &queryBox, gtl::rectangle_data<frCoord> &queryRect);
-    void checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(gcSegment *edge, gtl::rectangle_data<frCoord> &rect);
-    void checkMetalEndOfLine_eol_hasEol(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool hasRoute);
-    void checkMetalEndOfLine_eol_hasEol_getQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con, 
-                                                    box_t &queryBox, gtl::rectangle_data<frCoord> &queryRect);
-    void checkMetalEndOfLine_eol_hasEol_helper(gcSegment *edge1, gcSegment *edge2, frSpacingEndOfLineConstraint *con);
+    void checkPinLineEnds(gcPin* pin);
+    void checkLineEnd(gcSegment* edge, frSpacingEndOfLineConstraint* con);
+    bool isEndOfLine(gcSegment *edge, frSpacingEndOfLineConstraint *con);
+    bool hasParallelEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool &hasRoute);
+    bool hasParallelEdgeAtEnd(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool isSegLow, bool &hasRoute);
+    void getParallelEdgeQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con,
+                                 bool isSegLow, box_t &queryBox, gtl::rectangle_data<frCoord> &queryRect);
+    void getParallelEdgeRect(gcSegment *edge, gtl::rectangle_data<frCoord> &rect);
+    void checkNearbyLineEnds(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool hasRoute);
+    void getEndOfLineQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con,
+                              box_t &queryBox, gtl::rectangle_data<frCoord> &queryRect);
+    void checkEndOfLinePair(gcSegment *edge1, gcSegment *edge2, frSpacingEndOfLineConstraint *con);
 
     void checkCutSpacing();
     void checkCutSpacing_main(gcRect* rect);
@@ -312,15 +312,15 @@ namespace fr {
     void checkLef58CutSpacing_main(gcRect* rect);
     void checkLef58CutSpacing_main(gcRect* rect, frLef58CutSpacingConstraint* con, bool skipSameNet = false);
     void checkLef58CutSpacing_main(gcRect* rect1, gcRect* rect2, frLef58CutSpacingConstraint* con);
-    void checkLef58CutSpacing_spc_layer(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frLef58CutSpacingConstraint* con);
-    void checkLef58CutSpacing_spc_adjCut(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frLef58CutSpacingConstraint* con);
-    bool checkLef58CutSpacing_spc_hasAdjCuts(gcRect* rect, frLef58CutSpacingConstraint* con);
-    bool checkLef58CutSpacing_spc_hasTwoCuts(gcRect* rect1, gcRect* rect2, frLef58CutSpacingConstraint* con);
-    bool checkLef58CutSpacing_spc_hasTwoCuts_helper(gcRect* rect, frLef58CutSpacingConstraint* con);
-    frCoord checkLef58CutSpacing_spc_getReqSpcVal(gcRect* ptr1, gcRect* ptr2, frLef58CutSpacingConstraint* con);
-    frCoord checkLef58CutSpacing_getMaxSpcVal(frLef58CutSpacingConstraint* con);
-    void checkMetalShape_lef58MinStep(gcPin* pin);
-    void checkMetalShape_lef58MinStep_noBetweenEol(gcPin* pin, frLef58MinStepConstraint* con);
+    void checkLayerCutSpacing(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frLef58CutSpacingConstraint* con);
+    void checkAdjacentCutSpacing(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frLef58CutSpacingConstraint* con);
+    bool hasAdjacentCuts(gcRect* rect, frLef58CutSpacingConstraint* con);
+    bool hasTwoCuts(gcRect* rect1, gcRect* rect2, frLef58CutSpacingConstraint* con);
+    bool meetsTwoCutThreshold(gcRect* rect, frLef58CutSpacingConstraint* con);
+    frCoord requiredCutSpacing(gcRect* ptr1, gcRect* ptr2, frLef58CutSpacingConstraint* con);
+    frCoord maxLef58CutSpacing(frLef58CutSpacingConstraint* con);
+    void checkLef58MinStep(gcPin* pin);
+    void checkNoBetweenEol(gcPin* pin, frLef58MinStepConstraint* con);
 
     // surgical fix
     void patchMetalShape();

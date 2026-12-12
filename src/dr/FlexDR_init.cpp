@@ -273,10 +273,10 @@ void FlexDRWorker::initNets() {
   initNetObjs(nets, netRouteObjs, netExtObjs, netOrigGuides);
   // release lock
   if (isInitDR()) {
-    initNets_initDR(nets, netRouteObjs, netExtObjs, netOrigGuides);
+    buildInitialSubnets(nets, netRouteObjs, netExtObjs, netOrigGuides);
   } else {
     // find inteTerm/terms using netRouteObjs;
-    initNets_searchRepair(nets, netRouteObjs, netExtObjs, netOrigGuides);
+    buildRepairSubnets(nets, netRouteObjs, netExtObjs, netOrigGuides);
   }
   initNets_regionQuery();
   initNets_numPinsIn();

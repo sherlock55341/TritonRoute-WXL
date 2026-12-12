@@ -32,7 +32,7 @@
 using namespace std;
 using namespace fr;
 
-bool FlexGCWorker::checkMetalEndOfLine_eol_isEolEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con) {
+bool FlexGCWorker::isEndOfLine(gcSegment *edge, frSpacingEndOfLineConstraint *con) {
   // skip if >= eolWidth
   if (gtl::length(*edge) >= con->getEolWidth()) {
     return false;
@@ -48,9 +48,9 @@ bool FlexGCWorker::checkMetalEndOfLine_eol_isEolEdge(gcSegment *edge, frSpacingE
 }
 
 // bbox on the gcSegment->low() side
-void FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con,
-                                                                              bool isSegLow, box_t &queryBox,
-                                                                              gtl::rectangle_data<frCoord> &queryRect) {
+void FlexGCWorker::getParallelEdgeQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con,
+                                           bool isSegLow, box_t &queryBox,
+                                           gtl::rectangle_data<frCoord> &queryRect) {
   frCoord ptX, ptY;
   auto eolWithin = con->getEolWithin();
   auto parWithin = con->getParWithin();
@@ -115,7 +115,7 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getQueryBox(gc
   //bg::set<bg::max_corner, 1>(queryBox, queryBox.max_corner().y() - 1);
 }
 
-void FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(gcSegment *edge, gtl::rectangle_data<frCoord> &rect) {
+void FlexGCWorker::getParallelEdgeRect(gcSegment *edge, gtl::rectangle_data<frCoord> &rect) {
   if (edge->getDir() == frDirEnum::E) {
     gtl::xl(rect, edge->low().x());
     gtl::yl(rect, edge->low().y());
@@ -139,12 +139,12 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdg
   }
 }
 
-bool FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool isSegLow, bool &hasRoute) {
+bool FlexGCWorker::hasParallelEdgeAtEnd(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool isSegLow, bool &hasRoute) {
   bool sol = false;
   auto layerNum = edge->getLayerNum();
   box_t queryBox; // (shrink by one, disabled)
   gtl::rectangle_data<frCoord> queryRect; // original size
-  checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getQueryBox(edge, con, isSegLow, queryBox, queryRect);
+  getParallelEdgeQueryBox(edge, con, isSegLow, queryBox, queryRect);
   gtl::rectangle_data<frCoord> triggerRect;
 
   vector<pair<segment_t, gcSegment*> > results;
@@ -163,7 +163,7 @@ bool FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir(gcSegment *edg
       }
     }
     // (skip if no area, done by reducing queryBox... skipped here, --> not skipped)
-    checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(ptr, triggerRect);
+    getParallelEdgeRect(ptr, triggerRect);
     if (!gtl::intersects(queryRect, triggerRect, false)) {
       continue;
     }
@@ -171,7 +171,7 @@ bool FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir(gcSegment *edg
     sol = true;
     if (!hasRoute && !ptr->isFixed()) {
       tmpPoly.clear();
-      //checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(ptr, triggerRect);
+      //getParallelEdgeRect(ptr, triggerRect);
       // tmpPoly is the intersection of queryRect and minimum paralleledge rect
       using namespace boost::polygon::operators;
       tmpPoly += queryRect;
@@ -188,12 +188,12 @@ bool FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge_oneDir(gcSegment *edg
   return sol;
 }
 
-bool FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool &hasRoute) {
+bool FlexGCWorker::hasParallelEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool &hasRoute) {
   if (!con->hasParallelEdge()) {
     return true;
   }
-  bool left  = checkMetalEndOfLine_eol_hasParallelEdge_oneDir(edge, con, true, hasRoute);
-  bool right = checkMetalEndOfLine_eol_hasParallelEdge_oneDir(edge, con, false, hasRoute);
+  bool left  = hasParallelEdgeAtEnd(edge, con, true, hasRoute);
+  bool right = hasParallelEdgeAtEnd(edge, con, false, hasRoute);
   if ((!con->hasTwoEdges()) && (left || right)) {
     return true;
   }
@@ -203,8 +203,8 @@ bool FlexGCWorker::checkMetalEndOfLine_eol_hasParallelEdge(gcSegment *edge, frSp
   return false;
 }
 
-void FlexGCWorker::checkMetalEndOfLine_eol_hasEol_getQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con,
-                                                              box_t &queryBox, gtl::rectangle_data<frCoord> &queryRect) {
+void FlexGCWorker::getEndOfLineQueryBox(gcSegment *edge, frSpacingEndOfLineConstraint *con,
+                                        box_t &queryBox, gtl::rectangle_data<frCoord> &queryRect) {
   auto eolWithin = con->getEolWithin();
   auto eolSpace  = con->getMinSpacing();
   if (edge->getDir() == frDirEnum::E) {
@@ -234,14 +234,14 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasEol_getQueryBox(gcSegment *edge, f
   gtl::yh(queryRect, queryBox.max_corner().y());
 }
 
-void FlexGCWorker::checkMetalEndOfLine_eol_hasEol_helper(gcSegment *edge1, gcSegment *edge2, frSpacingEndOfLineConstraint *con) {
+void FlexGCWorker::checkEndOfLinePair(gcSegment *edge1, gcSegment *edge2, frSpacingEndOfLineConstraint *con) {
   bool enableOutput = printMarker;
   auto layerNum = edge1->getLayerNum();
   auto net1 = edge1->getNet();
   auto net2 = edge2->getNet();
   gtl::rectangle_data<frCoord> markerRect, rect2;
-  checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(edge1, markerRect);
-  checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(edge2, rect2);
+  getParallelEdgeRect(edge1, markerRect);
+  getParallelEdgeRect(edge2, rect2);
   gtl::generalized_intersect(markerRect, rect2);
   // skip if markerRect contains anything
   auto &workerRegionQuery = getWorkerRegionQuery();
@@ -336,11 +336,11 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasEol_helper(gcSegment *edge1, gcSeg
 
 }
 
-void FlexGCWorker::checkMetalEndOfLine_eol_hasEol(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool hasRoute) {
+void FlexGCWorker::checkNearbyLineEnds(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool hasRoute) {
   auto layerNum = edge->getLayerNum();
   box_t queryBox;
   gtl::rectangle_data<frCoord> queryRect; // original size
-  checkMetalEndOfLine_eol_hasEol_getQueryBox(edge, con, queryBox, queryRect);
+  getEndOfLineQueryBox(edge, con, queryBox, queryRect);
 
   gtl::rectangle_data<frCoord> triggerRect;
   vector<pair<segment_t, gcSegment*> > results;
@@ -352,7 +352,7 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasEol(gcSegment *edge, frSpacingEndO
     if ((int)edge->getDir() + (int)ptr->getDir() != OPPOSITEDIR) {
       continue;
     }
-    checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(ptr, triggerRect);
+    getParallelEdgeRect(ptr, triggerRect);
     // skip if no area
     if (!gtl::intersects(queryRect, triggerRect, false)) {
       continue;
@@ -375,12 +375,12 @@ void FlexGCWorker::checkMetalEndOfLine_eol_hasEol(gcSegment *edge, frSpacingEndO
     if (!hasRoute) {
       continue;
     }
-    checkMetalEndOfLine_eol_hasEol_helper(edge, ptr, con);
+    checkEndOfLinePair(edge, ptr, con);
   }
 }
 
-void FlexGCWorker::checkMetalEndOfLine_eol(gcSegment *edge, frSpacingEndOfLineConstraint *con) {
-  if (!checkMetalEndOfLine_eol_isEolEdge(edge, con)) {
+void FlexGCWorker::checkLineEnd(gcSegment *edge, frSpacingEndOfLineConstraint *con) {
+  if (!isEndOfLine(edge, con)) {
     return;
   }
   auto layerNum = edge->getLayerNum();
@@ -391,7 +391,7 @@ void FlexGCWorker::checkMetalEndOfLine_eol(gcSegment *edge, frSpacingEndOfLineCo
   if (!edge->isFixed()) {
     gtl::polygon_90_set_data<frCoord> tmpPoly;
     gtl::rectangle_data<frCoord> triggerRect;
-    checkMetalEndOfLine_eol_hasParallelEdge_oneDir_getParallelEdgeRect(edge, triggerRect);
+    getParallelEdgeRect(edge, triggerRect);
     // tmpPoly is the intersection of queryRect and minimum paralleledge rect
     using namespace boost::polygon::operators;
     tmpPoly += triggerRect;
@@ -402,15 +402,15 @@ void FlexGCWorker::checkMetalEndOfLine_eol(gcSegment *edge, frSpacingEndOfLineCo
       hasRoute = true;
     }
   }
-  auto triggered = checkMetalEndOfLine_eol_hasParallelEdge(edge, con, hasRoute);
+  auto triggered = hasParallelEdge(edge, con, hasRoute);
   if (!triggered) {
     return;
   }
   // check eol
-  checkMetalEndOfLine_eol_hasEol(edge, con, hasRoute);
+  checkNearbyLineEnds(edge, con, hasRoute);
 }
 
-void FlexGCWorker::checkMetalEndOfLine_main(gcPin* pin) {
+void FlexGCWorker::checkPinLineEnds(gcPin* pin) {
   //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
@@ -425,7 +425,7 @@ void FlexGCWorker::checkMetalEndOfLine_main(gcPin* pin) {
   for (auto &edges: pin->getPolygonEdges()) {
     for (auto &edge: edges) {
       for (auto con: cons) {
-        checkMetalEndOfLine_eol(edge.get(), con);
+        checkLineEnd(edge.get(), con);
       }
     }
   }
@@ -441,7 +441,7 @@ void FlexGCWorker::checkMetalEndOfLine() {
         continue;
       }
       for (auto &pin: targetNet->getPins(i)) {
-        checkMetalEndOfLine_main(pin.get());
+        checkPinLineEnds(pin.get());
       }
     }
   } else {
@@ -454,7 +454,7 @@ void FlexGCWorker::checkMetalEndOfLine() {
       }
       for (auto &net: getNets()) {
         for (auto &pin: net->getPins(i)) {
-          checkMetalEndOfLine_main(pin.get());
+          checkPinLineEnds(pin.get());
         }
       }
     }

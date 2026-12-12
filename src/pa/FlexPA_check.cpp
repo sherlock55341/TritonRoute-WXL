@@ -38,9 +38,9 @@
 using namespace std;
 using namespace fr;
 
-bool FlexPA::prepPoint_pin_checkPoint_planar_ep(frPoint &ep,
-                                                const vector<gtl::polygon_90_data<frCoord> > &layerPolys,
-                                                const frPoint &bp, frLayerNum layerNum, frDirEnum dir, int stepSizeMultiplier) {
+bool FlexPA::findPlanarEndpoint(frPoint &ep,
+                                const vector<gtl::polygon_90_data<frCoord> > &layerPolys,
+                                const frPoint &bp, frLayerNum layerNum, frDirEnum dir, int stepSizeMultiplier) {
   frCoord x = bp.x();
   frCoord y = bp.y();
   frCoord width = getDesign()->getTech()->getLayer(layerNum)->getWidth();
@@ -74,17 +74,17 @@ bool FlexPA::prepPoint_pin_checkPoint_planar_ep(frPoint &ep,
   return outside;
 }
 
-void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
-                                             const vector<gtl::polygon_90_data<frCoord> > &layerPolys,
-                                             frDirEnum dir,
-                                             frPin* pin, frInstTerm* instTerm) {
+void FlexPA::checkPlanarAccess(frAccessPoint* ap,
+                               const vector<gtl::polygon_90_data<frCoord> > &layerPolys,
+                               frDirEnum dir,
+                               frPin* pin, frInstTerm* instTerm) {
   frPoint bp, ep;
   ap->getPoint(bp);
   if (!ap->hasAccess(dir)) {
     return;
   }
   const bool isStdCellPin = pinAccessCell(instTerm) == PinAccessCell::standard;
-  const bool outside = prepPoint_pin_checkPoint_planar_ep(ep, layerPolys, bp, ap->getLayerNum(), dir);
+  const bool outside = findPlanarEndpoint(ep, layerPolys, bp, ap->getLayerNum(), dir);
   if (isStdCellPin && !outside) {
     ap->setAccess(dir, false);
     return;
@@ -138,10 +138,10 @@ void FlexPA::prepPoint_pin_checkPoint_planar(frAccessPoint* ap,
   ap->setAccess(dir, gcWorker.getMarkers().empty());
 }
 
-void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
-                                          const gtl::polygon_90_set_data<frCoord> &polyset,
-                                          frDirEnum dir,
-                                          frPin* pin, frInstTerm* instTerm) {
+void FlexPA::checkViaAccess(frAccessPoint* ap,
+                            const gtl::polygon_90_set_data<frCoord> &polyset,
+                            frDirEnum dir,
+                            frPin* pin, frInstTerm* instTerm) {
   frPoint bp;
   ap->getPoint(bp);
   auto layerNum = ap->getLayerNum();
@@ -229,7 +229,7 @@ void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
     }
 
     //cout <<"@@@start" <<endl;
-    if (prepPoint_pin_checkPoint_via_helper(ap, via.get(), pin, instTerm)) {
+    if (isViaLegal(ap, via.get(), pin, instTerm)) {
       //cout <<"@@@clean" <<endl;
       validViaDefs.insert(make_tuple(maxExt, idx, viaDef));
     }
@@ -242,7 +242,7 @@ void FlexPA::prepPoint_pin_checkPoint_via(frAccessPoint* ap,
   }
 }
 
-bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* instTerm) {
+bool FlexPA::isViaLegal(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* instTerm) {
   frPoint bp;
   ap->getPoint(bp);
   //auto layerNum = ap->getLayerNum();
@@ -281,20 +281,20 @@ bool FlexPA::prepPoint_pin_checkPoint_via_helper(frAccessPoint* ap, frVia* via, 
   return gcWorker.getMarkers().empty();
 }
 
-void FlexPA::prepPoint_pin_checkPoint(frAccessPoint* ap,
-                                      const gtl::polygon_90_set_data<frCoord> &polyset,
-                                      const vector<gtl::polygon_90_data<frCoord> > &polys,
-                                      frPin* pin, frInstTerm* instTerm) {
-  prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::W, pin, instTerm);
-  prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::E, pin, instTerm);
-  prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::S, pin, instTerm);
-  prepPoint_pin_checkPoint_planar(ap, polys, frDirEnum::N, pin, instTerm);
-  prepPoint_pin_checkPoint_via(ap, polyset, frDirEnum::U, pin, instTerm);
+void FlexPA::checkAccessPoint(frAccessPoint* ap,
+                              const gtl::polygon_90_set_data<frCoord> &polyset,
+                              const vector<gtl::polygon_90_data<frCoord> > &polys,
+                              frPin* pin, frInstTerm* instTerm) {
+  checkPlanarAccess(ap, polys, frDirEnum::W, pin, instTerm);
+  checkPlanarAccess(ap, polys, frDirEnum::E, pin, instTerm);
+  checkPlanarAccess(ap, polys, frDirEnum::S, pin, instTerm);
+  checkPlanarAccess(ap, polys, frDirEnum::N, pin, instTerm);
+  checkViaAccess(ap, polyset, frDirEnum::U, pin, instTerm);
 }
 
-void FlexPA::prepPoint_pin_checkPoints(vector<unique_ptr<frAccessPoint> > &aps,
-                                       const vector<gtl::polygon_90_set_data<frCoord> > &layerPolysets,
-                                       frPin* pin, frInstTerm* instTerm) {
+void FlexPA::checkAccessPoints(vector<unique_ptr<frAccessPoint> > &aps,
+                               const vector<gtl::polygon_90_set_data<frCoord> > &layerPolysets,
+                               frPin* pin, frInstTerm* instTerm) {
   vector<vector<gtl::polygon_90_data<frCoord> > > layerPolys(layerPolysets.size());
   for (int i = 0; i < (int)layerPolysets.size(); i++) {
     layerPolysets[i].get_polygons(layerPolys[i]);
@@ -308,6 +308,6 @@ void FlexPA::prepPoint_pin_checkPoints(vector<unique_ptr<frAccessPoint> > &aps,
     //} else {
     //  continue;
     //}
-    prepPoint_pin_checkPoint(ap.get(), layerPolysets[layerNum], layerPolys[layerNum], pin, instTerm);
+    checkAccessPoint(ap.get(), layerPolysets[layerNum], layerPolys[layerNum], pin, instTerm);
   }
 }

@@ -162,21 +162,21 @@ namespace fr {
     void genSTTopology_HVW_compute(frNode *currNode, std::vector<frNode*> &nodes, std::vector<unsigned> &overlapL, 
                                    std::vector<unsigned> &overlapU, std::vector<unsigned> &bestCombL, std::vector<unsigned> &bestCombU);
     unsigned genSTTopology_HVW_levelOvlp(frNode *currNode, bool isCurrU, unsigned comb);
-    void genSTTopology_HVW_levelOvlp_helper(frNode *parent, frNode *child, bool isCurrU,
-                                            std::pair<frCoord, frCoord> &horzIntv, std::pair<frCoord, frCoord> &vertIntv, frPoint &turnLoc);
+    void collectBendIntervals(frNode *parent, frNode *child, bool isCurrU,
+                              std::pair<frCoord, frCoord> &horzIntv, std::pair<frCoord, frCoord> &vertIntv, frPoint &turnLoc);
     void genSTTopology_HVW_commit(frNode *currNode, bool isCurrU, std::vector<frNode*> &nodes,
                                   std::vector<unsigned> &bestCombL, std::vector<unsigned> &bestCombU, std::vector<bool> &isU);
 
     void genSTTopology_build_tree(std::vector<frNode*> &pinNodes, std::vector<bool> &isU, std::vector<frNode*> &steinerNodes);
-    void genSTTopology_build_tree_mergeSeg(std::vector<frNode*> &pinNodes, std::vector<bool> &isU, 
-                                           std::map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
-                                           std::map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs);
-    void genSTTopology_build_tree_splitSeg(std::vector<frNode*> &pinNodes,
-                                           std::map<frPoint, frNode*> &pinGCell2Nodes,
-                                           std::map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
-                                           std::map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs,
-                                           std::map<frPoint, frNode*> &steinerGCell2Nodes,
-                                           std::vector<frNode*> &steinerNodes);
+    void mergeTreeSegments(std::vector<frNode*> &pinNodes, std::vector<bool> &isU,
+                           std::map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
+                           std::map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs);
+    void splitTreeSegments(std::vector<frNode*> &pinNodes,
+                           std::map<frPoint, frNode*> &pinGCell2Nodes,
+                           std::map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
+                           std::map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs,
+                           std::map<frPoint, frNode*> &steinerGCell2Nodes,
+                           std::vector<frNode*> &steinerNodes);
     // utility
     void writeToGuide();
     void writeGuideFile(const std::string& guidePath);
@@ -369,7 +369,7 @@ namespace fr {
 
     // initBoundary
     void initBoundary_splitPathSeg(grPathSeg* pathSeg);
-    void initBoundary_splitPathSeg_getBreakPts(const frPoint &bp, const frPoint &ep, frPoint &breakPt1, frPoint &breakPt2);
+    void findBoundaryCrossings(const frPoint &bp, const frPoint &ep, frPoint &breakPt1, frPoint &breakPt2);
     frNode* initBoundary_splitPathSeg_split(frNode* child, frNode* parent, const frPoint &breakPt);
 
 
@@ -384,8 +384,8 @@ namespace fr {
     void initNetObjs_roots_via(grVia* via,
                                std::set<frNet*, frBlockObjectComp> &nets,
                                std::map<frNet*, std::vector<frNode*>, frBlockObjectComp> &netRoots);
-    void initNets_searchRepair(std::set<frNet*, frBlockObjectComp> &nets,
-                               std::map<frNet*, std::vector<frNode*>, frBlockObjectComp> &netRoots);
+    void buildRepairSubnets(std::set<frNet*, frBlockObjectComp> &nets,
+                            std::map<frNet*, std::vector<frNode*>, frBlockObjectComp> &netRoots);
     void initNet(frNet* net, const std::vector<frNode*> &netRoots);
     void initNet_initNodes(grNet* net, frNode* fRoot);
     void initNet_initRoot(grNet* net);
@@ -440,12 +440,12 @@ namespace fr {
                          frPoint &centerPt);
     grNode* routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2, 
                                 std::map<FlexMazeIdx, grNode*> &mazeIdx2unConnPinGCellNode);
-    grNode* routeNet_postAstarUpdate(std::vector<FlexMazeIdx> &path, std::vector<FlexMazeIdx> &connComps,
-                                     std::set<grNode*, frBlockObjectComp> &unConnPinGCellNodes, 
-                                     std::map<FlexMazeIdx, grNode*> &mazeIdx2unConnPinGCellNode);
-    void routeNet_postAstarWritePath(grNet* net, std::vector<FlexMazeIdx> &points, grNode* leaf,
-                                     std::map<FlexMazeIdx, grNode*> &mazeIdx2endPointNode);
-    grNode* routeNet_postAstarWritePath_splitPathSeg(grNode* child, grNode* parent, const frPoint &breakPt);
+    grNode* updateMazeSources(std::vector<FlexMazeIdx> &path, std::vector<FlexMazeIdx> &connComps,
+                              std::set<grNode*, frBlockObjectComp> &unConnPinGCellNodes,
+                              std::map<FlexMazeIdx, grNode*> &mazeIdx2unConnPinGCellNode);
+    void writeMazePath(grNet* net, std::vector<FlexMazeIdx> &points, grNode* leaf,
+                       std::map<FlexMazeIdx, grNode*> &mazeIdx2endPointNode);
+    grNode* splitMazePathSegment(grNode* child, grNode* parent, const frPoint &breakPt);
     void routeNet_postRouteAddCong(grNet* net);
     void route_decayHistCost();
 
@@ -460,7 +460,7 @@ namespace fr {
     void endRemoveNets_node(frNode* node);
     void endAddNets(std::set<frNet*, frBlockObjectComp> &modNets);
     void endAddNets_stitchRouteBound(grNet* net);
-    void endAddNets_stitchRouteBound_node(grNode* node);
+    void stitchBoundaryNode(grNode* node);
     void endAddNets_addNet(grNet* net, frNet* fnet);
     void endStitchBoundary();
     void endStitchBoundary_net(grNet* net);

@@ -32,7 +32,7 @@
 using namespace std;
 using namespace fr;
 
-frCoord FlexGCWorker::checkLef58CutSpacing_getMaxSpcVal(frLef58CutSpacingConstraint* con) {
+frCoord FlexGCWorker::maxLef58CutSpacing(frLef58CutSpacingConstraint* con) {
   frCoord maxSpcVal = 0;
   if (con) {
     maxSpcVal = con->getCutSpacing();
@@ -69,15 +69,15 @@ void FlexGCWorker::checkLef58CutSpacing_main(gcRect* rect1, gcRect* rect2, frLef
   }
 
   if (con->hasSecondLayer()) {
-    checkLef58CutSpacing_spc_layer(rect1, rect2, markerRect, con);
+    checkLayerCutSpacing(rect1, rect2, markerRect, con);
   } else if (con->hasAdjacentCuts()) {
-    checkLef58CutSpacing_spc_adjCut(rect1, rect2, markerRect, con);
+    checkAdjacentCutSpacing(rect1, rect2, markerRect, con);
   } else {
     cout << "Warning: Unsupported LEF58_SPACING rule for cut layer, skipped...\n";
   }
 }
 
-bool FlexGCWorker::checkLef58CutSpacing_spc_hasAdjCuts(gcRect* rect, frLef58CutSpacingConstraint* con) {
+bool FlexGCWorker::hasAdjacentCuts(gcRect* rect, frLef58CutSpacingConstraint* con) {
   auto layerNum = rect->getLayerNum();
   auto layer = getDesign()->getTech()->getLayer(layerNum);
 
@@ -136,18 +136,18 @@ bool FlexGCWorker::checkLef58CutSpacing_spc_hasAdjCuts(gcRect* rect, frLef58CutS
   }
 }
 
-bool FlexGCWorker::checkLef58CutSpacing_spc_hasTwoCuts(gcRect* rect1,
-                                                       gcRect* rect2,
-                                                       frLef58CutSpacingConstraint* con) {
-  if (checkLef58CutSpacing_spc_hasTwoCuts_helper(rect1, con) && checkLef58CutSpacing_spc_hasTwoCuts_helper(rect2, con)) {
+bool FlexGCWorker::hasTwoCuts(gcRect* rect1,
+                              gcRect* rect2,
+                              frLef58CutSpacingConstraint* con) {
+  if (meetsTwoCutThreshold(rect1, con) && meetsTwoCutThreshold(rect2, con)) {
     return true;
   } else {
     return false;
   }
 }
 
-bool FlexGCWorker::checkLef58CutSpacing_spc_hasTwoCuts_helper(gcRect* rect,
-                                                              frLef58CutSpacingConstraint* con) {
+bool FlexGCWorker::meetsTwoCutThreshold(gcRect* rect,
+                                        frLef58CutSpacingConstraint* con) {
   auto layerNum = rect->getLayerNum();
   auto layer = getDesign()->getTech()->getLayer(layerNum);
 
@@ -215,7 +215,7 @@ bool FlexGCWorker::checkLef58CutSpacing_spc_hasTwoCuts_helper(gcRect* rect,
   }
 }
 
-frCoord FlexGCWorker::checkLef58CutSpacing_spc_getReqSpcVal(gcRect* ptr1, gcRect* ptr2, frLef58CutSpacingConstraint* con) {
+frCoord FlexGCWorker::requiredCutSpacing(gcRect* ptr1, gcRect* ptr2, frLef58CutSpacingConstraint* con) {
   frCoord maxSpcVal = 0;
   if (con) {
     maxSpcVal = con->getCutSpacing();
@@ -238,10 +238,10 @@ frCoord FlexGCWorker::checkLef58CutSpacing_spc_getReqSpcVal(gcRect* ptr1, gcRect
 }
 
 // only works for GF14 syntax (i.e., TWOCUTS), not full rule support
-void FlexGCWorker::checkLef58CutSpacing_spc_adjCut(gcRect* rect1,
-                                                   gcRect* rect2,
-                                                   const gtl::rectangle_data<frCoord> &markerRect,
-                                                   frLef58CutSpacingConstraint* con) {
+void FlexGCWorker::checkAdjacentCutSpacing(gcRect* rect1,
+                                           gcRect* rect2,
+                                           const gtl::rectangle_data<frCoord> &markerRect,
+                                           frLef58CutSpacingConstraint* con) {
   // bool enableOutput = true;
   bool enableOutput = false;
 
@@ -252,10 +252,10 @@ void FlexGCWorker::checkLef58CutSpacing_spc_adjCut(gcRect* rect1,
   // auto reqSpcValSquare = reqSpcVal * reqSpcVal;
 
   bool isSkip = true;
-  if (checkLef58CutSpacing_spc_hasAdjCuts(rect1, con)) {
+  if (hasAdjacentCuts(rect1, con)) {
     isSkip = false;
   }
-  if (con->hasTwoCuts() && checkLef58CutSpacing_spc_hasTwoCuts(rect1, rect2, con)) {
+  if (con->hasTwoCuts() && hasTwoCuts(rect1, rect2, con)) {
     isSkip = false;
   }
   // skip only when neither adjCuts nor twoCuts is satisfied
@@ -317,7 +317,7 @@ void FlexGCWorker::checkLef58CutSpacing_spc_adjCut(gcRect* rect1,
     ;
   }
 
-  auto reqSpcValSquare = checkLef58CutSpacing_spc_getReqSpcVal(rect1, rect2, con);
+  auto reqSpcValSquare = requiredCutSpacing(rect1, rect2, con);
   reqSpcValSquare *= reqSpcValSquare;
 
   gtl::point_data<frCoord> center1, center2;
@@ -404,10 +404,10 @@ void FlexGCWorker::checkLef58CutSpacing_spc_adjCut(gcRect* rect1,
 }
 
 // only works for GF14 syntax, not full rule support
-void FlexGCWorker::checkLef58CutSpacing_spc_layer(gcRect* rect1,
-                                                  gcRect* rect2,
-                                                  const gtl::rectangle_data<frCoord> &markerRect,
-                                                  frLef58CutSpacingConstraint* con) {
+void FlexGCWorker::checkLayerCutSpacing(gcRect* rect1,
+                                        gcRect* rect2,
+                                        const gtl::rectangle_data<frCoord> &markerRect,
+                                        frLef58CutSpacingConstraint* con) {
   bool enableOutput = false;
 
   auto layerNum = rect1->getLayerNum();
@@ -738,7 +738,7 @@ void FlexGCWorker::checkLef58CutSpacing_spc_layer(gcRect* rect1,
 void FlexGCWorker::checkLef58CutSpacing_main(gcRect* rect, frLef58CutSpacingConstraint* con, bool skipDiffNet) {
   // bool enableOutput = false;
   auto layerNum = rect->getLayerNum();
-  auto maxSpcVal = checkLef58CutSpacing_getMaxSpcVal(con);
+  auto maxSpcVal = maxLef58CutSpacing(con);
   box_t queryBox;
   myBloat(*rect, maxSpcVal, queryBox);
 

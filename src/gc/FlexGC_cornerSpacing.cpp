@@ -55,7 +55,7 @@ bool FlexGCWorker::isCornerOverlap(gcCorner* corner, const gtl::rectangle_data<f
   return matchesRectangleCorner(corner, gtl::xl(rect), gtl::yl(rect), gtl::xh(rect), gtl::yh(rect));
 }
 
-void FlexGCWorker::checkMetalCornerSpacing_getMaxSpcVal(frLayerNum layerNum, frCoord &maxSpcValX, frCoord &maxSpcValY) {
+void FlexGCWorker::getMaxCornerSpacing(frLayerNum layerNum, frCoord &maxSpcValX, frCoord &maxSpcValY) {
   maxSpcValX = 0;
   maxSpcValY = 0;
   auto currLayer = getDesign()->getTech()->getLayer(layerNum);
@@ -82,7 +82,7 @@ bool FlexGCWorker::isOppositeDir(gcCorner* corner, gcSegment* seg) {
   }
 }
 
-box_t FlexGCWorker::checkMetalCornerSpacing_getQueryBox(gcCorner* corner, frCoord &maxSpcValX, frCoord &maxSpcValY) {
+box_t FlexGCWorker::getCornerQueryBox(gcCorner* corner, frCoord &maxSpcValX, frCoord &maxSpcValY) {
   box_t queryBox;
   frCoord baseX = corner->getNextEdge()->low().x();
   frCoord baseY = corner->getNextEdge()->low().y();
@@ -120,7 +120,7 @@ box_t FlexGCWorker::checkMetalCornerSpacing_getQueryBox(gcCorner* corner, frCoor
   return queryBox;
 }
 
-void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner, gcRect* rect, frLef58CornerSpacingConstraint* con) {
+void FlexGCWorker::checkCornerSpacing(gcCorner* corner, gcRect* rect, frLef58CornerSpacingConstraint* con) {
   bool enableOutput = false;
   // skip if corner type mismatch
   if (corner->getType() != con->getCornerType()) {
@@ -301,7 +301,7 @@ void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner, gcRect* rect, 
 }
 
 // currently only support ISPD19-related part
-void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner, gcSegment* seg, frLef58CornerSpacingConstraint* con) {
+void FlexGCWorker::checkCornerSpacing(gcCorner* corner, gcSegment* seg, frLef58CornerSpacingConstraint* con) {
   bool enableOutput = false;
   // only trigger between opposite corner-edge
   if (!isOppositeDir(corner, seg)) {
@@ -438,13 +438,13 @@ void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner, gcSegment* seg
   }
 }
 
-void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner) {
+void FlexGCWorker::checkCornerSpacing(gcCorner* corner) {
   // bool enableOutput = true;
 
   auto layerNum = corner->getPrevEdge()->getLayerNum();
   frCoord maxSpcValX, maxSpcValY;
-  checkMetalCornerSpacing_getMaxSpcVal(layerNum, maxSpcValX, maxSpcValY);
-  box_t queryBox = checkMetalCornerSpacing_getQueryBox(corner, maxSpcValX, maxSpcValY);
+  getMaxCornerSpacing(layerNum, maxSpcValX, maxSpcValY);
+  box_t queryBox = getCornerQueryBox(corner, maxSpcValX, maxSpcValY);
 
   auto &workerRegionQuery = getWorkerRegionQuery();
   // vector<pair<segment_t, gcSegment*> > result;
@@ -455,7 +455,7 @@ void FlexGCWorker::checkMetalCornerSpacing_main(gcCorner* corner) {
   auto &cons = getDesign()->getTech()->getLayer(layerNum)->getLef58CornerSpacingConstraints();
   for (auto &[objBox, ptr]: result) {
     for (auto &con: cons) {
-      checkMetalCornerSpacing_main(corner, ptr, con);
+      checkCornerSpacing(corner, ptr, con);
     }
   }
 }
@@ -473,7 +473,7 @@ void FlexGCWorker::checkMetalCornerSpacing() {
         for (auto &corners: pin->getPolygonCorners()) {
           for (auto &corner: corners) {
             // LEF58 corner spacing
-            checkMetalCornerSpacing_main(corner.get());
+            checkCornerSpacing(corner.get());
           }
         }
       }
@@ -491,7 +491,7 @@ void FlexGCWorker::checkMetalCornerSpacing() {
           for (auto &corners: pin->getPolygonCorners()) {
             for (auto &corner: corners) {
               // LEF58 corner spacing
-              checkMetalCornerSpacing_main(corner.get());
+              checkCornerSpacing(corner.get());
             }
           }
         }

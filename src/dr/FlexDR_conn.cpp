@@ -34,8 +34,8 @@ using namespace std;
 using namespace fr;
 
 // copied from FlexDRWorker::initNets_searchRepair_pin2epMap_helper
-void FlexDR::checkConnectivity_pin2epMap_helper(frNet *net, const frPoint &bp, frLayerNum lNum, 
-                                                map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap) {
+void FlexDR::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum,
+                            map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap) {
   bool enableOutput = false;
   //bool enableOutput = true;
   auto regionQuery = getRegionQuery();
@@ -71,8 +71,8 @@ void FlexDR::checkConnectivity_pin2epMap_helper(frNet *net, const frPoint &bp, f
   }
 }
 
-void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDRObjs,
-                                         map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap) {
+void FlexDR::collectPinEndpoints(frNet* net, vector<frConnFig*> &netDRObjs,
+                                 map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap) {
   bool enableOutput = false;
   //bool enableOutput = true;
   frPoint bp, ep;
@@ -93,7 +93,7 @@ void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDROb
         cout <<"  query bp" <<endl;
       }
       if (style.getBeginStyle() == frEndStyle(frcTruncateEndStyle)) {
-        checkConnectivity_pin2epMap_helper(net, bp, lNum, pin2epMap);
+        addPinEndpoint(net, bp, lNum, pin2epMap);
       } else {
         extEndPoints.insert(make_pair(bp, lNum));
       }
@@ -101,7 +101,7 @@ void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDROb
         cout <<"  query ep" <<endl;
       }
       if (style.getEndStyle() == frEndStyle(frcTruncateEndStyle)) {
-        checkConnectivity_pin2epMap_helper(net, ep, lNum, pin2epMap);
+        addPinEndpoint(net, ep, lNum, pin2epMap);
       } else {
         extEndPoints.insert(make_pair(ep, lNum));
       }
@@ -121,13 +121,13 @@ void FlexDR::checkConnectivity_pin2epMap(frNet* net, vector<frConnFig*> &netDROb
         cout <<"  query pt l1" <<endl;
       }
       if (extEndPoints.find(make_pair(bp, l1Num)) == extEndPoints.end()) {
-        checkConnectivity_pin2epMap_helper(net, bp, l1Num, pin2epMap);
+        addPinEndpoint(net, bp, l1Num, pin2epMap);
       }
       if (enableOutput) {
         cout <<"  query pt l2" <<endl;
       }
       if (extEndPoints.find(make_pair(bp, l2Num)) == extEndPoints.end()) {
-        checkConnectivity_pin2epMap_helper(net, bp, l2Num, pin2epMap);
+        addPinEndpoint(net, bp, l2Num, pin2epMap);
       }
     //} else if (connFig->typeId() == frcPatchWire) {
     //  ;
@@ -177,8 +177,8 @@ void FlexDR::checkConnectivity_initDRObjs(frNet* net, vector<frConnFig*> &netDRO
 
 }
 
-void FlexDR::checkConnectivity_nodeMap_routeObjEnd(frNet* net, vector<frConnFig*> &netRouteObjs,
-                                                   map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+void FlexDR::indexRouteEndpoints(frNet* net, vector<frConnFig*> &netRouteObjs,
+                                 map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   bool enableOutput = false;
   frPoint bp, ep;
   for (int i = 0; i < (int)netRouteObjs.size(); i++) {
@@ -220,7 +220,7 @@ void FlexDR::checkConnectivity_nodeMap_routeObjEnd(frNet* net, vector<frConnFig*
   }
 }
 
-void FlexDR::checkConnectivity_nodeMap_routeObjSplit_helper(const frPoint &crossPt, 
+void FlexDR::indexSegmentCrossing(const frPoint &crossPt,
              frCoord trackCoord, frCoord splitCoord, frLayerNum lNum, 
              vector<map<frCoord, map<frCoord, pair<frCoord, int> > > > &mergeHelper,
              map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
@@ -238,8 +238,8 @@ void FlexDR::checkConnectivity_nodeMap_routeObjSplit_helper(const frPoint &cross
   }
 }
 
-void FlexDR::checkConnectivity_nodeMap_routeObjSplit(frNet* net, vector<frConnFig*> &netRouteObjs,
-                                                     map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+void FlexDR::indexRouteCrossings(frNet* net, vector<frConnFig*> &netRouteObjs,
+                                 map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   frPoint bp, ep;
   // vector<map<track, map<ep, pair<bp, objIdx> > > > interval_map
   vector<map<frCoord, map<frCoord, pair<frCoord, int> > > > horzMergeHelper(getTech()->getLayers().size());
@@ -272,24 +272,24 @@ void FlexDR::checkConnectivity_nodeMap_routeObjSplit(frNet* net, vector<frConnFi
         auto crossPt    = bp;
         auto trackCoord = bp.y();
         auto splitCoord = bp.x();
-        checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
         //find whether there is horz track at ep
         crossPt    = ep;
         trackCoord = ep.y();
         splitCoord = ep.x();
-        checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
       // horz seg
       } else {
         //find whether there is vert track at bp
         auto crossPt    = bp;
         auto trackCoord = bp.x();
         auto splitCoord = bp.y();
-        checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
         //find whether there is vert track at ep
         crossPt    = ep;
         trackCoord = ep.x();
         splitCoord = ep.y();
-        checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
       }
     } else if (connFig->typeId() == frcVia) {
       auto obj = static_cast<frVia*>(connFig);
@@ -299,34 +299,34 @@ void FlexDR::checkConnectivity_nodeMap_routeObjSplit(frNet* net, vector<frConnFi
       auto crossPt    = bp;
       auto trackCoord = bp.y();
       auto splitCoord = bp.x();
-      checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
       //find whether there is vert track at bp on layer1
       crossPt    = bp;
       trackCoord = bp.x();
       splitCoord = bp.y();
-      checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
       
       lNum = obj->getViaDef()->getLayer2Num();
       //find whether there is horz track at bp on layer2
       crossPt    = bp;
       trackCoord = bp.y();
       splitCoord = bp.x();
-      checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
       //find whether there is vert track at bp on layer2
       crossPt    = bp;
       trackCoord = bp.x();
       splitCoord = bp.y();
-      checkConnectivity_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
 
     }
   }
 }
 
-void FlexDR::checkConnectivity_nodeMap_pin(frNet* net, 
-                                           vector<frConnFig*> &netRouteObjs,
-                                           vector<frBlockObject*> &netPins,
-                                           map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
-                                           map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+void FlexDR::indexPinNodes(frNet* net,
+                           vector<frConnFig*> &netRouteObjs,
+                           vector<frBlockObject*> &netPins,
+                           map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
+                           map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   bool enableOutput = false;
   int currCnt = (int)netRouteObjs.size();
   for (auto &[obj, locS]: pin2epMap) {
@@ -342,16 +342,16 @@ void FlexDR::checkConnectivity_nodeMap_pin(frNet* net,
   }
 }
 
-void FlexDR::checkConnectivity_nodeMap(frNet* net, 
-                                       vector<frConnFig*> &netRouteObjs,
-                                       vector<frBlockObject*> &netPins,
-                                       map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
-                                       map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+void FlexDR::buildConnectivityMap(frNet* net,
+                                  vector<frConnFig*> &netRouteObjs,
+                                  vector<frBlockObject*> &netPins,
+                                  map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
+                                  map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   bool enableOutput = false;
   //bool enableOutput = true;
-  checkConnectivity_nodeMap_routeObjEnd(net, netRouteObjs, nodeMap);
-  checkConnectivity_nodeMap_routeObjSplit(net, netRouteObjs, nodeMap);
-  checkConnectivity_nodeMap_pin(net, netRouteObjs, netPins, pin2epMap, nodeMap);
+  indexRouteEndpoints(net, netRouteObjs, nodeMap);
+  indexRouteCrossings(net, netRouteObjs, nodeMap);
+  indexPinNodes(net, netRouteObjs, netPins, pin2epMap, nodeMap);
   if (enableOutput) {
     int idx = 0;
     for (auto connFig: netRouteObjs) {
@@ -789,9 +789,9 @@ void FlexDR::checkConnectivity_final(frNet *net, vector<frConnFig*> &netRouteObj
   }
 }
 
-void FlexDR::checkConnectivity_merge1(frNet *net, vector<frConnFig*> &netRouteObjs,
-                                      vector<map<frCoord, vector<int> > > &horzPathSegs,
-                                      vector<map<frCoord, vector<int> > > &vertPathSegs) {
+void FlexDR::groupSegmentsByTrack(frNet *net, vector<frConnFig*> &netRouteObjs,
+                                  vector<map<frCoord, vector<int> > > &horzPathSegs,
+                                  vector<map<frCoord, vector<int> > > &vertPathSegs) {
   //bool enableOutput = false;
   frPoint bp, ep;
   // vector<bool> isVictim(netRouteObjs.size(), false);
@@ -831,13 +831,13 @@ void FlexDR::checkConnectivity_merge1(frNet *net, vector<frConnFig*> &netRouteOb
   }
 }
 
-void FlexDR::checkConnectivity_merge2(frNet *net, vector<frConnFig*> &netRouteObjs,
-                                      vector<map<frCoord, vector<int> > > &horzPathSegs,
-                                      vector<map<frCoord, vector<int> > > &vertPathSegs,
-                                      vector<vector<vector<int> > > &horzVictims,
-                                      vector<vector<vector<int> > > &vertVictims,
-                                      vector<vector<vector<pair<frCoord, frCoord> > > > &horzNewSegSpans,
-                                      vector<vector<vector<pair<frCoord, frCoord> > > > &vertNewSegSpans) {
+void FlexDR::planSegmentMerges(frNet *net, vector<frConnFig*> &netRouteObjs,
+                               vector<map<frCoord, vector<int> > > &horzPathSegs,
+                               vector<map<frCoord, vector<int> > > &vertPathSegs,
+                               vector<vector<vector<int> > > &horzVictims,
+                               vector<vector<vector<int> > > &vertVictims,
+                               vector<vector<vector<pair<frCoord, frCoord> > > > &horzNewSegSpans,
+                               vector<vector<vector<pair<frCoord, frCoord> > > > &vertNewSegSpans) {
 
   // if (net->getName() != string("net41448")) {
   //   return;
@@ -851,7 +851,7 @@ void FlexDR::checkConnectivity_merge2(frNet *net, vector<frConnFig*> &netRouteOb
     for (auto &[trackCoord, indices]: track2Segs) {
       auto &victims = horzVictims[lNum][i];
       auto &newSegSpans = horzNewSegSpans[lNum][i];
-      checkConnectivity_merge_perform(netRouteObjs, indices, victims, newSegSpans, true/*isHorz*/);
+      planTrackMerges(netRouteObjs, indices, victims, newSegSpans, true/*isHorz*/);
       i++;
       // if (victims.size() > 1) {
       //   for (auto idx: victims) {
@@ -873,19 +873,19 @@ void FlexDR::checkConnectivity_merge2(frNet *net, vector<frConnFig*> &netRouteOb
     for (auto &[trackCoord, indices]: track2Segs) {
       auto &victims = vertVictims[lNum][i];
       auto &newSegSpans = vertNewSegSpans[lNum][i];
-      checkConnectivity_merge_perform(netRouteObjs, indices, victims, newSegSpans, false/*isHorz*/);
+      planTrackMerges(netRouteObjs, indices, victims, newSegSpans, false/*isHorz*/);
       i++;
     }
   }
 }
 
-void FlexDR::checkConnectivity_merge3(frNet *net, vector<frConnFig*> &netRouteObjs,
-                                      vector<map<frCoord, vector<int> > > &horzPathSegs,
-                                      vector<map<frCoord, vector<int> > > &vertPathSegs,
-                                      vector<vector<vector<int> > > &horzVictims,
-                                      vector<vector<vector<int> > > &vertVictims,
-                                      vector<vector<vector<pair<frCoord, frCoord> > > > &horzNewSegSpans,
-                                      vector<vector<vector<pair<frCoord, frCoord> > > > &vertNewSegSpans) {
+void FlexDR::applySegmentMerges(frNet *net, vector<frConnFig*> &netRouteObjs,
+                                vector<map<frCoord, vector<int> > > &horzPathSegs,
+                                vector<map<frCoord, vector<int> > > &vertPathSegs,
+                                vector<vector<vector<int> > > &horzVictims,
+                                vector<vector<vector<int> > > &vertVictims,
+                                vector<vector<vector<pair<frCoord, frCoord> > > > &horzNewSegSpans,
+                                vector<vector<vector<pair<frCoord, frCoord> > > > &vertNewSegSpans) {
   // if (net->getName() != string("net41448")) {
   //   return;
   // }
@@ -896,7 +896,7 @@ void FlexDR::checkConnectivity_merge3(frNet *net, vector<frConnFig*> &netRouteOb
     for (auto &[trackCoord, indices]: track2Segs) {
       auto &victims = horzVictims[lNum][i];
       auto &newSegSpans = horzNewSegSpans[lNum][i];
-      checkConnectivity_merge_commit(net, netRouteObjs, victims, lNum, trackCoord, newSegSpans, true/*isHorz*/);
+      commitTrackMerges(net, netRouteObjs, victims, lNum, trackCoord, newSegSpans, true/*isHorz*/);
       i++;
     }
   }
@@ -907,17 +907,17 @@ void FlexDR::checkConnectivity_merge3(frNet *net, vector<frConnFig*> &netRouteOb
     for (auto &[trackCoord, indices]: track2Segs) {
       auto &victims = vertVictims[lNum][i];
       auto &newSegSpans = vertNewSegSpans[lNum][i];
-      checkConnectivity_merge_commit(net, netRouteObjs, victims, lNum, trackCoord, newSegSpans, false/*isHorz*/);
+      commitTrackMerges(net, netRouteObjs, victims, lNum, trackCoord, newSegSpans, false/*isHorz*/);
       i++;
     }
   }
 }
 
-void FlexDR::checkConnectivity_merge_perform(const vector<frConnFig*> &netRouteObjs,
-                                             const vector<int> &indices,
-                                             vector<int> &victims,
-                                             vector<pair<frCoord, frCoord> > &newSegSpans,
-                                             bool isHorz) {
+void FlexDR::planTrackMerges(const vector<frConnFig*> &netRouteObjs,
+                             const vector<int> &indices,
+                             vector<int> &victims,
+                             vector<pair<frCoord, frCoord> > &newSegSpans,
+                             bool isHorz) {
   vector<pair<pair<frCoord, frCoord>, int> > segSpans;
   frPoint bp, ep;
   for (auto &idx: indices) {
@@ -940,12 +940,12 @@ void FlexDR::checkConnectivity_merge_perform(const vector<frConnFig*> &netRouteO
   sort(segSpans.begin(), segSpans.end());
 
   // get victim segments and merged segments
-  checkConnectivity_merge_perform_helper(segSpans, victims, newSegSpans);
+  mergeOverlappingSpans(segSpans, victims, newSegSpans);
 }
 
-void FlexDR::checkConnectivity_merge_perform_helper(const vector<pair<pair<frCoord, frCoord>, int> > &segSpans,
-                                                    vector<int> &victims,
-                                                    vector<pair<frCoord, frCoord> > &newSegSpans) {
+void FlexDR::mergeOverlappingSpans(const vector<pair<pair<frCoord, frCoord>, int> > &segSpans,
+                                   vector<int> &victims,
+                                   vector<pair<frCoord, frCoord> > &newSegSpans) {
   // bool enableOutput = true;
   map<int, int> victimIdx2SegSpanIdx;
   //int segIdx = 0;
@@ -995,13 +995,13 @@ void FlexDR::checkConnectivity_merge_perform_helper(const vector<pair<pair<frCoo
   }
 }
 
-void FlexDR::checkConnectivity_merge_commit(frNet *net,
-                                            vector<frConnFig*> &netRouteObjs,
-                                            const vector<int> &victims,
-                                            frLayerNum lNum,
-                                            frCoord trackCoord,
-                                            const vector<pair<frCoord, frCoord> > &newSegSpans,
-                                            bool isHorz) {
+void FlexDR::commitTrackMerges(frNet *net,
+                               vector<frConnFig*> &netRouteObjs,
+                               const vector<int> &victims,
+                               frLayerNum lNum,
+                               frCoord trackCoord,
+                               const vector<pair<frCoord, frCoord> > &newSegSpans,
+                               bool isHorz) {
   if (victims.empty()) {
     return;
   }
@@ -1121,9 +1121,9 @@ void FlexDR::checkConnectivity(int iter) {
       auto &vertNewSegSpans = aVertNewSegSpans[i];
 
       checkConnectivity_initDRObjs(net, initNetDRObjs);
-      checkConnectivity_merge1(net, initNetDRObjs, horzPathSegs, vertPathSegs);
-      checkConnectivity_merge2(net, initNetDRObjs, horzPathSegs, vertPathSegs, 
-                               horzVictims, vertVictims, horzNewSegSpans, vertNewSegSpans);
+      groupSegmentsByTrack(net, initNetDRObjs, horzPathSegs, vertPathSegs);
+      planSegmentMerges(net, initNetDRObjs, horzPathSegs, vertPathSegs,
+                        horzVictims, vertVictims, horzNewSegSpans, vertNewSegSpans);
     }
 
     // sequential
@@ -1137,8 +1137,8 @@ void FlexDR::checkConnectivity(int iter) {
       auto &horzNewSegSpans = aHorzNewSegSpans[i];
       auto &vertNewSegSpans = aVertNewSegSpans[i];
 
-      checkConnectivity_merge3(net, initNetDRObjs, horzPathSegs, vertPathSegs, 
-                               horzVictims, vertVictims, horzNewSegSpans, vertNewSegSpans);
+      applySegmentMerges(net, initNetDRObjs, horzPathSegs, vertPathSegs,
+                         horzVictims, vertVictims, horzNewSegSpans, vertNewSegSpans);
     }
 
     // parallel
@@ -1154,8 +1154,8 @@ void FlexDR::checkConnectivity(int iter) {
 
       netDRObjs.clear();
       checkConnectivity_initDRObjs(net, netDRObjs);
-      checkConnectivity_pin2epMap(net, netDRObjs, pin2epMap);  
-      checkConnectivity_nodeMap(net, netDRObjs, netPins, pin2epMap, nodeMap);
+      collectPinEndpoints(net, netDRObjs, pin2epMap);
+      buildConnectivityMap(net, netDRObjs, netPins, pin2epMap, nodeMap);
 
       int gCnt = (int)netDRObjs.size();
       int nCnt = (int)netDRObjs.size() + (int)netPins.size();

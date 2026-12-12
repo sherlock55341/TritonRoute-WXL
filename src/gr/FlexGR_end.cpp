@@ -194,12 +194,12 @@ void FlexGRWorker::endAddNets_stitchRouteBound(grNet* net) {
       routeBoundNode = pinNode->getParent();
     }
 
-    endAddNets_stitchRouteBound_node(routeBoundNode);
+    stitchBoundaryNode(routeBoundNode);
 
   }
 }
 
-void FlexGRWorker::endAddNets_stitchRouteBound_node(grNode* node) {
+void FlexGRWorker::stitchBoundaryNode(grNode* node) {
   if (node->getChildren().size() > 1) {
     return;
   }

@@ -657,7 +657,7 @@ void FlexDRWorker::route_2_x2_ripupNets(const frMarker &marker, drNet* net) {
   }
 }
 
-void FlexDRWorker::route_queue() {
+void FlexDRWorker::runRepairQueue() {
   bool enableOutput = false;
   deque<RerouteEntry> rerouteQueue;
 
@@ -678,15 +678,15 @@ void FlexDRWorker::route_queue() {
   } restore{*this, getGCWorker()};
   setGCWorker(&gcWorker);
 
-  route_queue_resetRipup();
-  route_queue_addMarkerCost();
-  route_queue_init_queue(rerouteQueue);
+  resetRerouteCounts();
+  addMarkerCosts();
+  seedRepairQueue(rerouteQueue);
 
   if (enableOutput) {
     cout << "init. #nets in rerouteQueue = " << rerouteQueue.size() << "\n";
   }
 
-  route_queue_main(rerouteQueue);
+  processRepairQueue(rerouteQueue);
 
   // Run the geometry checker across the whole worker before saving routes.
   gcWorker.resetTargetNet();
@@ -764,7 +764,7 @@ namespace {
 }
 } // namespace
 
-void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
+void FlexDRWorker::processRepairQueue(deque<RerouteEntry> &rerouteQueue) {
   auto &workerRegionQuery = getWorkerRegionQuery();
   while (!rerouteQueue.empty()) {
     const auto [obj, action, numReroute] = rerouteQueue.front();
@@ -837,13 +837,13 @@ void FlexDRWorker::route_queue_main(deque<RerouteEntry> &rerouteQueue) {
     }
 
     if (didCheck) {
-      route_queue_update_queue(gcWorker->getMarkers(), rerouteQueue);
+      appendRepairActions(gcWorker->getMarkers(), rerouteQueue);
     }
     if (didRoute) {
-      route_queue_markerCostDecay();
+      decayMarkerCosts();
     }
     if (didCheck) {
-      route_queue_addMarkerCost(gcWorker->getMarkers());
+      addMarkerCosts(gcWorker->getMarkers());
     }
   }
 }

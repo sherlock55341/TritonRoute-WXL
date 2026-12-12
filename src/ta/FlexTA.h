@@ -248,7 +248,7 @@ namespace fr {
     void init();
     void initFixedObjs();
     frCoord initFixedObjs_calcBloatDist(frBlockObject *obj, const frLayerNum lNum, const box_t &boostb);
-    frCoord initFixedObjs_calcOBSBloatDistVia(frViaDef *viaDef, const frLayerNum lNum, const box_t &boostb, bool isOBS = true);
+    frCoord viaObstructionBloat(frViaDef *viaDef, const frLayerNum lNum, const box_t &boostb, bool isOBS = true);
     void initFixedObjs_helper(const frBox &box, frCoord bloatDist, frLayerNum lNum, frNet* net);
     void initTracks();
     void initIroutes();

@@ -36,7 +36,7 @@
 using namespace std;
 using namespace fr;
 
-void FlexDRWorker::routeNet_postAstarPatchMinAreaVio(drNet* net, const vector<FlexMazeIdx> &path, const map<FlexMazeIdx, frCoord> &areaMap) {
+void FlexDRWorker::patchMinArea(drNet* net, const vector<FlexMazeIdx> &path, const map<FlexMazeIdx, frCoord> &areaMap) {
   if (path.empty()) {
     return;
   }
@@ -182,7 +182,7 @@ void FlexDRWorker::routeNet_postAstarPatchMinAreaVio(drNet* net, const vector<Fl
         //}
         auto patchWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth();
 
-        routeNet_postAstarAddPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
+        addPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
       } else {
         //if (TEST) {
         //  cout <<"currArea[" <<i <<"] = " <<currArea <<", no pwire" <<endl;
@@ -304,7 +304,7 @@ void FlexDRWorker::routeNet_postAstarPatchMinAreaVio(drNet* net, const vector<Fl
       //}
       auto patchWidth = getDesign()->getTech()->getLayer(layerNum)->getWidth();
 
-      routeNet_postAstarAddPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
+      addPatchMetal(net, bp, ep, gapArea, patchWidth, bpPatchStyle, epPatchStyle);
     } else {
       //if (TEST) {
       //  cout <<"currArea[" <<i <<"] = " <<currArea <<", no pwire end" <<endl;
@@ -313,9 +313,9 @@ void FlexDRWorker::routeNet_postAstarPatchMinAreaVio(drNet* net, const vector<Fl
   }
 }
 
-int FlexDRWorker::routeNet_postAstarAddPathMetal_isClean(const FlexMazeIdx &bpIdx,
-                                                         bool isPatchHorz, bool isPatchLeft,
-                                                         frCoord patchLength) {
+int FlexDRWorker::patchWireCost(const FlexMazeIdx &bpIdx,
+                                bool isPatchHorz, bool isPatchLeft,
+                                frCoord patchLength) {
   //bool enableOutput = true;
   bool enableOutput = false;
   int cost = 0;
@@ -416,9 +416,9 @@ int FlexDRWorker::routeNet_postAstarAddPathMetal_isClean(const FlexMazeIdx &bpId
   return cost;
 }
 
-void FlexDRWorker::routeNet_postAstarAddPatchMetal_addPWire(drNet* net, const FlexMazeIdx &bpIdx,
-                                                            bool isPatchHorz, bool isPatchLeft,
-                                                            frCoord patchLength, frCoord patchWidth) {
+void FlexDRWorker::addPatchWire(drNet* net, const FlexMazeIdx &bpIdx,
+                                bool isPatchHorz, bool isPatchLeft,
+                                frCoord patchLength, frCoord patchWidth) {
   frPoint origin, patchEnd;
   gridGraph.getPoint(origin, bpIdx.x(), bpIdx.y());
   frLayerNum layerNum = gridGraph.getLayerNum(bpIdx.z());
@@ -460,12 +460,12 @@ void FlexDRWorker::routeNet_postAstarAddPatchMetal_addPWire(drNet* net, const Fl
   //}
 }
 
-void FlexDRWorker::routeNet_postAstarAddPatchMetal(drNet* net,
-                                                   const FlexMazeIdx &bpIdx,
-                                                   const FlexMazeIdx &epIdx,
-                                                   frCoord gapArea,
-                                                   frCoord patchWidth,
-                                                   bool bpPatchStyle, bool epPatchStyle) {
+void FlexDRWorker::addPatchMetal(drNet* net,
+                                 const FlexMazeIdx &bpIdx,
+                                 const FlexMazeIdx &epIdx,
+                                 frCoord gapArea,
+                                 frCoord patchWidth,
+                                 bool bpPatchStyle, bool epPatchStyle) {
   bool isPatchHorz;
   //bool isLeftClean = true;
   frLayerNum layerNum = gridGraph.getLayerNum(bpIdx.z());
@@ -482,19 +482,19 @@ void FlexDRWorker::routeNet_postAstarAddPatchMetal(drNet* net,
   //if (QUICKDRCTEST) {
   //  cout <<"  pwire L" <<endl;
   //}
-  auto costL = routeNet_postAstarAddPathMetal_isClean(bpIdx, isPatchHorz, bpPatchStyle, patchLength);
+  auto costL = patchWireCost(bpIdx, isPatchHorz, bpPatchStyle, patchLength);
   //if (QUICKDRCTEST) {
   //  cout <<"  pwire R" <<endl;
   //}
-  auto costR = routeNet_postAstarAddPathMetal_isClean(epIdx, isPatchHorz, epPatchStyle, patchLength);
+  auto costR = patchWireCost(epIdx, isPatchHorz, epPatchStyle, patchLength);
 
   if (costL <= costR) {
-    routeNet_postAstarAddPatchMetal_addPWire(net, bpIdx, isPatchHorz, bpPatchStyle, patchLength, patchWidth);
+    addPatchWire(net, bpIdx, isPatchHorz, bpPatchStyle, patchLength, patchWidth);
     //if (TEST) {
     //  cout <<"pwire added L" <<endl;
     //}
   } else {
-    routeNet_postAstarAddPatchMetal_addPWire(net, epIdx, isPatchHorz, epPatchStyle, patchLength, patchWidth);
+    addPatchWire(net, epIdx, isPatchHorz, epPatchStyle, patchLength, patchWidth);
     //if (TEST) {
     //  cout <<"pwire added R" <<endl;
     //}

@@ -38,7 +38,7 @@
 using namespace std;
 using namespace fr;
 
-void FlexPA::prepPoint_pin_updateStat(const vector<unique_ptr<frAccessPoint> > &tmpAps, frPin* pin, frInstTerm* instTerm) {
+void FlexPA::updatePinStats(const vector<unique_ptr<frAccessPoint> > &tmpAps, frPin* pin, frInstTerm* instTerm) {
   const auto cell = pinAccessCell(instTerm);
   const bool isStdCellPin = cell == PinAccessCell::standard;
   const bool isMacroCellPin = cell == PinAccessCell::macro;
@@ -82,9 +82,9 @@ bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
   vector<unique_ptr<frAccessPoint> > tmpAps;
   // int prevSize = apset.size();
   // set<pair<frPoint, frLayerNum> > prevApset = apset, diffApset;
-  prepPoint_pin_genPoints(tmpAps, apset, pin, instTerm, pinShapes, lowerType, upperType);
+  generatePinAccess(tmpAps, apset, pin, instTerm, pinShapes, lowerType, upperType);
 
-  prepPoint_pin_checkPoints(tmpAps, pinShapes, pin, instTerm);
+  checkAccessPoints(tmpAps, pinShapes, pin, instTerm);
   if (isStdCellPin) {
     #pragma omp atomic
     stdCellPinGenApCnt += tmpAps.size();
@@ -108,7 +108,7 @@ bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
     }
   }
   if (isStdCellPin && (int)aps.size() >= MINNUMACCESSPOINT_STDCELLPIN) {
-    prepPoint_pin_updateStat(aps, pin, instTerm);
+    updatePinStats(aps, pin, instTerm);
     // write to pa
     auto it = unique2paidx.find(instTerm->getInst());
     if (it == unique2paidx.end()) {
@@ -122,7 +122,7 @@ bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
     return true;
   }
   if (isMacroCellPin && (int)aps.size() >= MINNUMACCESSPOINT_MACROCELLPIN) {
-    prepPoint_pin_updateStat(aps, pin, instTerm);
+    updatePinStats(aps, pin, instTerm);
     // write to pa
     auto it = unique2paidx.find(instTerm->getInst());
     if (it == unique2paidx.end()) {
@@ -156,7 +156,7 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
   const bool isMacroCellPin = cell == PinAccessCell::macro;
 
   vector<gtl::polygon_90_set_data<frCoord> > pinShapes;
-  prepPoint_pin_mergePinShapes(pinShapes, pin, instTerm);
+  mergePinShapes(pinShapes, pin, instTerm);
 
   // Exhaust lower-layer choices before relaxing the upper-layer grid.
   for (auto upper : {frAccessPointEnum::frcOnGridAP, frAccessPointEnum::frcHalfGridAP,
@@ -172,7 +172,7 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
 
   // instTerm aps are written back here if not early stopped
   // IO term aps are are written back in prepPoint_pin_helper and always early stopped
-  prepPoint_pin_updateStat(aps, pin, instTerm);
+  updatePinStats(aps, pin, instTerm);
   if (aps.empty()) {
     if (instTerm) {
       cout <<"Error: no ap for " <<instTerm->getInst()->getName() <<"/" <<instTerm->getTerm()->getName() <<endl;

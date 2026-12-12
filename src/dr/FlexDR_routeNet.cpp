@@ -198,10 +198,10 @@ void FlexDRWorker::mazePinInit() {
   gridGraph.resetPrevNodeDir();
 }
 
-void FlexDRWorker::routeNet_postAstarUpdate(vector<FlexMazeIdx> &path, vector<FlexMazeIdx> &connComps,
-                                            set<drPin*, frBlockObjectComp> &unConnPins,
-                                            map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins,
-                                            bool isFirstConn) {
+void FlexDRWorker::updateMazeSources(vector<FlexMazeIdx> &path, vector<FlexMazeIdx> &connComps,
+                                     set<drPin*, frBlockObjectComp> &unConnPins,
+                                     map<FlexMazeIdx, set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins,
+                                     bool isFirstConn) {
   // first point is dst
   set<FlexMazeIdx> localConnComps;
   if (!path.empty()) {
@@ -296,9 +296,9 @@ void FlexDRWorker::routeNet_postAstarUpdate(vector<FlexMazeIdx> &path, vector<Fl
   }
 }
 
-void FlexDRWorker::routeNet_postAstarWritePath(drNet* net, vector<FlexMazeIdx> &points,
-                                               const set<FlexMazeIdx> &apMazeIdx/*,
-                                               const map<FlexMazeIdx, frViaDef*> &apSVia*/) {
+void FlexDRWorker::writeMazePath(drNet* net, vector<FlexMazeIdx> &points,
+                                 const set<FlexMazeIdx> &apMazeIdx/*,
+                                 const map<FlexMazeIdx, frViaDef*> &apSVia*/) {
   //bool enableOutput = true;
   bool enableOutput = false;
   if (points.empty()) {
@@ -515,9 +515,9 @@ bool FlexDRWorker::routeNet(drNet* net) {
     if (!gridGraph.search(connectedPoints, nextPin, path, lowerBound, upperBound, center)) {
       return false;
     }
-    routeNet_postAstarUpdate(path, connectedPoints, unconnectedPins, pinsAtDestination, firstConnection);
-    routeNet_postAstarWritePath(net, path, terminalAccessPoints);
-    routeNet_postAstarPatchMinAreaVio(net, path, pinArea);
+    updateMazeSources(path, connectedPoints, unconnectedPins, pinsAtDestination, firstConnection);
+    writeMazePath(net, path, terminalAccessPoints);
+    patchMinArea(net, path, pinArea);
     firstConnection = false;
   }
   routeNet_postRouteAddPathCost(net);

@@ -60,7 +60,7 @@ namespace fr {
     void prep_viaForbiddenThrough();
     void prep_viaForbiddenThrough_helper(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
                                          frViaDef* viaDef, bool isCurrDirX);
-    bool prep_viaForbiddenThrough_minStep(const frLayerNum &lNum, frViaDef* viaDef, bool isCurrDirX);
+    bool checkViaThroughStep(const frLayerNum &lNum, frViaDef* viaDef, bool isCurrDirX);
     void prep_lineForbiddenLen();
     void prep_lineForbiddenLen_helper(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
                                       const bool isZShape, const bool isCurrDirX);
@@ -69,8 +69,8 @@ namespace fr {
     void prep_viaForbiddenPlanarLen();
     void prep_viaForbiddenPlanarLen_helper(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
                                            frViaDef *viaDef, bool isCurrDirX);
-    void prep_viaForbiddenPlanarLen_minStep(const frLayerNum &lNum, frViaDef *viaDef, bool isCurrDirX, 
-                                            std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
+    void collectPlanarStepExclusions(const frLayerNum &lNum, frViaDef *viaDef, bool isCurrDirX,
+                                     std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
     void prep_viaForbiddenTurnLen();
     void prep_viaForbiddenTurnLen_helper(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
                                          frViaDef *viaDef, bool isCurrDirX);
@@ -79,18 +79,18 @@ namespace fr {
     void prep_via2viaForbiddenLen();
     void prep_via2viaForbiddenLen_helper(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
                                          frViaDef *viaDef1, frViaDef *viaDef2, bool isCurrDirX);
-    void prep_via2viaForbiddenLen_minStep(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
-                                          bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
-    void prep_via2viaForbiddenLen_minimumCut(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
-                                             bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
+    void collectViaStepExclusions(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
+                                  bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
+    void collectMinCutExclusions(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
+                                 bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
     void prep_via2viaForbiddenLen_cutSpc(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
                                          bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
     void prep_via2viaForbiddenLen_minSpc(frLayerNum lNum, frViaDef *viaDef1, frViaDef *viaDef2,
                                          bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
-    void prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
-                                              bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
-    void prep_via2viaForbiddenLen_lef58CutSpc_helper(const frBox &enclosureBox1, const frBox &enclosureBox2, const frBox &cutBox,
-                                                     frCoord reqSpcVal, std::pair<frCoord, frCoord> &range);
+    void collectLef58CutExclusions(const frLayerNum &lNum, frViaDef *viaDef1, frViaDef *viaDef2,
+                                   bool isCurrDirX, std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
+    void addLef58CutExclusion(const frBox &enclosureBox1, const frBox &enclosureBox2, const frBox &cutBox,
+                              frCoord reqSpcVal, std::pair<frCoord, frCoord> &range);
   };
 }
 

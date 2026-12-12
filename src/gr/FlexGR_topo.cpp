@@ -336,7 +336,7 @@ unsigned FlexGR::genSTTopology_HVW_levelOvlp(frNode *currNode,
   // connection to parent if exists
   auto parent = currNode->getParent();
   if (parent) {
-    genSTTopology_HVW_levelOvlp_helper(parent, currNode, isCurrU, horzIntv, vertIntv, turnLoc);
+    collectBendIntervals(parent, currNode, isCurrU, horzIntv, vertIntv, turnLoc);
     set<frNode*> currNodeSet;
     currNodeSet.insert(currNode);
     if (horzIntv.first != horzIntv.second) {
@@ -351,7 +351,7 @@ unsigned FlexGR::genSTTopology_HVW_levelOvlp(frNode *currNode,
   unsigned combIdx = 0;
   for (auto child: currNode->getChildren()) {
     bool isCurrU = (comb >> combIdx) & 1;
-    genSTTopology_HVW_levelOvlp_helper(currNode, child, isCurrU, horzIntv, vertIntv, turnLoc);
+    collectBendIntervals(currNode, child, isCurrU, horzIntv, vertIntv, turnLoc);
     set<frNode*> childSet;
     childSet.insert(child);
     if (horzIntv.first != horzIntv.second) {
@@ -375,10 +375,10 @@ unsigned FlexGR::genSTTopology_HVW_levelOvlp(frNode *currNode,
   return overlap;
 }
 
-void FlexGR::genSTTopology_HVW_levelOvlp_helper(frNode *parent, frNode *child, bool isCurrU,
-                                                pair<frCoord, frCoord> &horzIntv,
-                                                pair<frCoord, frCoord> &vertIntv,
-                                                frPoint &turnLoc) {
+void FlexGR::collectBendIntervals(frNode *parent, frNode *child, bool isCurrU,
+                                  pair<frCoord, frCoord> &horzIntv,
+                                  pair<frCoord, frCoord> &vertIntv,
+                                  frPoint &turnLoc) {
   frPoint parentLoc, childLoc;
   parent->getLoc(parentLoc);
   child->getLoc(childLoc);
@@ -453,7 +453,7 @@ void FlexGR::genSTTopology_build_tree(vector<frNode*> &pinNodes,
   map<frCoord, boost::icl::interval_set<frCoord> > horzIntvs, vertIntvs;
   map<frPoint, frNode*> pinGCell2Nodes, steinerGCell2Nodes;
 
-  genSTTopology_build_tree_mergeSeg(pinNodes, isU, horzIntvs, vertIntvs);
+  mergeTreeSegments(pinNodes, isU, horzIntvs, vertIntvs);
 
   frPoint pinGCellLoc;
   for (auto pinNode: pinNodes) {
@@ -462,7 +462,7 @@ void FlexGR::genSTTopology_build_tree(vector<frNode*> &pinNodes,
   }
 
   // split seg and build tree
-  genSTTopology_build_tree_splitSeg(pinNodes, pinGCell2Nodes, horzIntvs, vertIntvs, steinerGCell2Nodes, steinerNodes);
+  splitTreeSegments(pinNodes, pinGCell2Nodes, horzIntvs, vertIntvs, steinerGCell2Nodes, steinerNodes);
 
   // sanity check
   for (int i = 0; i < (int)pinNodes.size(); i++) {
@@ -485,14 +485,14 @@ void FlexGR::genSTTopology_build_tree(vector<frNode*> &pinNodes,
   }
 }
 
-void FlexGR::genSTTopology_build_tree_mergeSeg(vector<frNode*> &pinNodes,
-                                               vector<bool> &isU,
-                                               map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
-                                               map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs) {
+void FlexGR::mergeTreeSegments(vector<frNode*> &pinNodes,
+                               vector<bool> &isU,
+                               map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
+                               map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs) {
   frPoint turnLoc;
   pair<frCoord, frCoord> horzIntv, vertIntv;
   for (int i = 1; i < (int)pinNodes.size(); i++) {
-    genSTTopology_HVW_levelOvlp_helper(pinNodes[i], pinNodes[i]->getParent(), isU[i], horzIntv, vertIntv, turnLoc);
+    collectBendIntervals(pinNodes[i], pinNodes[i]->getParent(), isU[i], horzIntv, vertIntv, turnLoc);
     if (horzIntv.first != horzIntv.second) {
       horzIntvs[turnLoc.y()].insert(boost::icl::interval<int>::closed(horzIntv.first, horzIntv.second));
     }
@@ -502,12 +502,12 @@ void FlexGR::genSTTopology_build_tree_mergeSeg(vector<frNode*> &pinNodes,
   }
 }
 
-void FlexGR::genSTTopology_build_tree_splitSeg(vector<frNode*> &pinNodes,
-                                               map<frPoint, frNode*> &pinGCell2Nodes,
-                                               map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
-                                               map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs,
-                                               map<frPoint, frNode*> &steinerGCell2Nodes,
-                                               vector<frNode*> &steinerNodes) {
+void FlexGR::splitTreeSegments(vector<frNode*> &pinNodes,
+                               map<frPoint, frNode*> &pinGCell2Nodes,
+                               map<frCoord, boost::icl::interval_set<frCoord> > &horzIntvs,
+                               map<frCoord, boost::icl::interval_set<frCoord> > &vertIntvs,
+                               map<frPoint, frNode*> &steinerGCell2Nodes,
+                               vector<frNode*> &steinerNodes) {
   map<frCoord, set<pair<frCoord, frCoord> > > horzSegs, vertSegs;
   map<frNode*, set<frNode*, frBlockObjectComp>, frBlockObjectComp> adjacencyList;
 

@@ -119,7 +119,7 @@ namespace fr {
       static int getLefUseMinSpacing(lefrCallbackType_e type, lefiUseMinSpacing* spacing, lefiUserData data);
       static int getLef58CornerSpacing(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58SpacingTable(void *data, frLayer* tmpLayer, const std::string &sIn);
-      static int getLef58SpacingTable_parallelRunLength(void *data, frLayer* tmpLayer, const std::string &sIn);
+      static int readParallelRunLengthTable(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58Spacing(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58Spacing_endOfLineWithin(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58CutClass(void *data, frLayer* tmpLayer, const std::string &sIn);
@@ -137,9 +137,9 @@ namespace fr {
       static int getLef58CutSpacingTable_layer(void *data, frLayer* tmpLayer, const std::string &sIn, 
                                                const std::shared_ptr<frLef58CutSpacingTableConstraint> &con,
                                                frLayerNum &secondLayerNum);
-      static int getLef58CutSpacingTable_cutClass(void *data, frLayer* tmpLayer, const std::string &sIn, 
-                                                  const std::shared_ptr<frLef58CutSpacingTableConstraint> &con,
-                                                  bool hasSecondLayer, frLayerNum secondLayerNum);
+      static int readCutClassTable(void *data, frLayer* tmpLayer, const std::string &sIn,
+                                   const std::shared_ptr<frLef58CutSpacingTableConstraint> &con,
+                                   bool hasSecondLayer, frLayerNum secondLayerNum);
       static int getLef58RightWayOnGridOnly(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58RectOnly(void *data, frLayer* tmpLayer, const std::string &sIn);
       static int getLef58MinStep(void *data, frLayer* tmpLayer, const std::string &sIn);

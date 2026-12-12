@@ -61,7 +61,7 @@ int FlexDRWorker::main() {
   // if (getFixMode() != 9) {
     route();
   // } else {
-    // route_queue();
+    // runRepairQueue();
   // }
   high_resolution_clock::time_point t2 = high_resolution_clock::now();
   end();
@@ -114,7 +114,7 @@ int FlexDRWorker::runBatch(FlexGridGraph::AStarStorage storage) {
   if (getFixMode() != 9) {
     route();
   } else {
-   route_queue();
+   runRepairQueue();
   }
   high_resolution_clock::time_point t2 = high_resolution_clock::now();
   cleanup();

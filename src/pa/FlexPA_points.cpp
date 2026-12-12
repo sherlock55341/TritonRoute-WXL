@@ -38,7 +38,7 @@
 using namespace std;
 using namespace fr;
 
-void FlexPA::prepPoint_pin_mergePinShapes(vector<gtl::polygon_90_set_data<frCoord> > &pinShapes, frPin* pin, frInstTerm* instTerm, bool isShrink) {
+void FlexPA::mergePinShapes(vector<gtl::polygon_90_set_data<frCoord> > &pinShapes, frPin* pin, frInstTerm* instTerm, bool isShrink) {
   frInst* inst = nullptr;
   if (instTerm) {
     inst = instTerm->getInst();
@@ -99,8 +99,8 @@ void FlexPA::prepPoint_pin_mergePinShapes(vector<gtl::polygon_90_set_data<frCoor
   }
 }
 
-void FlexPA::prepPoint_pin_genPoints_rect_genGrid(map<frCoord, int> &coords, const map<frCoord, int> &trackCoords,
-                                                  frCoord low, frCoord high) {
+void FlexPA::addGridCoordinates(map<frCoord, int> &coords, const map<frCoord, int> &trackCoords,
+                                frCoord low, frCoord high) {
   for (auto it = trackCoords.lower_bound(low); it != trackCoords.end(); it++) {
     auto &[coord, cost] = *it;
     if (coord > high) {
@@ -111,7 +111,7 @@ void FlexPA::prepPoint_pin_genPoints_rect_genGrid(map<frCoord, int> &coords, con
 }
 
 // will not generate center for wider edge
-void FlexPA::prepPoint_pin_genPoints_rect_genCenter(map<frCoord, int> &coords, frLayerNum layerNum, frCoord low, frCoord high) {
+void FlexPA::addCenterCoordinates(map<frCoord, int> &coords, frLayerNum layerNum, frCoord low, frCoord high) {
   //bool enableOutput = true;
   bool enableOutput = false;
   // if touching two tracks, then no center??
@@ -146,10 +146,10 @@ void FlexPA::prepPoint_pin_genPoints_rect_genCenter(map<frCoord, int> &coords, f
   }
 }
 
-void FlexPA::prepPoint_pin_genPoints_rect_ap_helper(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
-                                                    const gtl::rectangle_data<frCoord> &maxrect, frCoord x, frCoord y,
-                                                    frLayerNum layerNum, bool allowPlanar, bool allowVia,
-                                                    int lowCost, int highCost) {
+void FlexPA::addAccessPoint(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+                            const gtl::rectangle_data<frCoord> &maxrect, frCoord x, frCoord y,
+                            frLayerNum layerNum, bool allowPlanar, bool allowVia,
+                            int lowCost, int highCost) {
   gtl::point_data<frCoord> pt(x, y);
   if (!gtl::contains(maxrect, pt)) {
     return;
@@ -212,11 +212,11 @@ void FlexPA::prepPoint_pin_genPoints_rect_ap_helper(vector<unique_ptr<frAccessPo
   apset.insert(make_pair(fpt, layerNum));
 }
 
-void FlexPA::prepPoint_pin_genPoints_rect_ap(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
-                                             const gtl::rectangle_data<frCoord> &rect,
-                                             frLayerNum layerNum, bool allowPlanar, bool allowVia, bool isLayer1Horz,
-                                             const map<frCoord, int> &xCoords, const map<frCoord, int> &yCoords,
-                                             int lowerType, int upperType) {
+void FlexPA::addAccessPointGrid(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+                                const gtl::rectangle_data<frCoord> &rect,
+                                frLayerNum layerNum, bool allowPlanar, bool allowVia, bool isLayer1Horz,
+                                const map<frCoord, int> &xCoords, const map<frCoord, int> &yCoords,
+                                int lowerType, int upperType) {
   // build points;
   for (auto &[xCoord, costX]: xCoords) {
     for (auto &[yCoord, costY]: yCoords) {
@@ -224,14 +224,14 @@ void FlexPA::prepPoint_pin_genPoints_rect_ap(vector<unique_ptr<frAccessPoint> > 
       auto &lowCost  = isLayer1Horz    ? costY : costX;
       auto &highCost = (!isLayer1Horz) ? costY : costX;
       if (lowCost == lowerType && highCost == upperType) {
-        prepPoint_pin_genPoints_rect_ap_helper(aps, apset, rect, xCoord, yCoord, layerNum, allowPlanar, allowVia, lowCost, highCost);
+        addAccessPoint(aps, apset, rect, xCoord, yCoord, layerNum, allowPlanar, allowVia, lowCost, highCost);
       }
     }
   }
 }
 
-void FlexPA::prepPoint_pin_genPoints_rect_genEnc(map<frCoord, int> &coords, const gtl::rectangle_data<frCoord> &rect,
-                                                 frLayerNum layerNum, bool isCurrLayerHorz) {
+void FlexPA::addEnclosureCoordinates(map<frCoord, int> &coords, const gtl::rectangle_data<frCoord> &rect,
+                                     frLayerNum layerNum, bool isCurrLayerHorz) {
   auto rectWidth  = gtl::delta(rect, gtl::HORIZONTAL);
   auto rectHeight = gtl::delta(rect, gtl::VERTICAL);
   int maxNumViaTrial = 2;
@@ -295,9 +295,9 @@ void FlexPA::prepPoint_pin_genPoints_rect_genEnc(map<frCoord, int> &coords, cons
     }
   }
 }
-void FlexPA::prepPoint_pin_genPoints_rect(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
-                                          const gtl::rectangle_data<frCoord> &rect,
-                                          frLayerNum layerNum, bool allowPlanar, bool allowVia, int lowerType, int upperType, bool isMacroCellPin) {
+void FlexPA::generateRectAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+                                const gtl::rectangle_data<frCoord> &rect,
+                                frLayerNum layerNum, bool allowPlanar, bool allowVia, int lowerType, int upperType, bool isMacroCellPin) {
   if (std::min(gtl::delta(rect, gtl::HORIZONTAL), gtl::delta(rect, gtl::VERTICAL)) <
       getDesign()->getTech()->getLayer(layerNum)->getMinWidth()) {
     return;
@@ -334,79 +334,79 @@ void FlexPA::prepPoint_pin_genPoints_rect(vector<unique_ptr<frAccessPoint> > &ap
   // gen all full/half grid coords
   if (!isMacroCellPin || !useCenterLine) {
     if (isLayer1Horz) {
-      prepPoint_pin_genPoints_rect_genGrid(yCoords, layer1TrackCoords, gtl::yl(rect), gtl::yh(rect));
-      prepPoint_pin_genPoints_rect_genGrid(xCoords, layer2TrackCoords, gtl::xl(rect), gtl::xh(rect));
+      addGridCoordinates(yCoords, layer1TrackCoords, gtl::yl(rect), gtl::yh(rect));
+      addGridCoordinates(xCoords, layer2TrackCoords, gtl::xl(rect), gtl::xh(rect));
       if (lowerType >= 2) {
-        prepPoint_pin_genPoints_rect_genCenter(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
+        addCenterCoordinates(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
       }
       if (lowerType >= 3) {
-        prepPoint_pin_genPoints_rect_genEnc(yCoords, rect, layerNum, isLayer1Horz);
+        addEnclosureCoordinates(yCoords, rect, layerNum, isLayer1Horz);
       }
       if (upperType >= 2) {
-        prepPoint_pin_genPoints_rect_genCenter(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
+        addCenterCoordinates(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
       }
       if (upperType >= 3) {
-        prepPoint_pin_genPoints_rect_genEnc(xCoords, rect, layerNum, !isLayer1Horz);
+        addEnclosureCoordinates(xCoords, rect, layerNum, !isLayer1Horz);
       }
     } else {
-      prepPoint_pin_genPoints_rect_genGrid(xCoords, layer1TrackCoords, gtl::xl(rect), gtl::xh(rect));
-      prepPoint_pin_genPoints_rect_genGrid(yCoords, layer2TrackCoords, gtl::yl(rect), gtl::yh(rect));
+      addGridCoordinates(xCoords, layer1TrackCoords, gtl::xl(rect), gtl::xh(rect));
+      addGridCoordinates(yCoords, layer2TrackCoords, gtl::yl(rect), gtl::yh(rect));
       if (lowerType >= 2) {
-        prepPoint_pin_genPoints_rect_genCenter(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
+        addCenterCoordinates(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
       }
       if (lowerType >= 3) {
-        prepPoint_pin_genPoints_rect_genEnc(xCoords, rect, layerNum, isLayer1Horz);
+        addEnclosureCoordinates(xCoords, rect, layerNum, isLayer1Horz);
       }
       if (upperType >= 2) {
-        prepPoint_pin_genPoints_rect_genCenter(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
+        addCenterCoordinates(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
       }
       if (upperType >= 3) {
-        prepPoint_pin_genPoints_rect_genEnc(yCoords, rect, layerNum, !isLayer1Horz);
+        addEnclosureCoordinates(yCoords, rect, layerNum, !isLayer1Horz);
       }
     }
   } else {
     if (isLayer1Horz) {
       lowerType = 0;
-      prepPoint_pin_genPoints_rect_genGrid(xCoords, layer2TrackCoords, gtl::xl(rect), gtl::xh(rect));
+      addGridCoordinates(xCoords, layer2TrackCoords, gtl::xl(rect), gtl::xh(rect));
       if (upperType >= 2) {
-        prepPoint_pin_genPoints_rect_genCenter(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
+        addCenterCoordinates(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
       }
       if (upperType >= 3) {
-        prepPoint_pin_genPoints_rect_genEnc(xCoords, rect, layerNum, !isLayer1Horz);
+        addEnclosureCoordinates(xCoords, rect, layerNum, !isLayer1Horz);
       }
-      prepPoint_pin_genPoints_rect_genCenter(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
+      addCenterCoordinates(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
       for (auto &[yCoord, cost]: yCoords) {
         yCoords[yCoord] = 0;
       }
     } else {
-      // prepPoint_pin_genPoints_rect_genGrid(xCoords, layer1TrackCoords, gtl::xl(rect), gtl::xh(rect));
-      prepPoint_pin_genPoints_rect_genGrid(yCoords, layer2TrackCoords, gtl::yl(rect), gtl::yh(rect));
+      // addGridCoordinates(xCoords, layer1TrackCoords, gtl::xl(rect), gtl::xh(rect));
+      addGridCoordinates(yCoords, layer2TrackCoords, gtl::yl(rect), gtl::yh(rect));
       // if (lowerType >= 2) {
-      //   prepPoint_pin_genPoints_rect_genCenter(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
+      //   addCenterCoordinates(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
       // }
       // if (lowerType >= 3) {
-      //   prepPoint_pin_genPoints_rect_genEnc(xCoords, rect, layerNum, isLayer1Horz);
+      //   addEnclosureCoordinates(xCoords, rect, layerNum, isLayer1Horz);
       // }
       if (upperType >= 2) {
-        prepPoint_pin_genPoints_rect_genCenter(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
+        addCenterCoordinates(yCoords, layerNum, gtl::yl(rect), gtl::yh(rect));
       }
       if (upperType >= 3) {
-        prepPoint_pin_genPoints_rect_genEnc(yCoords, rect, layerNum, !isLayer1Horz);
+        addEnclosureCoordinates(yCoords, rect, layerNum, !isLayer1Horz);
       }
-      prepPoint_pin_genPoints_rect_genCenter(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
+      addCenterCoordinates(xCoords, layerNum, gtl::xl(rect), gtl::xh(rect));
       for (auto &[xCoord, cost]: xCoords) {
         xCoords[xCoord] = 0;
       }
     }
   }
-  prepPoint_pin_genPoints_rect_ap(aps, apset, rect, layerNum, allowPlanar, allowVia,
-                                  isLayer1Horz, xCoords, yCoords, lowerType, upperType);
+  addAccessPointGrid(aps, apset, rect, layerNum, allowPlanar, allowVia,
+                     isLayer1Horz, xCoords, yCoords, lowerType, upperType);
 }
 
-void FlexPA::prepPoint_pin_genPoints_layerShapes(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
-                                                 frPin* pin, frInstTerm* instTerm,
-                                                 const gtl::polygon_90_set_data<frCoord> &layerShapes,
-                                                 frLayerNum layerNum, bool allowVia, int lowerType, int upperType) {
+void FlexPA::generateLayerAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+                                 frPin* pin, frInstTerm* instTerm,
+                                 const gtl::polygon_90_set_data<frCoord> &layerShapes,
+                                 frLayerNum layerNum, bool allowVia, int lowerType, int upperType) {
   //bool enableOutput = false;
   //bool enableOutput = true;
   if (getDesign()->getTech()->getLayer(layerNum)->getType() != frLayerTypeEnum::ROUTING) {
@@ -429,7 +429,7 @@ void FlexPA::prepPoint_pin_genPoints_layerShapes(vector<unique_ptr<frAccessPoint
   vector<gtl::rectangle_data<frCoord> > maxrects;
   gtl::get_max_rectangles(maxrects, layerShapes);
   for (auto &bboxRect: maxrects) {
-    prepPoint_pin_genPoints_rect(aps, apset, bboxRect, layerNum, allowPlanar, allowVia, lowerType, upperType, isMacroCellPin);
+    generateRectAccess(aps, apset, bboxRect, layerNum, allowPlanar, allowVia, lowerType, upperType, isMacroCellPin);
   }
 }
 
@@ -438,10 +438,10 @@ void FlexPA::prepPoint_pin_genPoints_layerShapes(vector<unique_ptr<frAccessPoint
 // lower 1/2     1, upper on-grid 0 = 1
 // lower center  2, upper on-grid 0 = 2
 // lower center  2, upper center  2 = 4
-void FlexPA::prepPoint_pin_genPoints(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
-                                     frPin* pin, frInstTerm *instTerm,
-                                     const vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
-                                     int lowerType, int upperType) {
+void FlexPA::generatePinAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+                               frPin* pin, frInstTerm *instTerm,
+                               const vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
+                               int lowerType, int upperType) {
   bool enableOutput = false;
   //bool enableOutput = true;
   // only VIA_ACCESS_LAYERNUM layer can have via access
@@ -455,7 +455,7 @@ void FlexPA::prepPoint_pin_genPoints(vector<unique_ptr<frAccessPoint> > &aps, se
     }
     if (!it->empty() && getDesign()->getTech()->getLayer(layerNum)->getType() == frLayerTypeEnum::ROUTING) {
       //cout <<"via layernum = " <<layerNum <<endl;
-      prepPoint_pin_genPoints_layerShapes(aps, apset, pin, instTerm, *it, layerNum, allowVia, lowerType, upperType);
+      generateLayerAccess(aps, apset, pin, instTerm, *it, layerNum, allowVia, lowerType, upperType);
       // allowVia = false;
     }
     layerNum--;

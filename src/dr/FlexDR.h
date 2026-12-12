@@ -126,61 +126,61 @@ namespace fr {
     void removeGCell2BoundaryPin();
     void checkConnectivity(int iter = -1);
     void checkConnectivity_initDRObjs(frNet* net, std::vector<frConnFig*> &netDRObjs);
-    void checkConnectivity_pin2epMap(frNet* net, std::vector<frConnFig*> &netDRObjs,
-                                     std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap);
-    void checkConnectivity_pin2epMap_helper(frNet* net, const frPoint &bp, frLayerNum lNum, 
-                                            std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap);
-    void checkConnectivity_nodeMap(frNet* net, 
-                                   std::vector<frConnFig*> &netDRObjs,
-                                   std::vector<frBlockObject*> &netPins,
-                                   std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
-                                   std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void checkConnectivity_nodeMap_routeObjEnd(frNet* net, std::vector<frConnFig*> &netRouteObjs,
-                                               std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void checkConnectivity_nodeMap_routeObjSplit(frNet* net, std::vector<frConnFig*> &netRouteObjs,
-                                                 std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void checkConnectivity_nodeMap_routeObjSplit_helper(const frPoint &crossPt, 
+    void collectPinEndpoints(frNet* net, std::vector<frConnFig*> &netDRObjs,
+                             std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap);
+    void addPinEndpoint(frNet* net, const frPoint &bp, frLayerNum lNum,
+                        std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap);
+    void buildConnectivityMap(frNet* net,
+                              std::vector<frConnFig*> &netDRObjs,
+                              std::vector<frBlockObject*> &netPins,
+                              std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
+                              std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void indexRouteEndpoints(frNet* net, std::vector<frConnFig*> &netRouteObjs,
+                             std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void indexRouteCrossings(frNet* net, std::vector<frConnFig*> &netRouteObjs,
+                             std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void indexSegmentCrossing(const frPoint &crossPt,
                    frCoord trackCoord, frCoord splitCoord, frLayerNum lNum, 
                    std::vector<std::map<frCoord, std::map<frCoord, std::pair<frCoord, int> > > > &mergeHelper,
                    std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void checkConnectivity_nodeMap_pin(frNet* net, 
-                                       std::vector<frConnFig*> &netRouteObjs,
-                                       std::vector<frBlockObject*> &netPins,
-                                       std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
-                                       std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void checkConnectivity_merge1(frNet *net, std::vector<frConnFig*> &netRouteObjs,
-                                  std::vector<std::map<frCoord, std::vector<int> > > &horzPathSegs,
-                                  std::vector<std::map<frCoord, std::vector<int> > > &vertPathSegs);
-    void checkConnectivity_merge2(frNet *net, std::vector<frConnFig*> &netRouteObjs,
-                                  std::vector<std::map<frCoord, std::vector<int> > > &horzPathSegs,
-                                  std::vector<std::map<frCoord, std::vector<int> > > &vertPathSegs,
-                                  std::vector<std::vector<std::vector<int> > > &horzVictims,
-                                  std::vector<std::vector<std::vector<int> > > &vertVictims,
-                                  std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &horzNewSegSpans,
-                                  std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &vertNewSegSpans);
-    void checkConnectivity_merge3(frNet *net, std::vector<frConnFig*> &netRouteObjs,
-                                  std::vector<std::map<frCoord, std::vector<int> > > &horzPathSegs,
-                                  std::vector<std::map<frCoord, std::vector<int> > > &vertPathSegs,
-                                  std::vector<std::vector<std::vector<int> > > &horzVictims,
-                                  std::vector<std::vector<std::vector<int> > > &vertVictims,
-                                  std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &horzNewSegSpans,
-                                  std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &vertNewSegSpans);
+    void indexPinNodes(frNet* net,
+                       std::vector<frConnFig*> &netRouteObjs,
+                       std::vector<frBlockObject*> &netPins,
+                       std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
+                       std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void groupSegmentsByTrack(frNet *net, std::vector<frConnFig*> &netRouteObjs,
+                              std::vector<std::map<frCoord, std::vector<int> > > &horzPathSegs,
+                              std::vector<std::map<frCoord, std::vector<int> > > &vertPathSegs);
+    void planSegmentMerges(frNet *net, std::vector<frConnFig*> &netRouteObjs,
+                           std::vector<std::map<frCoord, std::vector<int> > > &horzPathSegs,
+                           std::vector<std::map<frCoord, std::vector<int> > > &vertPathSegs,
+                           std::vector<std::vector<std::vector<int> > > &horzVictims,
+                           std::vector<std::vector<std::vector<int> > > &vertVictims,
+                           std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &horzNewSegSpans,
+                           std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &vertNewSegSpans);
+    void applySegmentMerges(frNet *net, std::vector<frConnFig*> &netRouteObjs,
+                            std::vector<std::map<frCoord, std::vector<int> > > &horzPathSegs,
+                            std::vector<std::map<frCoord, std::vector<int> > > &vertPathSegs,
+                            std::vector<std::vector<std::vector<int> > > &horzVictims,
+                            std::vector<std::vector<std::vector<int> > > &vertVictims,
+                            std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &horzNewSegSpans,
+                            std::vector<std::vector<std::vector<std::pair<frCoord, frCoord> > > > &vertNewSegSpans);
     void checkConnectivity_addMarker(frNet* net, frLayerNum lNum, const frBox &bbox);
-    void checkConnectivity_merge_perform(const std::vector<frConnFig*> &netRouteObjs,
-                                         const std::vector<int> &indices,
-                                         std::vector<int> &victims,
-                                         std::vector<std::pair<frCoord, frCoord> > &newSegSpans, 
-                                         bool isHorz);
-    void checkConnectivity_merge_perform_helper(const std::vector<std::pair<std::pair<frCoord, frCoord>, int> > &segSpans,
-                                                std::vector<int> &victims,
-                                                std::vector<std::pair<frCoord, frCoord> > &newSegSpans);
-    void checkConnectivity_merge_commit(frNet *net,
-                                        std::vector<frConnFig*> &netRouteObjs,
-                                        const std::vector<int> &victims,
-                                        frLayerNum lNum,
-                                        frCoord trackCoord,
-                                        const std::vector<std::pair<frCoord, frCoord> > &newSegSpans,
-                                        bool isHorz);
+    void planTrackMerges(const std::vector<frConnFig*> &netRouteObjs,
+                         const std::vector<int> &indices,
+                         std::vector<int> &victims,
+                         std::vector<std::pair<frCoord, frCoord> > &newSegSpans,
+                         bool isHorz);
+    void mergeOverlappingSpans(const std::vector<std::pair<std::pair<frCoord, frCoord>, int> > &segSpans,
+                               std::vector<int> &victims,
+                               std::vector<std::pair<frCoord, frCoord> > &newSegSpans);
+    void commitTrackMerges(frNet *net,
+                           std::vector<frConnFig*> &netRouteObjs,
+                           const std::vector<int> &victims,
+                           frLayerNum lNum,
+                           frCoord trackCoord,
+                           const std::vector<std::pair<frCoord, frCoord> > &newSegSpans,
+                           bool isHorz);
     bool checkConnectivity_astar(frNet* net, std::vector<bool> &adjVisited, std::vector<int> &adjPrevIdx, 
                                  std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap, int &gCnt, int &nCnt);
     void checkConnectivity_final(frNet *net, std::vector<frConnFig*> &netRouteObjs, std::vector<frBlockObject*> &netPins,
@@ -565,45 +565,45 @@ namespace fr {
                                std::set<frNet*, frBlockObjectComp> &nets, 
                                std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                                std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs);
-    void initNets_initDR(std::set<frNet*, frBlockObjectComp> &nets, 
+    void buildInitialSubnets(std::set<frNet*, frBlockObjectComp> &nets,
+                             std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
+                             std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
+                             std::map<frNet*, std::vector<frRect>, frBlockObjectComp> &netOrigGuides);
+    void buildRepairSubnets(std::set<frNet*, frBlockObjectComp> &nets,
                          std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
                          std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
                          std::map<frNet*, std::vector<frRect>, frBlockObjectComp> &netOrigGuides);
-    void initNets_searchRepair(std::set<frNet*, frBlockObjectComp> &nets, 
-                         std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
-                         std::map<frNet*, std::vector<std::unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
-                         std::map<frNet*, std::vector<frRect>, frBlockObjectComp> &netOrigGuides);
-    void initNets_searchRepair_pin2epMap(frNet* net, 
-                                         std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
-                                         /*std::vector<std::unique_ptr<drConnFig> > &netExtObjs,
-                                         std::vector<frBlockObject*> &netPins,*/
-                                         std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap/*,
-                                         std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap*/);
+    void collectPinEndpoints(frNet* net,
+                             std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
+                             /*std::vector<std::unique_ptr<drConnFig> > &netExtObjs,
+                             std::vector<frBlockObject*> &netPins,*/
+                             std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap/*,
+                             std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap*/);
 
-    void initNets_searchRepair_pin2epMap_helper(frNet* net, const frPoint &bp, frLayerNum lNum, 
-                                                std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap);
-    void initNets_searchRepair_nodeMap(frNet* net, 
-                                       std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
-                                       std::vector<frBlockObject*> &netPins,
-                                       std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
-                                       std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void addPinEndpoint(frNet* net, const frPoint &bp, frLayerNum lNum,
+                        std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap);
+    void buildSubnetNodeMap(frNet* net,
+                            std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
+                            std::vector<frBlockObject*> &netPins,
+                            std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
+                            std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
 
-    void initNets_searchRepair_nodeMap_routeObjEnd(frNet* net, std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
-                                                   std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void initNets_searchRepair_nodeMap_routeObjSplit(frNet* net, std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
-                                                     std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void initNets_searchRepair_nodeMap_routeObjSplit_helper(const frPoint &crossPt, 
+    void indexRouteEndpoints(frNet* net, std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
+                             std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void indexRouteCrossings(frNet* net, std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
+                             std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void indexSegmentCrossing(const frPoint &crossPt,
                    frCoord trackCoord, frCoord splitCoord, frLayerNum lNum, 
                    std::vector<std::map<frCoord, std::map<frCoord, std::pair<frCoord, int> > > > &mergeHelper,
                    std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void initNets_searchRepair_nodeMap_pin(frNet* net, 
-                                           std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
-                                           std::vector<frBlockObject*> &netPins,
-                                           std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
-                                           std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
-    void initNets_searchRepair_connComp(frNet* net, 
-                                        std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap,
-                                        std::vector<int> &compIdx);
+    void indexPinNodes(frNet* net,
+                       std::vector<std::unique_ptr<drConnFig> > &netRouteObjs,
+                       std::vector<frBlockObject*> &netPins,
+                       std::map<frBlockObject*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> &pin2epMap,
+                       std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap);
+    void findSubnetComponents(frNet* net,
+                              std::map<std::pair<frPoint, frLayerNum>, std::set<int> > &nodeMap,
+                              std::vector<int> &compIdx);
 
 
 
@@ -647,11 +647,11 @@ namespace fr {
     void initMazeCost_marker_fixMode_0(const frMarker &marker);
     void initMazeCost_marker_fixMode_1(const frMarker &marker, bool keepViaNet);
     void initMazeCost_marker_fixMode_3(const frMarker &marker);
-    bool initMazeCost_marker_fixMode_3_addHistoryCost(const frMarker &marker);
-    bool initMazeCost_marker_fixMode_3_addHistoryCost1(const frMarker &marker);
-    void initMazeCost_marker_fixMode_3_ripupNets(const frMarker &marker);
-    void initMazeCost_marker_route_queue(const frMarker &marker);
-    void initMazeCost_marker_route_queue_addHistoryCost(const frMarker &marker);
+    bool updateMarkerHistory(const frMarker &marker);
+    bool addMarkerHistoryCost(const frMarker &marker);
+    void markNetsForRipup(const frMarker &marker);
+    void applyQueueMarker(const frMarker &marker);
+    void addQueueHistoryCost(const frMarker &marker);
 
     //void initMazeCost_via();
     void initMazeCost_via_helper(drNet* net, bool isAddPathCost);
@@ -691,23 +691,23 @@ namespace fr {
       int rerouteCount; // Snapshot used to discard stale route requests.
     };
 
-    void route_queue();
-    void route_queue_main(std::deque<RerouteEntry> &rerouteQueue);
-    void route_queue_resetRipup();
-    void route_queue_markerCostDecay();
-    void route_queue_addMarkerCost(const std::vector<std::unique_ptr<frMarker> > &markers);
-    void route_queue_addMarkerCost();
-    void route_queue_init_queue(std::deque<RerouteEntry> &rerouteQueue);
-    void route_queue_update_from_marker(frMarker *marker,
-                                        std::set<frBlockObject*> &uniqueVictims,
-                                        std::set<frBlockObject*> &uniqueAggressors,
-                                        std::vector<RerouteEntry> &checks,
-                                        std::vector<RerouteEntry> &routes);
-    void route_queue_update_queue(const std::vector<RerouteEntry> &checks,
-                                  const std::vector<RerouteEntry> &routes,
-                                  std::deque<RerouteEntry> &rerouteQueue);
-    void route_queue_update_queue(const std::vector<std::unique_ptr<frMarker> > &markers,
-                                  std::deque<RerouteEntry> &rerouteQueue);
+    void runRepairQueue();
+    void processRepairQueue(std::deque<RerouteEntry> &rerouteQueue);
+    void resetRerouteCounts();
+    void decayMarkerCosts();
+    void addMarkerCosts(const std::vector<std::unique_ptr<frMarker> > &markers);
+    void addMarkerCosts();
+    void seedRepairQueue(std::deque<RerouteEntry> &rerouteQueue);
+    void collectMarkerActions(frMarker *marker,
+                              std::set<frBlockObject*> &uniqueVictims,
+                              std::set<frBlockObject*> &uniqueAggressors,
+                              std::vector<RerouteEntry> &checks,
+                              std::vector<RerouteEntry> &routes);
+    void appendRepairActions(const std::vector<RerouteEntry> &checks,
+                             const std::vector<RerouteEntry> &routes,
+                             std::deque<RerouteEntry> &rerouteQueue);
+    void appendRepairActions(const std::vector<std::unique_ptr<frMarker> > &markers,
+                             std::deque<RerouteEntry> &rerouteQueue);
 
     // route
     void route();
@@ -757,15 +757,15 @@ namespace fr {
     void mazePinInit();
     drPin* routeNet_getNextDst(FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2, 
                                std::map<FlexMazeIdx, std::set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins);
-    void        routeNet_postAstarUpdate(std::vector<FlexMazeIdx> &path, std::vector<FlexMazeIdx> &connComps,
-                                         std::set<drPin*, frBlockObjectComp> &unConnPins, 
-                                         std::map<FlexMazeIdx, std::set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins,
-                                         bool isFirstConn);
-    void        routeNet_postAstarWritePath(drNet* net, std::vector<FlexMazeIdx> &points, const std::set<FlexMazeIdx> &apMazeIdx);
-    void        routeNet_postAstarPatchMinAreaVio(drNet* net, const std::vector<FlexMazeIdx> &path, const std::map<FlexMazeIdx, frCoord> &areaMap);
-    void        routeNet_postAstarAddPatchMetal(drNet* net, const FlexMazeIdx &bpIdx, const FlexMazeIdx &epIdx, frCoord gapArea, frCoord patchWidth, bool bpPatchStyle = true, bool epPatchStyle = false);
-    int         routeNet_postAstarAddPathMetal_isClean(const FlexMazeIdx &bpIdx, bool isPatchHorz, bool isPatchLeft, frCoord patchLength);
-    void        routeNet_postAstarAddPatchMetal_addPWire(drNet* net, const FlexMazeIdx &bpIdx, bool isPatchHorz, bool isPatchLeft, frCoord patchLength, frCoord patchWidth);
+    void        updateMazeSources(std::vector<FlexMazeIdx> &path, std::vector<FlexMazeIdx> &connComps,
+                                  std::set<drPin*, frBlockObjectComp> &unConnPins,
+                                  std::map<FlexMazeIdx, std::set<drPin*, frBlockObjectComp> > &mazeIdx2unConnPins,
+                                  bool isFirstConn);
+    void        writeMazePath(drNet* net, std::vector<FlexMazeIdx> &points, const std::set<FlexMazeIdx> &apMazeIdx);
+    void        patchMinArea(drNet* net, const std::vector<FlexMazeIdx> &path, const std::map<FlexMazeIdx, frCoord> &areaMap);
+    void        addPatchMetal(drNet* net, const FlexMazeIdx &bpIdx, const FlexMazeIdx &epIdx, frCoord gapArea, frCoord patchWidth, bool bpPatchStyle = true, bool epPatchStyle = false);
+    int         patchWireCost(const FlexMazeIdx &bpIdx, bool isPatchHorz, bool isPatchLeft, frCoord patchLength);
+    void        addPatchWire(drNet* net, const FlexMazeIdx &bpIdx, bool isPatchHorz, bool isPatchLeft, frCoord patchLength, frCoord patchWidth);
     void        routeNet_postRouteAddPathCost(drNet* net);
 
     // drc

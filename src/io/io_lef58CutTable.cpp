@@ -246,7 +246,7 @@ int io::Parser::getLef58CutSpacingTable_layer(void *data, frLayer* tmpLayer, con
   return 0;
 }
 
-int io::Parser::getLef58CutSpacingTable_cutClass(void *data, frLayer* tmpLayer, const string &sIn,
+int io::Parser::readCutClassTable(void *data, frLayer* tmpLayer, const string &sIn,
     const shared_ptr<frLef58CutSpacingTableConstraint> &con, bool hasSecondLayer, frLayerNum secondLayerNum) {
   //bool enableOutput = true;
   bool enableOutput = false;
@@ -595,7 +595,7 @@ int io::Parser::getLef58CutSpacingTable_others(void *data, frLayer* tmpLayer, co
     }
   }
   if (ssCutClass.str() != "" && !isFirstViaLayerHavingSecondLayerNum) {
-    getLef58CutSpacingTable_cutClass(data, tmpLayer, ssCutClass.str(), con, hasSecondLayer, secondLayerNum);
+    readCutClassTable(data, tmpLayer, ssCutClass.str(), con, hasSecondLayer, secondLayerNum);
   }
 
   if (isFirstViaLayerHavingSecondLayerNum) {

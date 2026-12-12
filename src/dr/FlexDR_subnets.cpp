@@ -278,10 +278,10 @@ void moveFigureToSubnet(unique_ptr<drConnFig>& figure, const frBox& routeBox,
 
 } // namespace
 
-void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
-                                   map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
-                                   map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
-                                   map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
+void FlexDRWorker::buildInitialSubnets(set<frNet*, frBlockObjectComp> &nets,
+                                       map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
+                                       map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
+                                       map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
   map<frNet*, set<frBlockObject*, frBlockObjectComp>, frBlockObjectComp > netTerms;
   vector<frBlockObject*> result;
   getRegionQuery()->queryGRPin(getRouteBox(), result);
@@ -314,10 +314,10 @@ void FlexDRWorker::initNets_initDR(set<frNet*, frBlockObjectComp> &nets,
 }
 
 // copied to FlexDR::checkConnectivity_pin2epMap_helper
-void FlexDRWorker::initNets_searchRepair_pin2epMap_helper(frNet *net, const frPoint &bp, frLayerNum lNum,
-                                                          map<frBlockObject*,
-                                                              set<pair<frPoint, frLayerNum> >,
-                                                              frBlockObjectComp > &pin2epMap) {
+void FlexDRWorker::addPinEndpoint(frNet *net, const frPoint &bp, frLayerNum lNum,
+                                  map<frBlockObject*,
+                                  set<pair<frPoint, frLayerNum> >,
+                                  frBlockObjectComp > &pin2epMap) {
   bool enableOutput = false;
   //bool enableOutput = true;
   auto regionQuery = getRegionQuery();
@@ -357,14 +357,14 @@ void FlexDRWorker::initNets_searchRepair_pin2epMap_helper(frNet *net, const frPo
   }
 }
 
-void FlexDRWorker::initNets_searchRepair_pin2epMap(frNet* net,
-                                                   vector<unique_ptr<drConnFig> > &netRouteObjs,
-                                                   /*vector<unique_ptr<drConnFig> > &netExtObjs,*/
-                                                   /*vector<frBlockObject> &netPins,*/
-                                                   map<frBlockObject*,
-                                                       set<pair<frPoint, frLayerNum> >,
-                                                       frBlockObjectComp> &pin2epMap/*,
-                                                   map<pair<frPoint, frLayerNum>, set<int> > &nodeMap*/) {
+void FlexDRWorker::collectPinEndpoints(frNet* net,
+                                       vector<unique_ptr<drConnFig> > &netRouteObjs,
+                                       /*vector<unique_ptr<drConnFig> > &netExtObjs,*/
+                                       /*vector<frBlockObject> &netPins,*/
+                                       map<frBlockObject*,
+                                       set<pair<frPoint, frLayerNum> >,
+                                       frBlockObjectComp> &pin2epMap/*,
+                                       map<pair<frPoint, frLayerNum>, set<int> > &nodeMap*/) {
   bool enableOutput = false;
   frPoint bp, ep;
   //auto regionQuery = getRegionQuery();
@@ -392,7 +392,7 @@ void FlexDRWorker::initNets_searchRepair_pin2epMap(frNet* net,
         //   cout << "  ep @ (" << ep.x() << ", " << ep.y() << ")\n";
         //   cout << "lNum = " << lNum << endl;
         // }
-        initNets_searchRepair_pin2epMap_helper(net, bp, lNum, pin2epMap);
+        addPinEndpoint(net, bp, lNum, pin2epMap);
       }
       if (style.getEndStyle() == frEndStyle(frcTruncateEndStyle) && getRouteBox().contains(ep)) {
         if (enableOutput) {
@@ -403,7 +403,7 @@ void FlexDRWorker::initNets_searchRepair_pin2epMap(frNet* net,
         //   cout << "  bp @ (" << bp.x() << ", " << bp.y() << ")\n";
         //   cout << "lNum = " << lNum << endl;
         // }
-        initNets_searchRepair_pin2epMap_helper(net, ep, lNum, pin2epMap);
+        addPinEndpoint(net, ep, lNum, pin2epMap);
       }
     } else if (connFig->typeId() == drcVia) {
       auto obj = static_cast<drVia*>(connFig);
@@ -422,11 +422,11 @@ void FlexDRWorker::initNets_searchRepair_pin2epMap(frNet* net,
         if (enableOutput) {
           cout <<"query bp l1" <<endl;
         }
-        initNets_searchRepair_pin2epMap_helper(net, bp, l1Num, pin2epMap);
+        addPinEndpoint(net, bp, l1Num, pin2epMap);
         if (enableOutput) {
           cout <<"query bp l2" <<endl;
         }
-        initNets_searchRepair_pin2epMap_helper(net, bp, l2Num, pin2epMap);
+        addPinEndpoint(net, bp, l2Num, pin2epMap);
       }
     } else if (connFig->typeId() == drcPatchWire) {
     } else {
@@ -436,7 +436,7 @@ void FlexDRWorker::initNets_searchRepair_pin2epMap(frNet* net,
   //cout <<net->getName() <<" " <<pin2epMap.size() <<endl;
 }
 
-void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjEnd(frNet* net, vector<unique_ptr<drConnFig> > &netRouteObjs,
+void FlexDRWorker::indexRouteEndpoints(frNet* net, vector<unique_ptr<drConnFig> > &netRouteObjs,
                                                    map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   bool enableOutput = false;
   frPoint bp, ep;
@@ -479,7 +479,7 @@ void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjEnd(frNet* net, vector<
   }
 }
 
-void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjSplit_helper(const frPoint &crossPt,
+void FlexDRWorker::indexSegmentCrossing(const frPoint &crossPt,
                    frCoord trackCoord, frCoord splitCoord, frLayerNum lNum,
                    vector<map<frCoord, map<frCoord, pair<frCoord, int> > > > &mergeHelper,
                    map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
@@ -497,8 +497,8 @@ void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjSplit_helper(const frPo
   }
 }
 
-void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjSplit(frNet* net, vector<unique_ptr<drConnFig> > &netRouteObjs,
-                                                               map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+void FlexDRWorker::indexRouteCrossings(frNet* net, vector<unique_ptr<drConnFig> > &netRouteObjs,
+                                       map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   frPoint bp, ep;
   // vector<map<track, map<ep, pair<bp, objIdx> > > > interval_map
   vector<map<frCoord, map<frCoord, pair<frCoord, int> > > > horzMergeHelper(getTech()->getLayers().size());
@@ -531,24 +531,24 @@ void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjSplit(frNet* net, vecto
         auto crossPt    = bp;
         auto trackCoord = bp.y();
         auto splitCoord = bp.x();
-        initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
         //find whether there is horz track at ep
         crossPt    = ep;
         trackCoord = ep.y();
         splitCoord = ep.x();
-        initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
       // horz seg
       } else {
         //find whether there is vert track at bp
         auto crossPt    = bp;
         auto trackCoord = bp.x();
         auto splitCoord = bp.y();
-        initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
         //find whether there is vert track at ep
         crossPt    = ep;
         trackCoord = ep.x();
         splitCoord = ep.y();
-        initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+        indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
       }
     } else if (connFig->typeId() == drcVia) {
       auto obj = static_cast<drVia*>(connFig);
@@ -558,35 +558,35 @@ void FlexDRWorker::initNets_searchRepair_nodeMap_routeObjSplit(frNet* net, vecto
       auto crossPt    = bp;
       auto trackCoord = bp.y();
       auto splitCoord = bp.x();
-      initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
       //find whether there is vert track at bp on layer1
       crossPt    = bp;
       trackCoord = bp.x();
       splitCoord = bp.y();
-      initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
 
       lNum = obj->getViaDef()->getLayer2Num();
       //find whether there is horz track at bp on layer2
       crossPt    = bp;
       trackCoord = bp.y();
       splitCoord = bp.x();
-      initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, horzMergeHelper, nodeMap);
       //find whether there is vert track at bp on layer2
       crossPt    = bp;
       trackCoord = bp.x();
       splitCoord = bp.y();
-      initNets_searchRepair_nodeMap_routeObjSplit_helper(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
+      indexSegmentCrossing(crossPt, trackCoord, splitCoord, lNum, vertMergeHelper, nodeMap);
     }
   }
 }
 
-void FlexDRWorker::initNets_searchRepair_nodeMap_pin(frNet* net,
-                                                     vector<unique_ptr<drConnFig> > &netRouteObjs,
-                                                     vector<frBlockObject*> &netPins,
-                                                     map<frBlockObject*,
-                                                         set<pair<frPoint, frLayerNum> >,
-                                                         frBlockObjectComp > &pin2epMap,
-                                                     map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+void FlexDRWorker::indexPinNodes(frNet* net,
+                                 vector<unique_ptr<drConnFig> > &netRouteObjs,
+                                 vector<frBlockObject*> &netPins,
+                                 map<frBlockObject*,
+                                 set<pair<frPoint, frLayerNum> >,
+                                 frBlockObjectComp > &pin2epMap,
+                                 map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
   bool enableOutput = false;
   int currCnt = (int)netRouteObjs.size();
   for (auto &[obj, locS]: pin2epMap) {
@@ -602,21 +602,21 @@ void FlexDRWorker::initNets_searchRepair_nodeMap_pin(frNet* net,
   }
 }
 
-void FlexDRWorker::initNets_searchRepair_nodeMap(frNet* net,
-                                                 vector<unique_ptr<drConnFig> > &netRouteObjs,
-                                                 vector<frBlockObject*> &netPins,
-                                                 map<frBlockObject*,
-                                                     set<pair<frPoint, frLayerNum> >,
-                                                     frBlockObjectComp> &pin2epMap,
-                                                 map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
-  initNets_searchRepair_nodeMap_routeObjEnd(net, netRouteObjs, nodeMap);
-  initNets_searchRepair_nodeMap_routeObjSplit(net, netRouteObjs, nodeMap);
-  initNets_searchRepair_nodeMap_pin(net, netRouteObjs, netPins, pin2epMap, nodeMap);
+void FlexDRWorker::buildSubnetNodeMap(frNet* net,
+                                      vector<unique_ptr<drConnFig> > &netRouteObjs,
+                                      vector<frBlockObject*> &netPins,
+                                      map<frBlockObject*,
+                                      set<pair<frPoint, frLayerNum> >,
+                                      frBlockObjectComp> &pin2epMap,
+                                      map<pair<frPoint, frLayerNum>, set<int> > &nodeMap) {
+  indexRouteEndpoints(net, netRouteObjs, nodeMap);
+  indexRouteCrossings(net, netRouteObjs, nodeMap);
+  indexPinNodes(net, netRouteObjs, netPins, pin2epMap, nodeMap);
 }
 
-void FlexDRWorker::initNets_searchRepair_connComp(frNet* net,
-                                                  map<pair<frPoint, frLayerNum>, set<int> > &nodeMap,
-                                                  vector<int> &compIdx) {
+void FlexDRWorker::findSubnetComponents(frNet* net,
+                                        map<pair<frPoint, frLayerNum>, set<int> > &nodeMap,
+                                        vector<int> &compIdx) {
   bool enableOutput = false;
   int nCnt = (int)compIdx.size(); // total node cnt
 
@@ -689,22 +689,22 @@ void FlexDRWorker::initNets_searchRepair_connComp(frNet* net,
   //}
 }
 
-void FlexDRWorker::initNets_searchRepair(set<frNet*, frBlockObjectComp> &nets,
-                                         map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
-                                         map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
-                                         map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
+void FlexDRWorker::buildRepairSubnets(set<frNet*, frBlockObjectComp> &nets,
+                                      map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netRouteObjs,
+                                      map<frNet*, vector<unique_ptr<drConnFig> >, frBlockObjectComp> &netExtObjs,
+                                      map<frNet*, vector<frRect>, frBlockObjectComp> &netOrigGuides) {
   for (auto net: nets) {
     auto& figures = netRouteObjs[net];
     map<frBlockObject*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> pin2epMap;
-    initNets_searchRepair_pin2epMap(net, figures, pin2epMap);
+    collectPinEndpoints(net, figures, pin2epMap);
 
     vector<frBlockObject*> netPins;
     map<pair<frPoint, frLayerNum>, set<int> > nodeMap;
-    initNets_searchRepair_nodeMap(net, figures, netPins, pin2epMap, nodeMap);
+    buildSubnetNodeMap(net, figures, netPins, pin2epMap, nodeMap);
 
     // The connectivity graph numbers figures first, then pins.
     vector<int> compIdx(netPins.size() + figures.size(), 0);
-    initNets_searchRepair_connComp(net, nodeMap, compIdx);
+    findSubnetComponents(net, nodeMap, compIdx);
 
     vector<vector<unique_ptr<drConnFig> > > vRouteObjs;
     vector<vector<unique_ptr<drConnFig> > > vExtObjs;

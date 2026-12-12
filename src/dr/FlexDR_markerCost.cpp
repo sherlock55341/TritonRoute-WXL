@@ -362,7 +362,7 @@ void FlexDRWorker::initMazeCost_marker_fixMode_1(const frMarker &marker, bool ke
   }
 }
 
-void FlexDRWorker::initMazeCost_marker_route_queue_addHistoryCost(const frMarker &marker) {
+void FlexDRWorker::addQueueHistoryCost(const frMarker &marker) {
   bool enableOutput = false;
   //bool enableOutput = true;
   // bool isSameNetCut = false;
@@ -534,7 +534,7 @@ void FlexDRWorker::initMazeCost_marker_route_queue_addHistoryCost(const frMarker
   }
 }
 
-bool FlexDRWorker::initMazeCost_marker_fixMode_3_addHistoryCost1(const frMarker &marker) {
+bool FlexDRWorker::addMarkerHistoryCost(const frMarker &marker) {
   // bool enableOutput = false;
   // bool enableOutput = true;
 
@@ -577,7 +577,7 @@ bool FlexDRWorker::initMazeCost_marker_fixMode_3_addHistoryCost1(const frMarker 
 }
 
 // return fixable
-bool FlexDRWorker::initMazeCost_marker_fixMode_3_addHistoryCost(const frMarker &marker) {
+bool FlexDRWorker::updateMarkerHistory(const frMarker &marker) {
   bool enableOutput = false;
   //bool enableOutput = true;
 
@@ -751,7 +751,7 @@ bool FlexDRWorker::initMazeCost_marker_fixMode_3_addHistoryCost(const frMarker &
   return fixable;
 }
 
-void FlexDRWorker::initMazeCost_marker_fixMode_3_ripupNets(const frMarker &marker) {
+void FlexDRWorker::markNetsForRipup(const frMarker &marker) {
   bool enableOutput = false;
 
   auto &workerRegionQuery = getWorkerRegionQuery();
@@ -860,26 +860,26 @@ void FlexDRWorker::initMazeCost_marker_fixMode_3_ripupNets(const frMarker &marke
 }
 
 // TODO: modify behavior for bloat width != 0
-void FlexDRWorker::initMazeCost_marker_route_queue(const frMarker &marker) {
+void FlexDRWorker::applyQueueMarker(const frMarker &marker) {
   if (workerMarkerBloatWidth) {
-    initMazeCost_marker_route_queue_addHistoryCost(marker);
+    addQueueHistoryCost(marker);
   } else {
-    initMazeCost_marker_route_queue_addHistoryCost(marker);
+    addQueueHistoryCost(marker);
   }
 }
 
 void FlexDRWorker::initMazeCost_marker_fixMode_3(const frMarker &marker) {
   bool fixable = false;
   if (workerMarkerBloatWidth) {
-    fixable = initMazeCost_marker_fixMode_3_addHistoryCost1(marker);
+    fixable = addMarkerHistoryCost(marker);
   } else {
-    fixable = initMazeCost_marker_fixMode_3_addHistoryCost(marker);
+    fixable = updateMarkerHistory(marker);
   }
   // skip non-fixable markers
   if (!fixable) {
     return;
   }
-  initMazeCost_marker_fixMode_3_ripupNets(marker);
+  markNetsForRipup(marker);
 }
 
 void FlexDRWorker::initMazeCost_marker() {

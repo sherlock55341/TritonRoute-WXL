@@ -32,7 +32,7 @@
 using namespace std;
 using namespace fr;
 
-void FlexGCWorker::checkMetalShape_minWidth(const gtl::rectangle_data<frCoord> &rect, frLayerNum layerNum, gcNet* net, bool isH) {
+void FlexGCWorker::checkMinWidth(const gtl::rectangle_data<frCoord> &rect, frLayerNum layerNum, gcNet* net, bool isH) {
   bool enableOutput = printMarker;
   // skip enough width
   auto minWidth = getDesign()->getTech()->getLayer(layerNum)->getMinWidth();
@@ -94,10 +94,10 @@ void FlexGCWorker::checkMetalShape_minWidth(const gtl::rectangle_data<frCoord> &
   }
 }
 
-void FlexGCWorker::checkMetalShape_minStep_helper(const frBox &markerBox, frLayerNum layerNum, gcNet* net,
-                                                  frMinStepConstraint* con,
-                                                  bool hasInsideCorner, bool hasOutsideCorner, bool hasStep,
-                                                  int currEdges, frCoord currLength, bool hasRoute) {
+void FlexGCWorker::reportMinStep(const frBox &markerBox, frLayerNum layerNum, gcNet* net,
+                                 frMinStepConstraint* con,
+                                 bool hasInsideCorner, bool hasOutsideCorner, bool hasStep,
+                                 int currEdges, frCoord currLength, bool hasRoute) {
   bool enableOutput = printMarker;
   // skip if no edge
   if (currEdges == 0) {
@@ -180,7 +180,7 @@ void FlexGCWorker::checkMetalShape_minStep_helper(const frBox &markerBox, frLaye
   }
 }
 
-void FlexGCWorker::checkMetalShape_minArea(gcPin* pin) {
+void FlexGCWorker::checkMinArea(gcPin* pin) {
   bool enableOutput = false;
 
   if (ignoreMinArea) {
@@ -278,7 +278,7 @@ void FlexGCWorker::checkMetalShape_minArea(gcPin* pin) {
   }
 }
 
-void FlexGCWorker::checkMetalShape_lef58MinStep_noBetweenEol(gcPin* pin, frLef58MinStepConstraint* con) {
+void FlexGCWorker::checkNoBetweenEol(gcPin* pin, frLef58MinStepConstraint* con) {
   auto enableOutput = false;
   // auto enableOutput = true;
 
@@ -392,7 +392,7 @@ void FlexGCWorker::checkMetalShape_lef58MinStep_noBetweenEol(gcPin* pin, frLef58
 }
 
 // currently only support nobetweeneol
-void FlexGCWorker::checkMetalShape_lef58MinStep(gcPin* pin) {
+void FlexGCWorker::checkLef58MinStep(gcPin* pin) {
   //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
@@ -403,12 +403,12 @@ void FlexGCWorker::checkMetalShape_lef58MinStep(gcPin* pin) {
     if (!con->hasEolWidth()) {
       continue;
     }
-    checkMetalShape_lef58MinStep_noBetweenEol(pin, con);
+    checkNoBetweenEol(pin, con);
   }
 
 }
 
-void FlexGCWorker::checkMetalShape_minStep(gcPin* pin) {
+void FlexGCWorker::checkMinStep(gcPin* pin) {
   //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
@@ -479,8 +479,8 @@ void FlexGCWorker::checkMetalShape_minStep(gcPin* pin) {
         // be and ee found, check rule here
         hasRoute = hasRoute || (edge->isFixed() ? false : true);
         markerBox.set(llx, lly, urx, ury);
-        checkMetalShape_minStep_helper(markerBox, layerNum, net, con, hasInsideCorner, hasOutsideCorner, hasStep,
-                                       currEdges, currLength, hasRoute);
+        reportMinStep(markerBox, layerNum, net, con, hasInsideCorner, hasOutsideCorner, hasStep,
+                      currEdges, currLength, hasRoute);
         be = edge; // new begin edge
         // skip if new begin edge is the first begin edge
         if (be == firste) {
@@ -501,7 +501,7 @@ void FlexGCWorker::checkMetalShape_minStep(gcPin* pin) {
   }
 }
 
-void FlexGCWorker::checkMetalShape_rectOnly(gcPin* pin) {
+void FlexGCWorker::checkRectOnly(gcPin* pin) {
   // bool enableOutput = true;
   bool enableOutput = false;
 
@@ -598,7 +598,7 @@ void FlexGCWorker::checkMetalShape_rectOnly(gcPin* pin) {
   }
 }
 
-void FlexGCWorker::checkMetalShape_offGrid(gcPin* pin) {
+void FlexGCWorker::checkOffGrid(gcPin* pin) {
   bool enableOutput = false;
   auto net = pin->getNet();
   auto mGrid = getDesign()->getTech()->getManufacturingGrid();
@@ -660,7 +660,7 @@ void FlexGCWorker::checkMetalShape_offGrid(gcPin* pin) {
   }
 }
 
-void FlexGCWorker::checkMetalShape_minEnclosedArea(gcPin* pin) {
+void FlexGCWorker::checkMinEnclosedArea(gcPin* pin) {
   bool enableOutput = false;
   auto net = pin->getNet();
   auto poly = pin->getPolygon();
@@ -725,7 +725,7 @@ void FlexGCWorker::checkMetalShape_minEnclosedArea(gcPin* pin) {
   }
 }
 
-void FlexGCWorker::checkMetalShape_main(gcPin* pin) {
+void FlexGCWorker::checkPinShape(gcPin* pin) {
   //bool enableOutput = true;
 
   auto poly = pin->getPolygon();
@@ -741,31 +741,31 @@ void FlexGCWorker::checkMetalShape_main(gcPin* pin) {
   }
   polySet.get_rectangles(rects, gtl::HORIZONTAL);
   for (auto &rect: rects) {
-    checkMetalShape_minWidth(rect, layerNum, net, true);
+    checkMinWidth(rect, layerNum, net, true);
   }
   rects.clear();
   polySet.get_rectangles(rects, gtl::VERTICAL);
   for (auto &rect: rects) {
-    checkMetalShape_minWidth(rect, layerNum, net, false);
+    checkMinWidth(rect, layerNum, net, false);
   }
 
   // min area
-  // checkMetalShape_minArea(pin);
+  // checkMinArea(pin);
 
   // min step
-  checkMetalShape_minStep(pin);
+  checkMinStep(pin);
 
   // lef58 min step
-  checkMetalShape_lef58MinStep(pin);
+  checkLef58MinStep(pin);
 
   // rect only
-  checkMetalShape_rectOnly(pin);
+  checkRectOnly(pin);
 
   // off grid
-  checkMetalShape_offGrid(pin);
+  checkOffGrid(pin);
 
   // min hole
-  checkMetalShape_minEnclosedArea(pin);
+  checkMinEnclosedArea(pin);
 }
 
 void FlexGCWorker::checkMetalShape() {
@@ -778,7 +778,7 @@ void FlexGCWorker::checkMetalShape() {
         continue;
       }
       for (auto &pin: targetNet->getPins(i)) {
-        checkMetalShape_main(pin.get());
+        checkPinShape(pin.get());
       }
     }
   } else {
@@ -791,7 +791,7 @@ void FlexGCWorker::checkMetalShape() {
       }
       for (auto &net: getNets()) {
         for (auto &pin: net->getPins(i)) {
-          checkMetalShape_main(pin.get());
+          checkPinShape(pin.get());
         }
       }
     }

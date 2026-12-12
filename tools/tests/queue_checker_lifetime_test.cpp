@@ -12,7 +12,7 @@ using namespace fr;
 class QueueWorker : public FlexDRWorker {
  public:
   using FlexDRWorker::FlexDRWorker;
-  using FlexDRWorker::route_queue;
+  using FlexDRWorker::runRepairQueue;
 
   void checkMarkerSelection() {
     frNet clock("clock");
@@ -31,21 +31,21 @@ class QueueWorker : public FlexDRWorker {
     marker.addAggressor(&clock, {});
     marker.addSrc(&clock);
     marker.addSrc(&signal);
-    route_queue_update_from_marker(&marker, victims, aggressors, checks, routes);
+    collectMarkerActions(&marker, victims, aggressors, checks, routes);
     if (routes.size() != 2 || routes[0].object != &first || routes[1].object != &last ||
         checks.size() != 1 || checks[0].object != &signal) {
       throw std::runtime_error("marker lost aggressor priority or worker subnet order");
     }
 
     marker.addSrc(&other);
-    route_queue_update_from_marker(&marker, victims, aggressors, checks, routes);
+    collectMarkerActions(&marker, victims, aggressors, checks, routes);
     if (routes.size() != 2 || checks.size() != 2 || checks.back().object != &other) {
       throw std::runtime_error("repeated aggressor must still check new victims");
     }
 
     first.addNumReroutes();
     last.addNumReroutes();
-    route_queue_update_from_marker(&marker, victims, aggressors, checks, routes);
+    collectMarkerActions(&marker, victims, aggressors, checks, routes);
     if (routes.size() != 3 || routes.back().object != &fallback ||
         checks.size() != 3 || checks.back().object != &clock) {
       throw std::runtime_error("exhausted aggressor must fall back to a routable source");
@@ -77,13 +77,13 @@ void checkChecker(FlexDR& router, bool hasChecker) {
   auto* expected = hasChecker ? &checker : nullptr;
 
   worker.setSkip(true);
-  worker.route_queue();
+  worker.runRepairQueue();
   if (worker.getGCWorker() != expected) {
     throw std::runtime_error("skipping the repair queue changed its geometry checker");
   }
 
   worker.setSkip(false);
-  worker.route_queue();
+  worker.runRepairQueue();
   if (worker.getGCWorker() != expected) {
     throw std::runtime_error(hasChecker
         ? "the repair queue did not restore its previous geometry checker"

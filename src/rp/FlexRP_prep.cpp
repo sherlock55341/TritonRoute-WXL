@@ -105,16 +105,16 @@ void FlexRP::prep_viaForbiddenThrough_helper(const frLayerNum &lNum,
 
   bool isThroughAllowed = true;
 
-  if (prep_viaForbiddenThrough_minStep(lNum, viaDef, isCurrDirX)) {
+  if (checkViaThroughStep(lNum, viaDef, isCurrDirX)) {
     isThroughAllowed = false;
   }
 
   tech->viaForbiddenThrough[tableLayerIdx][tableEntryIdx] = !isThroughAllowed;
 }
 
-bool FlexRP::prep_viaForbiddenThrough_minStep(const frLayerNum &lNum,
-                                              frViaDef* viaDef,
-                                              bool isCurrDirX) {
+bool FlexRP::checkViaThroughStep(const frLayerNum &lNum,
+                                 frViaDef* viaDef,
+                                 bool isCurrDirX) {
   if (!viaDef) {
     return false;
   }
@@ -230,17 +230,17 @@ void FlexRP::prep_viaForbiddenPlanarLen_helper(const frLayerNum &lNum,
   // bool isCurrDirY = !isCurrDirX;
 
   vector<pair<frCoord, frCoord> > forbiddenRanges;
-  prep_viaForbiddenPlanarLen_minStep(lNum, viaDef, isCurrDirX, forbiddenRanges);
+  collectPlanarStepExclusions(lNum, viaDef, isCurrDirX, forbiddenRanges);
 
   mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::excluded);
 
   tech->viaForbiddenPlanarLen[tableLayerIdx][tableEntryIdx] = forbiddenRanges;
 }
 
-void FlexRP::prep_viaForbiddenPlanarLen_minStep(const frLayerNum &lNum,
-                                                frViaDef *viaDef,
-                                                bool isCurrDirX,
-                                                vector<pair<frCoord, frCoord> > &forbiddenRanges) {
+void FlexRP::collectPlanarStepExclusions(const frLayerNum &lNum,
+                                         frViaDef *viaDef,
+                                         bool isCurrDirX,
+                                         vector<pair<frCoord, frCoord> > &forbiddenRanges) {
   return;
 }
 
@@ -380,9 +380,9 @@ void FlexRP::prep_via2viaForbiddenLen_helper(const frLayerNum &lNum,
   // non-shape-based rule
   vector<pair<frCoord, frCoord> > forbiddenRanges;
   prep_via2viaForbiddenLen_minSpc(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
-  prep_via2viaForbiddenLen_minimumCut(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
+  collectMinCutExclusions(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
   prep_via2viaForbiddenLen_cutSpc(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
-  prep_via2viaForbiddenLen_lef58CutSpc(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
+  collectLef58CutExclusions(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
 
   mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::excluded);
 
@@ -390,7 +390,7 @@ void FlexRP::prep_via2viaForbiddenLen_helper(const frLayerNum &lNum,
 
   // Shape-based overlap rule.
   forbiddenRanges.clear();
-  prep_via2viaForbiddenLen_minStep(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
+  collectViaStepExclusions(lNum, viaDef1, viaDef2, isCurrDirX, forbiddenRanges);
 
   mergeForbiddenRanges(forbiddenRanges, LowerEndpoint::included);
 
@@ -398,11 +398,11 @@ void FlexRP::prep_via2viaForbiddenLen_helper(const frLayerNum &lNum,
 }
 
 // only partial support of GF14
-void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
-                                                  frViaDef* viaDef1,
-                                                  frViaDef* viaDef2,
-                                                  bool isCurrDirX,
-                                                  vector<pair<frCoord, frCoord> > &forbiddenRanges) {
+void FlexRP::collectLef58CutExclusions(const frLayerNum &lNum,
+                                       frViaDef* viaDef1,
+                                       frViaDef* viaDef2,
+                                       bool isCurrDirX,
+                                       vector<pair<frCoord, frCoord> > &forbiddenRanges) {
   if (!viaDef1 || !viaDef2) {
     return;
   }
@@ -451,7 +451,7 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
         continue;
       }
       reqSpcVal = con->getCutSpacing();
-      prep_via2viaForbiddenLen_lef58CutSpc_helper(enclosureBox1, enclosureBox2, cutBox1, reqSpcVal ,range);
+      addLef58CutExclusion(enclosureBox1, enclosureBox2, cutBox1, reqSpcVal ,range);
       forbiddenRanges.push_back(range);
       // cout << "@@@ forbidden range (" << range.first / 2000.0 << ", " << range.second << "\n";
     }
@@ -464,7 +464,7 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
         continue;
       }
       reqSpcVal = con->getCutSpacing();
-      prep_via2viaForbiddenLen_lef58CutSpc_helper(enclosureBox1, enclosureBox2, cutBox1, reqSpcVal ,range);
+      addLef58CutExclusion(enclosureBox1, enclosureBox2, cutBox1, reqSpcVal ,range);
       forbiddenRanges.push_back(range);
       // cout << "@@@ forbidden range (" << range.first / 2000.0 << ", " << range.second << "\n";
     }
@@ -481,7 +481,7 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
         continue;
       }
       reqSpcVal = con->getCutSpacing();
-      prep_via2viaForbiddenLen_lef58CutSpc_helper(enclosureBox1, enclosureBox2, cutBox2, reqSpcVal ,range);
+      addLef58CutExclusion(enclosureBox1, enclosureBox2, cutBox2, reqSpcVal ,range);
       forbiddenRanges.push_back(range);
       // cout << "@@@ forbidden range (" << range.first / 2000.0 << ", " << range.second << "\n";
     }
@@ -494,7 +494,7 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
         continue;
       }
       reqSpcVal = con->getCutSpacing();
-      prep_via2viaForbiddenLen_lef58CutSpc_helper(enclosureBox1, enclosureBox2, cutBox2, reqSpcVal ,range);
+      addLef58CutExclusion(enclosureBox1, enclosureBox2, cutBox2, reqSpcVal ,range);
       forbiddenRanges.push_back(range);
       // cout << "@@@ forbidden range (" << range.first / 2000.0 << ", " << range.second << "\n";
     }
@@ -502,11 +502,11 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc(const frLayerNum &lNum,
   // cout << "@@@ here\n";
 }
 
-void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc_helper(const frBox &enclosureBox1,
-                                                         const frBox &enclosureBox2,
-                                                         const frBox &cutBox,
-                                                         frCoord reqSpcVal,
-                                                         pair<frCoord, frCoord> &range) {
+void FlexRP::addLef58CutExclusion(const frBox &enclosureBox1,
+                                  const frBox &enclosureBox2,
+                                  const frBox &cutBox,
+                                  frCoord reqSpcVal,
+                                  pair<frCoord, frCoord> &range) {
   frCoord overlapLen = min((enclosureBox1.top() - enclosureBox1.bottom()), (enclosureBox2.top() - enclosureBox2.bottom()));
   frCoord cutLen = cutBox.top() - cutBox.bottom();
   frCoord forbiddenLowerBound, forbiddenUpperBound;
@@ -516,11 +516,11 @@ void FlexRP::prep_via2viaForbiddenLen_lef58CutSpc_helper(const frBox &enclosureB
 }
 
 // only partial support of GF14
-void FlexRP::prep_via2viaForbiddenLen_minStep(const frLayerNum &lNum,
-                                              frViaDef* viaDef1,
-                                              frViaDef* viaDef2,
-                                              bool isCurrDirX,
-                                              vector<pair<frCoord, frCoord> > &forbiddenRanges) {
+void FlexRP::collectViaStepExclusions(const frLayerNum &lNum,
+                                      frViaDef* viaDef1,
+                                      frViaDef* viaDef2,
+                                      bool isCurrDirX,
+                                      vector<pair<frCoord, frCoord> > &forbiddenRanges) {
   if (!viaDef1 || !viaDef2) {
     return;
   }
@@ -559,11 +559,11 @@ void FlexRP::prep_via2viaForbiddenLen_minStep(const frLayerNum &lNum,
   forbiddenRanges.push_back(make_pair(0, maxForbiddenLen));
 }
 
-void FlexRP::prep_via2viaForbiddenLen_minimumCut(const frLayerNum &lNum,
-                                                 frViaDef* viaDef1,
-                                                 frViaDef* viaDef2,
-                                                 bool isCurrDirX,
-                                                 vector<pair<frCoord, frCoord> > &forbiddenRanges) {
+void FlexRP::collectMinCutExclusions(const frLayerNum &lNum,
+                                     frViaDef* viaDef1,
+                                     frViaDef* viaDef2,
+                                     bool isCurrDirX,
+                                     vector<pair<frCoord, frCoord> > &forbiddenRanges) {
   if (!viaDef1 || !viaDef2) {
     return;
   }

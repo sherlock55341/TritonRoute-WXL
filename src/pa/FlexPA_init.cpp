@@ -51,7 +51,7 @@ void FlexPA::getPrefTrackPatterns(vector<frTrackPattern*> &prefTrackPatterns) {
   }
 }
 
-void FlexPA::initUniqueInstance_refBlock2PinLayerRange(map<frBlock*, tuple<frLayerNum, frLayerNum>, frBlockObjectComp> &refBlock2PinLayerRange) {
+void FlexPA::collectPinLayerRanges(map<frBlock*, tuple<frLayerNum, frLayerNum>, frBlockObjectComp> &refBlock2PinLayerRange) {
   //bool enableOutput = true;
   bool enableOutput = false;
   if (enableOutput) {
@@ -234,7 +234,7 @@ void FlexPA::initUniqueInstance() {
   getPrefTrackPatterns(prefTrackPatterns);
   
   map<frBlock*, tuple<frLayerNum, frLayerNum>, frBlockObjectComp> refBlock2PinLayerRange;
-  initUniqueInstance_refBlock2PinLayerRange(refBlock2PinLayerRange);
+  collectPinLayerRanges(refBlock2PinLayerRange);
 
   initUniqueInstance_main(refBlock2PinLayerRange, prefTrackPatterns);
 }

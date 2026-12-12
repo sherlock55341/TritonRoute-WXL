@@ -303,7 +303,7 @@ void FlexGRWorker::initBoundary_splitPathSeg(grPathSeg* pathSeg) {
     return;
   }
   frPoint breakPt1, breakPt2;
-  initBoundary_splitPathSeg_getBreakPts(bp, ep, breakPt1, breakPt2);
+  findBoundaryCrossings(bp, ep, breakPt1, breakPt2);
   auto parent = pathSeg->getParent();
   auto child = pathSeg->getChild();
 
@@ -359,7 +359,7 @@ void FlexGRWorker::initBoundary_splitPathSeg(grPathSeg* pathSeg) {
 }
 
 // breakPt1 <= breakPt2 always
-void FlexGRWorker::initBoundary_splitPathSeg_getBreakPts(const frPoint &bp, const frPoint &ep, frPoint &breakPt1, frPoint &breakPt2) {
+void FlexGRWorker::findBoundaryCrossings(const frPoint &bp, const frPoint &ep, frPoint &breakPt1, frPoint &breakPt2) {
   bool hasBreakPt1 = false;
   bool hasBreakPt2 = false;
   
@@ -487,7 +487,7 @@ void FlexGRWorker::initNets() {
 
   // initNetObjs(nets, netObjs);
   initNets_roots(nets, netRoots);
-  initNets_searchRepair(nets, netRoots);
+  buildRepairSubnets(nets, netRoots);
   // initNets_printFNets(netRoots);
 
   initNets_regionQuery();
@@ -580,8 +580,8 @@ void FlexGRWorker::initNetObjs_roots_via(grVia* via,
 
 }
 
-void FlexGRWorker::initNets_searchRepair(set<frNet*, frBlockObjectComp> &nets,
-                                         map<frNet*, vector<frNode*>, frBlockObjectComp> &netRoots) {
+void FlexGRWorker::buildRepairSubnets(set<frNet*, frBlockObjectComp> &nets,
+                                      map<frNet*, vector<frNode*>, frBlockObjectComp> &netRoots) {
   for (auto net: nets) {
     initNet(net, netRoots[net]);
   }
