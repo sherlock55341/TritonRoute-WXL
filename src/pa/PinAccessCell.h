@@ -28,6 +28,7 @@
 
 #pragma once
 
+#include "db/obj/frBlock.h"
 #include "db/obj/frInst.h"
 #include "db/obj/frInstTerm.h"
 
