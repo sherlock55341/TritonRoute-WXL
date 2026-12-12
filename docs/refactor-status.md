@@ -1,5 +1,60 @@
 # Router refactor qualification
 
+## Source layout and routing decisions
+
+The source split starts at `3170bcc`. The previous entry files still show the order of operations. Follow the owning subsystem from the entry point to the specific rule or routing operation.
+
+| Entry | Where to follow a decision |
+| --- | --- |
+| [LEF and DEF input](../src/io/io.cpp) | [Layer construction](../src/io/io_lefLayers.cpp) dispatches string properties in input order. The LEF58 spacing, cut spacing and cut table readers are separate. [DEF section dispatch](../src/io/defw_callbacks.cpp) calls typed writers. Normal and special nets have separate writers. |
+| [Pin access](../src/pa/FlexPA_prep.cpp) | Point generation, legality checks, instance patterns and pattern selection are in `FlexPA_points`, `FlexPA_check`, `FlexPA_instPattern` and `FlexPA_patterns`. |
+| [Global routing](../src/gr/FlexGR.cpp) | Topology initialization, pattern routing, congestion and layer assignment are in separate translation units. |
+| [Detailed routing](../src/dr/FlexDR.cpp) | [Worker initialization](../src/dr/FlexDR_init.cpp) prepares subnets, pin access, grid indices and costs. [Queue selection](../src/dr/FlexDR_queue.cpp) chooses eligible aggressors before source fallback. [Maze execution](../src/dr/FlexDR_maze.cpp) processes routes before checks and rejects stale reroutes. |
+| [Geometry checks](../src/gc/FlexGC_main.cpp) | Metal shape, spacing, corners, end-of-line, cut spacing and LEF58 cut spacing checks have dedicated files. [Technology constraints](../src/db/tech/frConstraint.h) groups the corresponding public definitions. |
+
+At `e89e4df`, marker selection retains pointer order for owners and worker order for subnets. A previously queued aggressor still prevents fallback and can introduce new victims. The queue fixture exercises that case and a second marker after the aggressor reaches its retry limit. At `9cb9330`, the DEF writer fixture checks four timing-disable forms through both TA and DR. The lexer previously rejected THRUPIN and MACRO in these records. The writer emitted an invalid section name, omitted the end marker and mismatched several format arguments.
+
+### Final sample checks at `149e423`
+
+The split keeps the previous entry points. The active C++ sources and headers under `src/` now total 67,227 lines. The longest file is FLUTE at 1,665 lines. Eleven files still exceed 1,000 lines. Commit `d6525df` removed 14 obsolete files outside the build. Commit `f18240b` removed disabled implementations and unused declarations. The internal helper renames starting at `97f7e8c` include protected methods. External subclasses calling them may need updates.
+
+The via rule table now lists each direction pair once, with X before Y. The three rules still update each entry by taking the maximum. The pin access direction predicates matched the old implementation in 1,024 combinations under UBSan. See `build/source-split/routing-review/{pa-direction-review,via-pair-pa-gc-review}.md`.
+
+The seven single-thread guided runs cover ISPD18 sample through sample3 and ISPD19 sample through sample4. The first sample of each year also ran unguided. All nine DEFs and both generated guides matched the scored archive used by `b864d15` byte for byte. The annual evaluators produced zero deltas for all reported metrics, including connectivity, DRC categories, wirelength, vias, penalties and score. Eight comparisons used `cdca66c`. ISPD19 sample4 used `079972c` because Innovus rejects the original DEF. That original score remains unverified. ISPD18 sample2 guided and ISPD19 sample unguided also matched with parameter files at one thread and the CLI at eight threads.
+
+### Performance on two samples
+
+Ratios divide candidate measurements by reference measurements. Each group used a separate reference noise batch. Large designs, the full stress matrix and release qualification remain unverified.
+
+The first split binary (`9cb9330`) matched all nine scored sample outputs but failed the ISPD19 unguided memory comparison with `b864d15` at 1.041667. ISPD18 wall time remained sensitive to order. Releasing the FLUTE lookup storage at the end of guide generation (`e6418e8`) brought the ISPD19 RSS ratio to 0.958333. Wall ratios against the previous version were 1.000424 and 1.004269, both failed. See `build/source-split/{final,release}`.
+
+At `450815b` the geometry checker now processes one layer at a time and skips empty polygon event ranges. Outer and hole boundaries share the same directed edge traversal. Fixed cut rectangles are collected even on layers without polygon events. The independent geometry probe reproduced all 56 lines of the control output. See `build/source-split/routing-review/gc-layer-pin-polygons.md`.
+
+| Release reference | Single-thread sample | Pairs | Median wall ratio | Median peak RSS ratio | Verdict |
+| --- | --- | ---: | ---: | ---: | --- |
+| Original `cdca66c` | ISPD18 sample2 guided | 9 | 0.329718 | 0.034879 | passed |
+| Original `cdca66c` | ISPD19 sample unguided | 9 | 0.353311 | 0.043310 | passed |
+| Previous `b864d15` | ISPD18 sample2 guided | 9 | 0.892267 | 1.000000 | passed |
+| Previous `b864d15` | ISPD19 sample unguided | 9 | 0.905442 | 0.958333 | passed |
+
+The Release build used `cmake --build build -j10` with testing enabled. All 14 tests passed with `ctest --test-dir build --output-on-failure`. The binary SHA-256 is `94bf00b01c721740131bbe87fc48a69d9faf49dbfc9cb23c14c6e94efa33954e`. Local evidence under `build/source-split/modern/` includes the exact commands in `run.log`, `entries.log` and `score.log`, alongside the input copies, DEFs, raw annual reports, CPU selection and paired timings. Independent reviews are under `build/source-split/{cpp-review,routing-review,validation-review}`.
+
+The C++ reviewer (`cpp_luna`) checked identifier changes and access predicates. The routing reviewer (`logic_review`) checked via ordering and access directions. The validation reviewer (`validation_luna`) independently recomputed all four groups, verified 36 candidate outputs and reran ISPD19 unguided at one thread. The rerun matched. See `build/source-split/validation-review/modern-review.md`.
+
+The local validation scripts record the exact invocations and selected CPU. Use a fresh evidence directory for each run. The final checks used the following commands from the repository root.
+
+```bash
+cmake --build build -j10
+ctest --test-dir build --output-on-failure
+d=build/source-split/modern
+lock=/data/cyzhao/tritonroute-wxl/performance-measurement.lock
+flock "$lock" python3 "$d/validate.py"
+flock "$lock" python3 "$d/entries.py"
+taskset -c 6 python3 "$d/score.py"
+```
+
+Scoring ran on a separate CPU as sample outputs became available, after performance measurements. These local scripts and the raw reports are outside version control. The underlying commands use the tracked tools `ispd_run.py`, `ispd_compare.py` and `ispd_score.py`.
+
 ## Detailed-routing schedule handoff
 
 The Release router on `refactor` now expresses the detailed-routing schedule as three guide-following passes, eight sweeps over seven tile offsets, and six full-ripup passes interleaved with those sweeps. The order matters because each pass edits the design used by the next. Independent routing and C++ reviews checked the schedule against `e2c61e6`. A capture test of both function bodies matched all 65 calls and all 13 arguments across 882 configurations. See `build/p5/review-dr-rounds/README.md`.
