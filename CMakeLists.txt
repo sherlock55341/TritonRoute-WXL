@@ -182,6 +182,12 @@ set (FLEXROUTE_HEADER
   ${FLEXROUTE_HOME}/src/db/gcObj/gcShape.h
   ${FLEXROUTE_HOME}/src/db/tech/frTechObject.h
   ${FLEXROUTE_HOME}/src/db/tech/frConstraint.h
+  ${FLEXROUTE_HOME}/src/db/tech/frConstraintBase.h
+  ${FLEXROUTE_HOME}/src/db/tech/frShapeConstraints.h
+  ${FLEXROUTE_HOME}/src/db/tech/frEndOfLineConstraints.h
+  ${FLEXROUTE_HOME}/src/db/tech/frSpacingConstraints.h
+  ${FLEXROUTE_HOME}/src/db/tech/frCutConstraints.h
+  ${FLEXROUTE_HOME}/src/db/tech/frCornerConstraints.h
   ${FLEXROUTE_HOME}/src/db/tech/frLayer.h
   ${FLEXROUTE_HOME}/src/db/tech/frViaRuleGenerate.h
   ${FLEXROUTE_HOME}/src/db/tech/frViaDef.h
