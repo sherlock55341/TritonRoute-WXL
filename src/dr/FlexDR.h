@@ -715,16 +715,15 @@ namespace fr {
     void subPathCost(drConnFig *connFig);
     /*inline*/ void modPathCost(drConnFig *connFig, int type);
     // minSpc
-    /*inline*/ void modMinSpacingCost(drNet* net, const frBox &box, frMIdx z, int type, bool isCurrPs);
-    /*inline*/ void modMinSpacingCostPlaner(const frBox &box, frMIdx z, int type, bool isBlockage = false);
+    /*inline*/ void modMinSpacingCostPlanar(const frBox &box, frMIdx z, int type, bool isBlockage = false);
     /*inline*/ void modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bool isUpperVia, bool isCurrPs, bool isBlockage = false);
     inline frCoord pt2boxDistSquare(const frPoint &pt, const frBox &box);
     inline frCoord box2boxDistSquare(const frBox &box1, const frBox &box2, frCoord &dx, frCoord &dy);
     inline frCoord box2boxDistSquareNew(const frBox &box1, const frBox &box2, frCoord &dx, frCoord &dy);
-    /*inline*/ void modMinSpacingCostVia_eol(const frBox &box, const frBox &tmpBx, int type, bool isUpperVia, frMIdx i, frMIdx j, frMIdx z);
-    /*inline*/ void modMinSpacingCostVia_eol_helper(const frBox &box, const frBox &testBox, int type, bool isUpperVia, frMIdx i, frMIdx j, frMIdx z);
+    /*inline*/ void applyViaLineEnds(const frBox &box, const frBox &tmpBx, int type, bool isUpperVia, frMIdx i, frMIdx j, frMIdx z);
     // eolSpc
-    /*inline*/ void modEolSpacingCost_helper(const frBox &testbox, frMIdx z, int type, int eolType);
+    enum class LineEndTarget { planar, lowerVia, upperVia };
+    void applyLineEndWindow(const frBox& box, frMIdx z, int type, LineEndTarget target);
     /*inline*/ void modEolSpacingCost(const frBox &box, frMIdx z, int type, bool isSkipVia = false);
     // cutSpc
     /*inline*/ void modCutSpacingCost(const frBox &box, frMIdx z, int type, bool isBlockage = false);

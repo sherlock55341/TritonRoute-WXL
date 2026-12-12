@@ -56,92 +56,71 @@ inline frCoord FlexDRWorker::box2boxDistSquareNew(const frBox &box1, const frBox
   return max(dx, 0) * max(dx, 0) + max(dy, 0) * max(dy, 0);
 }
 
+namespace {
+// The worker's cost API encodes the source and the operation in one integer.
+enum CostChange { removeDrc = 0, addDrc = 1, removeShape = 2, addShape = 3 };
+
+void updateViaCost(FlexGridGraph& grid, int change, frMIdx x, frMIdx y, frMIdx z) {
+  switch (change) {
+    case removeDrc:   grid.subDRCCostVia(x, y, z); break;
+    case addDrc:      grid.addDRCCostVia(x, y, z); break;
+    case removeShape: grid.subShapeCostVia(x, y, z); break;
+    case addShape:    grid.addShapeCostVia(x, y, z); break;
+  }
+}
+
+void updatePlanarCost(FlexGridGraph& grid, int change, frMIdx x, frMIdx y, frMIdx z) {
+  switch (change) {
+    case removeDrc:   grid.subDRCCostPlanar(x, y, z); break;
+    case addDrc:      grid.addDRCCostPlanar(x, y, z); break;
+    case removeShape: grid.subShapeCostPlanar(x, y, z); break;
+    case addShape:    grid.addShapeCostPlanar(x, y, z); break;
+  }
+}
+
+// Each qualifying end contributes separately, even when its window overlaps another.
+template <typename Visit>
+void visitLineEnds(const frBox& box, frLayer* layer, Visit visit) {
+  for (const auto* rule : layer->getEolSpacing()) {
+    const auto space = rule->getMinSpacing();
+    const auto width = rule->getEolWidth();
+    const auto within = rule->getEolWithin();
+    if (box.right() - box.left() < width) {
+      visit(frBox(box.left() - within, box.top(), box.right() + within, box.top() + space));
+      visit(frBox(box.left() - within, box.bottom() - space, box.right() + within, box.bottom()));
+    }
+    if (box.top() - box.bottom() < width) {
+      visit(frBox(box.right(), box.bottom() - within, box.right() + space, box.top() + within));
+      visit(frBox(box.left() - space, box.bottom() - within, box.left(), box.top() + within));
+    }
+  }
+}
+}  // namespace
+
 void FlexDRWorker::modViaForbiddenThrough(const FlexMazeIdx &bi, const FlexMazeIdx &ei, int type) {
-  // auto lNum = gridGraph.getLayerNum(bi.z());
-  bool isHorz = (bi.y() == ei.y());
+  const bool horizontal = bi.y() == ei.y();
+  const bool lower = getTech()->isViaForbiddenThrough(bi.z(), true, horizontal);
+  const bool upper = getTech()->isViaForbiddenThrough(bi.z(), false, horizontal);
+  if (!lower && !upper) {
+    return;
+  }
 
-  bool isLowerViaForbidden = getTech()->isViaForbiddenThrough(bi.z(), true, isHorz);
-  bool isUpperViaForbidden = getTech()->isViaForbiddenThrough(bi.z(), false, isHorz);
-
-  if (isHorz) {
-    for (int xIdx = bi.x(); xIdx < ei.x(); xIdx++) {
-      if (isLowerViaForbidden) {
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostVia(xIdx, bi.y(), bi.z() - 1); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostVia(xIdx, bi.y(), bi.z() - 1); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostVia(xIdx, bi.y(), bi.z() - 1); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostVia(xIdx, bi.y(), bi.z() - 1); // safe access
-            break;
-          default:
-            ;
-        }
-      }
-
-      if (isUpperViaForbidden) {
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostVia(xIdx, bi.y(), bi.z()); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostVia(xIdx, bi.y(), bi.z()); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostVia(xIdx, bi.y(), bi.z()); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostVia(xIdx, bi.y(), bi.z()); // safe access
-            break;
-          default:
-            ;
-        }
-      }
+  // The segment owns its starting grid point but excludes its endpoint.
+  auto update = [&](frMIdx x, frMIdx y) {
+    if (lower) {
+      updateViaCost(gridGraph, type, x, y, bi.z() - 1);
+    }
+    if (upper) {
+      updateViaCost(gridGraph, type, x, y, bi.z());
+    }
+  };
+  if (horizontal) {
+    for (int x = bi.x(); x < ei.x(); ++x) {
+      update(x, bi.y());
     }
   } else {
-    for (int yIdx = bi.y(); yIdx < ei.y(); yIdx++) {
-      if (isLowerViaForbidden) {
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostVia(bi.x(), yIdx, bi.z() - 1); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostVia(bi.x(), yIdx, bi.z() - 1); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostVia(bi.x(), yIdx, bi.z() - 1); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostVia(bi.x(), yIdx, bi.z() - 1); // safe access
-            break;
-          default:
-            ;
-        }
-      }
-
-      if (isUpperViaForbidden) {
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostVia(bi.x(), yIdx, bi.z()); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostVia(bi.x(), yIdx, bi.z()); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostVia(bi.x(), yIdx, bi.z()); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostVia(bi.x(), yIdx, bi.z()); // safe access
-            break;
-          default:
-            ;
-        }
-      }
+    for (int y = bi.y(); y < ei.y(); ++y) {
+      update(bi.x(), y);
     }
   }
 }
@@ -184,7 +163,7 @@ void FlexDRWorker::modBlockedVia(const frBox &box, frMIdx z, bool setBlock) {
   }
 }
 
-/*inline*/ void FlexDRWorker::modMinSpacingCostPlaner(const frBox &box, frMIdx z, int type, bool isBlockage) {
+void FlexDRWorker::modMinSpacingCostPlanar(const frBox &box, frMIdx z, int type, bool isBlockage) {
   auto lNum = gridGraph.getLayerNum(z);
   // obj1 = curr obj
   frCoord width1  = box.width();
@@ -244,27 +223,7 @@ void FlexDRWorker::modBlockedVia(const frBox &box, frMIdx z, bool setBlock) {
       distSquare = min(pt2boxDistSquare(pt3, box), distSquare);
       distSquare = min(pt2boxDistSquare(pt4, box), distSquare);
       if (distSquare < bloatDistSquare) {
-        //if (isAddPathCost) {
-        //  gridGraph.addDRCCostPlanar(i, j, z); // safe access
-        //} else {
-        //  gridGraph.subDRCCostPlanar(i, j, z); // safe access
-        //}
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostPlanar(i, j, z); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostPlanar(i, j, z); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostPlanar(i, j, z); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostPlanar(i, j, z); // safe access
-            break;
-          default:
-            ;
-        }
+        updatePlanarCost(gridGraph, type, i, j, z);
         if (QUICKDRCTEST) {
           cout <<"    (" <<i <<", " <<j <<", " <<z <<") minSpc planer" <<endl;
         }
@@ -278,351 +237,18 @@ void FlexDRWorker::modBlockedVia(const frBox &box, frMIdx z, bool setBlock) {
   //cout <<"planer mod " <<cnt <<" edges" <<endl;
 }
 
-/*inline*/ void FlexDRWorker::modMinSpacingCost(drNet* net, const frBox &box, frMIdx z, int type, bool isCurrPs) {
-  auto lNum = gridGraph.getLayerNum(z);
-  // obj1 = curr obj
-  frCoord width1  = box.width();
-  frCoord length1 = box.length();
-  // obj2 planar = other obj
-  // layer default width
-  frCoord width2planar     = getDesign()->getTech()->getLayer(lNum)->getWidth();
-  frCoord halfwidth2planar = width2planar / 2;
-  // obj2 viaL = other obj
-  frViaDef* viaDefL = (lNum > getDesign()->getTech()->getBottomLayerNum()) ?
-                      getDesign()->getTech()->getLayer(lNum-1)->getDefaultViaDef() :
-                      nullptr;
-  frVia viaL(viaDefL);
-  frBox viaBoxL(0,0,0,0);
-  if (viaDefL) {
-    viaL.getLayer2BBox(viaBoxL);
-  }
-  frCoord width2viaL  = viaBoxL.width();
-  frCoord length2viaL = viaBoxL.length();
-  // obj2 viaU = other obj
-  frViaDef* viaDefU = (lNum < getDesign()->getTech()->getTopLayerNum()) ?
-                      getDesign()->getTech()->getLayer(lNum+1)->getDefaultViaDef() :
-                      nullptr;
-  frVia viaU(viaDefU);
-  frBox viaBoxU(0,0,0,0);
-  if (viaDefU) {
-    viaU.getLayer1BBox(viaBoxU);
-  }
-  frCoord width2viaU  = viaBoxU.width();
-  frCoord length2viaU = viaBoxU.length();
-
-  // spacing value needed
-  frCoord bloatDistPlanar = 0;
-  frCoord bloatDistViaL   = 0;
-  frCoord bloatDistViaU   = 0;
-  auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-  if (con) {
-    if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-      bloatDistPlanar = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      bloatDistViaL   = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      bloatDistViaU   = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      bloatDistPlanar = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2planar), length1);
-      bloatDistViaL   = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2viaL), isCurrPs ? length2viaL : min(length1, length2viaL));
-      bloatDistViaU   = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2viaU), isCurrPs ? length2viaU : min(length1, length2viaU));
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      bloatDistPlanar = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2planar, length1);
-      bloatDistViaL   = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2viaL, isCurrPs ? length2viaL : min(length1, length2viaL));
-      bloatDistViaU   = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2viaU, isCurrPs ? length2viaU : min(length1, length2viaU));
-    } else {
-      cout <<"Warning: min spacing rule not supporterd" <<endl;
+void FlexDRWorker::applyViaLineEnds(const frBox& box, const frBox& viaBox, int type,
+                                    bool upper, frMIdx i, frMIdx j, frMIdx z) {
+  const auto viaZ = upper ? z : z - 1;
+  visitLineEnds(viaBox, getTech()->getLayer(gridGraph.getLayerNum(z)), [&](const frBox& window) {
+    if (!window.overlaps(box, false)) {
       return;
     }
-  } else {
-    cout <<"Warning: no min spacing rule" <<endl;
-    return;
-  }
-
-  // other obj eol spc to curr obj
-  // no need to bloat eolWithin because eolWithin always < minSpacing
-  frCoord bloatDistEolX = 0;
-  frCoord bloatDistEolY = 0;
-  for (auto con: getDesign()->getTech()->getLayer(lNum)->getEolSpacing()) {
-    auto eolSpace  = con->getMinSpacing();
-    auto eolWidth  = con->getEolWidth();
-    // eol up and down
-    if (viaDefL && viaBoxL.right() - viaBoxL.left() < eolWidth) {
-      bloatDistEolY = max(bloatDistEolY, eolSpace);
+    updateViaCost(gridGraph, type, i, j, viaZ);
+    if (QUICKDRCTEST) {
+      cout << "    (" << i << ", " << j << ", " << viaZ << ") U minSpc eol helper" << endl;
     }
-    if (viaDefU && viaBoxU.right() - viaBoxU.left() < eolWidth) {
-      bloatDistEolY = max(bloatDistEolY, eolSpace);
-    }
-    // eol left and right
-    if (viaDefL && viaBoxL.top() - viaBoxL.bottom() < eolWidth) {
-      bloatDistEolX = max(bloatDistEolX, eolSpace);
-    }
-    if (viaDefU && viaBoxU.top() - viaBoxU.bottom() < eolWidth) {
-      bloatDistEolX = max(bloatDistEolX, eolSpace);
-    }
-  }
-
-  frCoord bloatDist = max(max(bloatDistPlanar, bloatDistViaL), bloatDistViaU);
-  //frCoord bloatDistSquare = bloatDist * bloatDist;
-
-  FlexMazeIdx mIdx1;
-  FlexMazeIdx mIdx2;
-  // assumes width always > 2
-  frBox bx(box.left()   - max(bloatDist, bloatDistEolX) - max(max(halfwidth2planar, viaBoxL.right() ), viaBoxU.right() ) + 1,
-           box.bottom() - max(bloatDist, bloatDistEolY) - max(max(halfwidth2planar, viaBoxL.top()   ), viaBoxU.top()   ) + 1,
-           box.right()  + max(bloatDist, bloatDistEolX) + max(max(halfwidth2planar, viaBoxL.left()  ), viaBoxU.left()  ) - 1,
-           box.top()    + max(bloatDist, bloatDistEolY) + max(max(halfwidth2planar, viaBoxL.bottom()), viaBoxU.bottom()) - 1);
-  gridGraph.getIdxBox(mIdx1, mIdx2, bx);
-  //if (!isInitDR()) {
-  //  cout <<" box " <<box <<" bloatDist " <<bloatDist <<" bx " <<bx <<endl;
-  //  cout <<" midx1/2 (" <<mIdx1.x() <<", " <<mIdx1.y() <<") ("
-  //                      <<mIdx2.x() <<", " <<mIdx2.y() <<") (" <<endl;
-  //}
-
-  frPoint pt;
-  frBox tmpBx;
-  frCoord dx, dy, prl;
-  frTransform xform;
-  frCoord reqDist = 0;
-  frCoord distSquare = 0;
-  int cnt = 0;
-  for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
-    for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
-      gridGraph.getPoint(pt, i, j);
-      xform.set(pt);
-      // planar
-      tmpBx.set(pt.x() - halfwidth2planar, pt.y() - halfwidth2planar,
-                pt.x() + halfwidth2planar, pt.y() + halfwidth2planar);
-      distSquare = box2boxDistSquare(box, tmpBx, dx, dy);
-      prl = max(dx, dy);
-      if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-        reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-        reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2planar), prl > 0 ? length1 : 0);
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-        reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2planar, prl > 0 ? length1 : 0);
-      }
-      if (distSquare < reqDist * reqDist) {
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostPlanar(i, j, z); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostPlanar(i, j, z); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostPlanar(i, j, z);
-            break;
-          case 3:
-            gridGraph.addShapeCostPlanar(i, j, z);
-            break;
-          default:
-            ;
-        }
-        //if (isAddPathCost) {
-        //  gridGraph.addDRCCostPlanar(i, j, z); // safe access
-        //} else {
-        //  gridGraph.subDRCCostPlanar(i, j, z); // safe access
-        //}
-        if (QUICKDRCTEST) {
-          cout <<"    (" <<i <<", " <<j <<", " <<z <<") minSpc planer" <<endl;
-        }
-        cnt++;
-      }
-      // viaL
-      if (viaDefL) {
-        tmpBx.set(viaBoxL);
-        tmpBx.transform(xform);
-        distSquare = box2boxDistSquare(box, tmpBx, dx, dy);
-        prl = max(dx, dy);
-        // curr is ps
-        if (isCurrPs) {
-          if (dx == 0 && dy > 0) {
-            prl = viaBoxL.right() - viaBoxL.left();
-          } else if (dx > 0 && dy == 0) {
-            prl = viaBoxL.top() - viaBoxL.bottom();
-          }
-        }
-        if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-          reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-          reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2viaL), prl);
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-          reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2viaL, prl);
-        }
-        if (distSquare < reqDist * reqDist) {
-          switch(type) {
-            case 0:
-              gridGraph.subDRCCostVia(i, j, z - 1);
-              break;
-            case 1:
-              gridGraph.addDRCCostVia(i, j, z - 1);
-              break;
-            case 2:
-              gridGraph.subShapeCostVia(i, j, z - 1);
-              break;
-            case 3:
-              gridGraph.addShapeCostVia(i, j, z - 1);
-              break;
-            default:
-              ;
-          }
-          //if (isAddPathCost) {
-          //  gridGraph.addDRCCostVia(i, j, z - 1);
-          //} else {
-          //  gridGraph.subDRCCostVia(i, j, z - 1);
-          //}
-          if (QUICKDRCTEST) {
-            cout <<"    (" <<i <<", " <<j <<", " <<z - 1 <<") U minSpc via" <<endl;
-          }
-        } else {
-          //modMinSpacingCostVia_eol(box, tmpBx, isAddPathCost, false, i, j, z);
-          modMinSpacingCostVia_eol(box, tmpBx, type, false, i, j, z);
-        }
-        //modMinSpacingCostVia_eol(box, tmpBx, isAddPathCost, false, i, j, z);
-      }
-      if (viaDefU) {
-        tmpBx.set(viaBoxU);
-        tmpBx.transform(xform);
-        distSquare = box2boxDistSquare(box, tmpBx, dx, dy);
-        prl = max(dx, dy);
-        // curr is ps
-        if (isCurrPs) {
-          if (dx == 0 && dy > 0) {
-            prl = viaBoxU.right() - viaBoxU.left();
-          } else if (dx > 0 && dy == 0) {
-            prl = viaBoxU.top() - viaBoxU.bottom();
-          }
-        }
-        if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-          reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-          reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2viaU), prl);
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-          reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2viaU, prl);
-        }
-        if (distSquare < reqDist * reqDist) {
-          switch(type) {
-            case 0:
-              gridGraph.subDRCCostVia(i, j, z);
-              break;
-            case 1:
-              gridGraph.addDRCCostVia(i, j, z);
-              break;
-            case 2:
-              gridGraph.subShapeCostVia(i, j, z); // safe access
-              break;
-            case 3:
-              gridGraph.addShapeCostVia(i, j, z); // safe access
-              break;
-            default:
-              ;
-          }
-          //if (isAddPathCost) {
-          //  gridGraph.addDRCCostVia(i, j, z);
-          //} else {
-          //  gridGraph.subDRCCostVia(i, j, z);
-          //}
-          if (QUICKDRCTEST) {
-            cout <<"    (" <<i <<", " <<j <<", " <<z <<") U minSpc via" <<endl;
-          }
-        } else {
-          //modMinSpacingCostVia_eol(box, tmpBx, isAddPathCost, true, i, j, z);
-          modMinSpacingCostVia_eol(box, tmpBx, type, true, i, j, z);
-        }
-        //modMinSpacingCostVia_eol(box, tmpBx, isAddPathCost, true, i, j, z);
-      }
-    }
-  }
-  //cout <<"planer mod " <<cnt <<" edges" <<endl;
-}
-
-/*inline*/ void FlexDRWorker::modMinSpacingCostVia_eol_helper(const frBox &box, const frBox &testBox, int type, bool isUpperVia,
-                                                          frMIdx i, frMIdx j, frMIdx z) {
-  if (testBox.overlaps(box, false)) {
-    if (isUpperVia) {
-      switch(type) {
-        case 0:
-          gridGraph.subDRCCostVia(i, j, z);
-          break;
-        case 1:
-          gridGraph.addDRCCostVia(i, j, z);
-          break;
-        case 2:
-          gridGraph.subShapeCostVia(i, j, z); // safe access
-          break;
-        case 3:
-          gridGraph.addShapeCostVia(i, j, z); // safe access
-          break;
-        default:
-          ;
-      }
-      //if (isAddPathCost) {
-      //  gridGraph.addDRCCostVia(i, j, z);
-      //} else {
-      //  gridGraph.subDRCCostVia(i, j, z);
-      //}
-      if (QUICKDRCTEST) {
-        cout <<"    (" <<i <<", " <<j <<", " <<z <<") U minSpc eol helper" <<endl;
-      }
-    } else {
-      switch(type) {
-        case 0:
-          gridGraph.subDRCCostVia(i, j, z - 1);
-          break;
-        case 1:
-          gridGraph.addDRCCostVia(i, j, z - 1);
-          break;
-        case 2:
-          gridGraph.subShapeCostVia(i, j, z - 1); // safe access
-          break;
-        case 3:
-          gridGraph.addShapeCostVia(i, j, z - 1); // safe access
-          break;
-        default:
-          ;
-      }
-      //if (isAddPathCost) {
-      //  gridGraph.addDRCCostVia(i, j, z - 1);
-      //} else {
-      //  gridGraph.subDRCCostVia(i, j, z - 1);
-      //}
-      if (QUICKDRCTEST) {
-        cout <<"    (" <<i <<", " <<j <<", " <<z - 1 <<") U minSpc eol helper" <<endl;
-      }
-    }
-  }
-}
-
-/*inline*/ void FlexDRWorker::modMinSpacingCostVia_eol(const frBox &box, const frBox &tmpBx, int type, bool isUpperVia,
-                                                   frMIdx i, frMIdx j, frMIdx z) {
-  auto lNum = gridGraph.getLayerNum(z);
-  frBox testBox;
-  if (getDesign()->getTech()->getLayer(lNum)->hasEolSpacing()) {
-    for (auto eolCon: getDesign()->getTech()->getLayer(lNum)->getEolSpacing()) {
-      auto eolSpace  = eolCon->getMinSpacing();
-      auto eolWidth  = eolCon->getEolWidth();
-      auto eolWithin = eolCon->getEolWithin();
-      // eol to up and down
-      if (tmpBx.right() - tmpBx.left() < eolWidth) {
-        testBox.set(tmpBx.left() - eolWithin, tmpBx.top(),               tmpBx.right() + eolWithin, tmpBx.top() + eolSpace);
-        //modMinSpacingCostVia_eol_helper(box, testBox, isAddPathCost, isUpperVia, i, j, z);
-        modMinSpacingCostVia_eol_helper(box, testBox, type, isUpperVia, i, j, z);
-
-        testBox.set(tmpBx.left() - eolWithin, tmpBx.bottom() - eolSpace, tmpBx.right() + eolWithin, tmpBx.bottom());
-        //modMinSpacingCostVia_eol_helper(box, testBox, isAddPathCost, isUpperVia, i, j, z);
-        modMinSpacingCostVia_eol_helper(box, testBox, type, isUpperVia, i, j, z);
-      }
-      // eol to left and right
-      if (tmpBx.top() - tmpBx.bottom() < eolWidth) {
-        testBox.set(tmpBx.right(),           tmpBx.bottom() - eolWithin, tmpBx.right() + eolSpace, tmpBx.top() + eolWithin);
-        //modMinSpacingCostVia_eol_helper(box, testBox, isAddPathCost, isUpperVia, i, j, z);
-        modMinSpacingCostVia_eol_helper(box, testBox, type, isUpperVia, i, j, z);
-
-        testBox.set(tmpBx.left() - eolSpace, tmpBx.bottom() - eolWithin, tmpBx.left(),             tmpBx.top() + eolWithin);
-        //modMinSpacingCostVia_eol_helper(box, testBox, isAddPathCost, isUpperVia, i, j, z);
-        modMinSpacingCostVia_eol_helper(box, testBox, type, isUpperVia, i, j, z);
-      }
-    }
-  }
+  });
 }
 
 void FlexDRWorker::modMinimumcutCostVia(const frBox &box, frMIdx z, int type, bool isUpperVia) {
@@ -701,70 +327,21 @@ void FlexDRWorker::modMinimumcutCostVia(const frBox &box, frMIdx z, int type, bo
             //auto sViaDef= apSVia[FlexMazeIdx(i, j, isUpperVia ? z : z - 1)];
             auto sViaDef = apSVia[FlexMazeIdx(i, j, isUpperVia ? z : z - 1)]->getAccessViaDef();
             sVia.setViaDef(sViaDef);
-            if (isUpperVia) {
-              sVia.getCutBBox(sViaBox);
-            } else {
-              sVia.getCutBBox(sViaBox);
-            }
+            sVia.getCutBBox(sViaBox);
             tmpBx.set(sViaBox);
             //continue;
           }
           tmpBx.transform(xform);
           box2boxDistSquareNew(box, tmpBx, dx, dy);
-          //prl = max(-dx, -dy);
-          if (!con->hasLength()) {
-            if (dx <= 0 && dy <= 0) {
-              ;
-            } else {
-              continue;
-            }
-          } else {
-            if (dx > 0 && dy > 0 && dx + dy < dist) {
-              ;
-            } else {
-              continue;
-            }
+          const bool violates = con->hasLength() ? dx > 0 && dy > 0 && dx + dy < dist
+                                                  : dx <= 0 && dy <= 0;
+          if (!violates) {
+            continue;
           }
-          if (isUpperVia) {
-            switch(type) {
-              case 0:
-                gridGraph.subDRCCostVia(i, j, z); // safe access
-                break;
-              case 1:
-                gridGraph.addDRCCostVia(i, j, z); // safe access
-                break;
-              case 2:
-                gridGraph.subShapeCostVia(i, j, z); // safe access
-                break;
-              case 3:
-                gridGraph.addShapeCostVia(i, j, z); // safe access
-                break;
-              default:
-                ;
-            }
-            if (QUICKDRCTEST) {
-              cout <<"    (" <<i <<", " <<j <<", " <<z <<") U minSpc via" <<endl;
-            }
-          } else {
-            switch(type) {
-              case 0:
-                gridGraph.subDRCCostVia(i, j, z - 1); // safe access
-                break;
-              case 1:
-                gridGraph.addDRCCostVia(i, j, z - 1); // safe access
-                break;
-              case 2:
-                gridGraph.subShapeCostVia(i, j, z - 1); // safe access
-                break;
-              case 3:
-                gridGraph.addShapeCostVia(i, j, z - 1); // safe access
-                break;
-              default:
-                ;
-            }
-            if (QUICKDRCTEST) {
-              cout <<"    (" <<i <<", " <<j <<", " <<z - 1 <<") U minSpc via" <<endl;
-            }
+          const auto viaZ = isUpperVia ? z : z - 1;
+          updateViaCost(gridGraph, type, i, j, viaZ);
+          if (QUICKDRCTEST) {
+            cout << "    (" << i << ", " << j << ", " << viaZ << ") U minSpc via" << endl;
           }
         }
       }
@@ -933,73 +510,23 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
       //   reqDist = 0;
       // }
       if (distSquare < reqDist * reqDist) {
-        if (isUpperVia) {
-          switch(type) {
-            case 0:
-              gridGraph.subDRCCostVia(i, j, z); // safe access
-              break;
-            case 1:
-              gridGraph.addDRCCostVia(i, j, z); // safe access
-              break;
-            case 2:
-              gridGraph.subShapeCostVia(i, j, z); // safe access
-              break;
-            case 3:
-              gridGraph.addShapeCostVia(i, j, z); // safe access
-              break;
-            default:
-              ;
-          }
-          //if (isAddPathCost) {
-          //  gridGraph.addDRCCostVia(i, j, z);
-          //} else {
-          //  gridGraph.subDRCCostVia(i, j, z);
-          //}
-          if (QUICKDRCTEST) {
-            cout <<"    (" <<i <<", " <<j <<", " <<z <<") U minSpc via" <<endl;
-          }
-        } else {
-          switch(type) {
-            case 0:
-              gridGraph.subDRCCostVia(i, j, z - 1); // safe access
-              break;
-            case 1:
-              gridGraph.addDRCCostVia(i, j, z - 1); // safe access
-              break;
-            case 2:
-              gridGraph.subShapeCostVia(i, j, z - 1); // safe access
-              break;
-            case 3:
-              gridGraph.addShapeCostVia(i, j, z - 1); // safe access
-              break;
-            default:
-              ;
-          }
-          //if (isAddPathCost) {
-          //  gridGraph.addDRCCostVia(i, j, z - 1);
-          //} else {
-          //  gridGraph.subDRCCostVia(i, j, z - 1);
-          //}
-          if (QUICKDRCTEST) {
-            cout <<"    (" <<i <<", " <<j <<", " <<z - 1 <<") U minSpc via" <<endl;
-          }
+        const auto viaZ = isUpperVia ? z : z - 1;
+        updateViaCost(gridGraph, type, i, j, viaZ);
+        if (QUICKDRCTEST) {
+          cout << "    (" << i << ", " << j << ", " << viaZ << ") U minSpc via" << endl;
         }
       }
       // eol, other obj to curr obj
-      //modMinSpacingCostVia_eol(box, tmpBx, isAddPathCost, isUpperVia, i, j, z);
-      modMinSpacingCostVia_eol(box, tmpBx, type, isUpperVia, i, j, z);
+      applyViaLineEnds(box, tmpBx, type, isUpperVia, i, j, z);
     }
   }
 
 }
 
-// eolType == 0: planer
-// eolType == 1: down
-// eolType == 2: up
-/*inline*/ void FlexDRWorker::modEolSpacingCost_helper(const frBox &testbox, frMIdx z, int type, int eolType) {
+void FlexDRWorker::applyLineEndWindow(const frBox& testbox, frMIdx z, int type, LineEndTarget target) {
   auto lNum = gridGraph.getLayerNum(z);
   frBox bx;
-  if (eolType == 0) {
+  if (target == LineEndTarget::planar) {
     // layer default width
     frCoord width2     = getDesign()->getTech()->getLayer(lNum)->getWidth();
     frCoord halfwidth2 = width2 / 2;
@@ -1009,11 +536,11 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
   } else {
     // default via dimension
     frViaDef* viaDef = nullptr;
-    if (eolType == 1) {
+    if (target == LineEndTarget::lowerVia) {
       viaDef = (lNum > getDesign()->getTech()->getBottomLayerNum()) ?
                getDesign()->getTech()->getLayer(lNum-1)->getDefaultViaDef() :
                nullptr;
-    } else if (eolType == 2) {
+    } else if (target == LineEndTarget::upperVia) {
       viaDef = (lNum < getDesign()->getTech()->getTopLayerNum()) ?
                getDesign()->getTech()->getLayer(lNum+1)->getDefaultViaDef() :
                nullptr;
@@ -1023,7 +550,7 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
     }
     frVia via(viaDef);
     frBox viaBox(0,0,0,0);
-    if (eolType == 2) { // upper via
+    if (target == LineEndTarget::upperVia) { // upper via
       via.getLayer1BBox(viaBox);
     } else {
       via.getLayer2BBox(viaBox);
@@ -1044,175 +571,45 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
 
   for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
     for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
-      if (eolType == 0) {
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostPlanar(i, j, z); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostPlanar(i, j, z); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostPlanar(i, j, z); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostPlanar(i, j, z); // safe access
-            break;
-          default:
-            ;
-        }
-        //if (isAddPathCost) {
-        //  gridGraph.addDRCCostPlanar(i, j, z); // safe access
-        //} else {
-        //  gridGraph.subDRCCostPlanar(i, j, z); // safe access
-        //}
+      if (target == LineEndTarget::planar) {
+        updatePlanarCost(gridGraph, type, i, j, z);
         if (QUICKDRCTEST) {
-          cout <<"    (" <<i <<", " <<j <<", " <<z <<") N eolSpc" <<endl;
+          cout << "    (" << i << ", " << j << ", " << z << ") N eolSpc" << endl;
         }
-      } else if (eolType == 1) {
-        if (gridGraph.isSVia(i, j, z - 1)) {
-          gridGraph.getPoint(pt, i, j);
-          auto sViaDef = apSVia[FlexMazeIdx(i, j, z - 1)]->getAccessViaDef();
-          sVia.setViaDef(sViaDef);
-          sVia.setOrigin(pt);
-          sVia.getLayer2BBox(sViaBox);
-          if (!sViaBox.overlaps(testbox, false)) {
-            continue;
-          }
-        }
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostVia(i, j, z - 1); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostVia(i, j, z - 1); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostVia(i, j, z - 1); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostVia(i, j, z - 1); // safe access
-            break;
-          default:
-            ;
-        }
-        //if (isAddPathCost) {
-        //  gridGraph.addDRCCostVia(i, j, z - 1); // safe access
-        //} else {
-        //  gridGraph.subDRCCostVia(i, j, z - 1); // safe access
-        //}
-        if (QUICKDRCTEST) {
-          cout <<"    (" <<i <<", " <<j <<", " <<z - 1 <<") U eolSpc" <<endl;
-        }
-      } else if (eolType == 2) {
-        if (gridGraph.isSVia(i, j, z)) {
-          gridGraph.getPoint(pt, i, j);
-          auto sViaDef = apSVia[FlexMazeIdx(i, j, z)]->getAccessViaDef();
-          sVia.setViaDef(sViaDef);
-          sVia.setOrigin(pt);
+        continue;
+      }
+
+      const bool upper = target == LineEndTarget::upperVia;
+      const auto viaZ = upper ? z : z - 1;
+      if (gridGraph.isSVia(i, j, viaZ)) {
+        gridGraph.getPoint(pt, i, j);
+        sVia.setViaDef(apSVia[FlexMazeIdx(i, j, viaZ)]->getAccessViaDef());
+        sVia.setOrigin(pt);
+        if (upper) {
           sVia.getLayer1BBox(sViaBox);
-          if (!sViaBox.overlaps(testbox, false)) {
-            continue;
-          }
+        } else {
+          sVia.getLayer2BBox(sViaBox);
         }
-        switch(type) {
-          case 0:
-            gridGraph.subDRCCostVia(i, j, z); // safe access
-            break;
-          case 1:
-            gridGraph.addDRCCostVia(i, j, z); // safe access
-            break;
-          case 2:
-            gridGraph.subShapeCostVia(i, j, z); // safe access
-            break;
-          case 3:
-            gridGraph.addShapeCostVia(i, j, z); // safe access
-            break;
-          default:
-            ;
+        if (!sViaBox.overlaps(testbox, false)) {
+          continue;
         }
-        //if (isAddPathCost) {
-        //  gridGraph.addDRCCostVia(i, j, z); // safe access
-        //} else {
-        //  gridGraph.subDRCCostVia(i, j, z); // safe access
-        //}
-        if (QUICKDRCTEST) {
-          cout <<"    (" <<i <<", " <<j <<", " <<z <<") U eolSpc" <<endl;
-        }
+      }
+      updateViaCost(gridGraph, type, i, j, viaZ);
+      if (QUICKDRCTEST) {
+        cout << "    (" << i << ", " << j << ", " << viaZ << ") U eolSpc" << endl;
       }
     }
   }
 }
 
-/*inline*/ void FlexDRWorker::modEolSpacingCost(const frBox &box, frMIdx z, int type, bool isSkipVia) {
-  auto lNum = gridGraph.getLayerNum(z);
-  frBox testBox;
-  if (getDesign()->getTech()->getLayer(lNum)->hasEolSpacing()) {
-    for (auto con: getDesign()->getTech()->getLayer(lNum)->getEolSpacing()) {
-      auto eolSpace  = con->getMinSpacing();
-      auto eolWidth  = con->getEolWidth();
-      auto eolWithin = con->getEolWithin();
-      // curr obj to other obj eol
-      //if (!isInitDR()) {
-      //  cout <<"eolSpace/within = " <<eolSpace <<" " <<eolWithin <<endl;
-      //}
-      // eol to up and down
-      if (box.right() - box.left() < eolWidth) {
-        testBox.set(box.left() - eolWithin, box.top(),               box.right() + eolWithin, box.top() + eolSpace);
-        //if (!isInitDR()) {
-        //  cout <<"  topBox " <<testBox <<endl;
-        //}
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 0);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 1);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 2);
-        modEolSpacingCost_helper(testBox, z, type, 0);
-        if (!isSkipVia) {
-          modEolSpacingCost_helper(testBox, z, type, 1);
-          modEolSpacingCost_helper(testBox, z, type, 2);
-        }
-        testBox.set(box.left() - eolWithin, box.bottom() - eolSpace, box.right() + eolWithin, box.bottom());
-        //if (!isInitDR()) {
-        //  cout <<"  bottomBox " <<testBox <<endl;
-        //}
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 0);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 1);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 2);
-        modEolSpacingCost_helper(testBox, z, type, 0);
-        if (!isSkipVia) {
-          modEolSpacingCost_helper(testBox, z, type, 1);
-          modEolSpacingCost_helper(testBox, z, type, 2);
-        }
-      }
-      // eol to left and right
-      if (box.top() - box.bottom() < eolWidth) {
-        testBox.set(box.right(),           box.bottom() - eolWithin, box.right() + eolSpace, box.top() + eolWithin);
-        //if (!isInitDR()) {
-        //  cout <<"  rightBox " <<testBox <<endl;
-        //}
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 0);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 1);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 2);
-        modEolSpacingCost_helper(testBox, z, type, 0);
-        if (!isSkipVia) {
-          modEolSpacingCost_helper(testBox, z, type, 1);
-          modEolSpacingCost_helper(testBox, z, type, 2);
-        }
-        testBox.set(box.left() - eolSpace, box.bottom() - eolWithin, box.left(),             box.top() + eolWithin);
-        //if (!isInitDR()) {
-        //  cout <<"  leftBox " <<testBox <<endl;
-        //}
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 0);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 1);
-        //modEolSpacingCost_helper(testBox, z, isAddPathCost, 2);
-        modEolSpacingCost_helper(testBox, z, type, 0);
-        if (!isSkipVia) {
-          modEolSpacingCost_helper(testBox, z, type, 1);
-          modEolSpacingCost_helper(testBox, z, type, 2);
-        }
-      }
-      // other obj to curr obj eol
+void FlexDRWorker::modEolSpacingCost(const frBox& box, frMIdx z, int type, bool skipVia) {
+  visitLineEnds(box, getTech()->getLayer(gridGraph.getLayerNum(z)), [&](const frBox& window) {
+    applyLineEndWindow(window, z, type, LineEndTarget::planar);
+    if (!skipVia) {
+      applyLineEndWindow(window, z, type, LineEndTarget::lowerVia);
+      applyLineEndWindow(window, z, type, LineEndTarget::upperVia);
     }
-  }
+  });
 }
 
 // forbid via if it would trigger violation
@@ -1299,7 +696,7 @@ void FlexDRWorker::modAdjCutSpacingCost_fixedObj(const frBox &origCutBox, frVia 
   }
 }
 
-/*inline*/ void FlexDRWorker::modCutSpacingCost(const frBox &box, frMIdx z, int type, bool isBlockage) {
+void FlexDRWorker::modCutSpacingCost(const frBox &box, frMIdx z, int type, bool isBlockage) {
   auto lNum = gridGraph.getLayerNum(z) + 1;
   if (!getDesign()->getTech()->getLayer(lNum)->hasCutSpacing()) {
     return;
@@ -1391,27 +788,7 @@ void FlexDRWorker::modAdjCutSpacingCost_fixedObj(const frBox &origCutBox, frVia 
             }
           }
           if (hasViol) {
-            switch(type) {
-              case 0:
-                gridGraph.subDRCCostVia(i, j, z); // safe access
-                break;
-              case 1:
-                gridGraph.addDRCCostVia(i, j, z); // safe access
-                break;
-              case 2:
-                gridGraph.subShapeCostVia(i, j, z); // safe access
-                break;
-              case 3:
-                gridGraph.addShapeCostVia(i, j, z); // safe access
-                break;
-              default:
-                ;
-            }
-            //if (isAddPathCost) {
-            //  gridGraph.addDRCCostVia(i, j, z);
-            //} else {
-            //  gridGraph.subDRCCostVia(i, j, z);
-            //}
+            updateViaCost(gridGraph, type, i, j, z);
             if (QUICKDRCTEST) {
               cout <<"    (" <<i <<", " <<j <<", " <<z <<") U cutSpc" <<endl;
             }
@@ -1423,7 +800,7 @@ void FlexDRWorker::modAdjCutSpacingCost_fixedObj(const frBox &origCutBox, frVia 
   }
 }
 
-/*inline*/ void FlexDRWorker::modInterLayerCutSpacingCost(const frBox &box, frMIdx z, int type, bool isUpperVia, bool isBlockage) {
+void FlexDRWorker::modInterLayerCutSpacingCost(const frBox &box, frMIdx z, int type, bool isUpperVia, bool isBlockage) {
   auto cutLayerNum1 = gridGraph.getLayerNum(z) + 1;
   auto cutLayerNum2 = isUpperVia ? cutLayerNum1 + 2 : cutLayerNum1 - 2;
   auto z2 = isUpperVia ? z + 1 : z - 1;
@@ -1502,27 +879,7 @@ void FlexDRWorker::modAdjCutSpacingCost_fixedObj(const frBox &origCutBox, frVia 
           hasViol = true;
         }
         if (hasViol) {
-          switch(type) {
-            case 0:
-              gridGraph.subDRCCostVia(i, j, z2); // safe access
-              break;
-            case 1:
-              gridGraph.addDRCCostVia(i, j, z2); // safe access
-              break;
-            case 2:
-              gridGraph.subShapeCostVia(i, j, z2); // safe access
-              break;
-            case 3:
-              gridGraph.addShapeCostVia(i, j, z2); // safe access
-              break;
-            default:
-              ;
-          }
-          //if (isAddPathCost) {
-          //  gridGraph.addDRCCostVia(i, j, z);
-          //} else {
-          //  gridGraph.subDRCCostVia(i, j, z);
-          //}
+          updateViaCost(gridGraph, type, i, j, z2);
           if (QUICKDRCTEST) {
           //if (true) {
             if (isUpperVia) {
@@ -1539,14 +896,14 @@ void FlexDRWorker::modAdjCutSpacingCost_fixedObj(const frBox &origCutBox, frVia 
 }
 
 void FlexDRWorker::addPathCost(drConnFig *connFig) {
-  modPathCost(connFig, 1);
+  modPathCost(connFig, addDrc);
 }
 
 void FlexDRWorker::subPathCost(drConnFig *connFig) {
-  modPathCost(connFig, 0);
+  modPathCost(connFig, removeDrc);
 }
 
-/*inline*/ void FlexDRWorker::modPathCost(drConnFig *connFig, int type) {
+void FlexDRWorker::modPathCost(drConnFig *connFig, int type) {
   if (connFig->typeId() == drcPathSeg) {
     auto obj = static_cast<drPathSeg*>(connFig);
     //auto net = obj->getNet();
@@ -1565,15 +922,10 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
     frBox box;
     obj->getBBox(box);
 
-    //modMinSpacingCostPlaner(net, box, bi.z(), isAddPathCost);
-    //modMinSpacingCostVia(box, bi.z(), isAddPathCost, true,  true);
-    //modMinSpacingCostVia(box, bi.z(), isAddPathCost, false, true);
-    modMinSpacingCostPlaner(box, bi.z(), type);
+    modMinSpacingCostPlanar(box, bi.z(), type);
     modMinSpacingCostVia(box, bi.z(), type, true,  true);
     modMinSpacingCostVia(box, bi.z(), type, false, true);
     modViaForbiddenThrough(bi, ei, type);
-    //modMinSpacingCost(net, box, bi.z(), isAddPathCost, true);
-    //modEolSpacingCost(box, bi.z(), isAddPathCost);
     // wrong way wire cannot have eol problem: (1) with via at end, then via will add eol cost; (2) with pref-dir wire, then not eol edge
     bool isHLayer = (getDesign()->getTech()->getLayer(gridGraph.getLayerNum(bi.z()))->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
     if (isHLayer == (bi.y() == ei.y())) {
@@ -1587,14 +939,9 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
     frBox box;
     obj->getBBox(box);
 
-    //modMinSpacingCostPlaner(net, box, zIdx, isAddPathCost);
-    //modMinSpacingCostVia(box, zIdx, isAddPathCost, true,  true);
-    //modMinSpacingCostVia(box, zIdx, isAddPathCost, false, true);
-    modMinSpacingCostPlaner(box, zIdx, type);
+    modMinSpacingCostPlanar(box, zIdx, type);
     modMinSpacingCostVia(box, zIdx, type, true,  true);
     modMinSpacingCostVia(box, zIdx, type, false, true);
-    //modMinSpacingCost(net, box, bi.z(), isAddPathCost, true);
-    //modEolSpacingCost(box, zIdx, isAddPathCost);
     modEolSpacingCost(box, zIdx, type);
   } else if (connFig->typeId() == drcVia) {
     auto obj = static_cast<drVia*>(connFig);
@@ -1615,26 +962,16 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
     frBox box;
     obj->getLayer1BBox(box); // assumes enclosure for via is always rectangle
 
-    //modMinSpacingCostPlaner(net, box, bi.z(), isAddPathCost);
-    //modMinSpacingCostVia(box, bi.z(), isAddPathCost, true,  false);
-    //modMinSpacingCostVia(box, bi.z(), isAddPathCost, false, false);
-    modMinSpacingCostPlaner(box, bi.z(), type);
+    modMinSpacingCostPlanar(box, bi.z(), type);
     modMinSpacingCostVia(box, bi.z(), type, true,  false);
     modMinSpacingCostVia(box, bi.z(), type, false, false);
-    //modMinSpacingCost(net, box, bi.z(), isAddPathCost, false);
-    //modEolSpacingCost(box, bi.z(), isAddPathCost);
     modEolSpacingCost(box, bi.z(), type);
 
     obj->getLayer2BBox(box); // assumes enclosure for via is always rectangle
 
-    //modMinSpacingCostPlaner(net, box, ei.z(), isAddPathCost);
-    //modMinSpacingCostVia(box, ei.z(), isAddPathCost, true,  false);
-    //modMinSpacingCostVia(box, ei.z(), isAddPathCost, false, false);
-    modMinSpacingCostPlaner(box, ei.z(), type);
+    modMinSpacingCostPlanar(box, ei.z(), type);
     modMinSpacingCostVia(box, ei.z(), type, true,  false);
     modMinSpacingCostVia(box, ei.z(), type, false, false);
-    //modMinSpacingCost(net, box, ei.z(), isAddPathCost, false);
-    //modEolSpacingCost(box, ei.z(), isAddPathCost);
     modEolSpacingCost(box, ei.z(), type);
 
     //obj->getCutBBox(box);
@@ -1647,7 +984,6 @@ void FlexDRWorker::subPathCost(drConnFig *connFig) {
         auto rect = static_cast<frRect*>(uFig.get());
         rect->getBBox(box);
         box.transform(xform);
-        //modCutSpacingCost(box, bi.z(), isAddPathCost);
         modCutSpacingCost(box, bi.z(), type);
         modInterLayerCutSpacingCost(box, bi.z(), type, true);
         modInterLayerCutSpacingCost(box, bi.z(), type, false);
