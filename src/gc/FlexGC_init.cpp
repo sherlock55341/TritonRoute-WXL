@@ -674,50 +674,38 @@ void FlexGCWorker::addMaxRectangle(gcNet* net, gcPin* pin, const gtl::rectangle_
   rectangle->setLayerNum(i);
   rectangle->addToPin(pin);
   rectangle->addToNet(net);
-  if (fixedMaxRectangles[i].find(make_pair(frPoint(gtl::xl(rect), gtl::yl(rect)), 
-                                           frPoint(gtl::xh(rect), gtl::yh(rect)))) != 
-      fixedMaxRectangles[i].end()) {
-    // fixed max rectangles
-    rectangle->setFixed(true);
-    //cntFixed++;
-  } else {
-    // route max rectangles
-    rectangle->setFixed(false);
-    //cntRoute++;
-  }
+  const frPoint lower(gtl::xl(rect), gtl::yl(rect));
+  const frPoint upper(gtl::xh(rect), gtl::yh(rect));
+  rectangle->setFixed(fixedMaxRectangles[i].count({lower, upper}) != 0);
   pin->addMaxRectangle(rectangle);
 }
 
 void FlexGCWorker::buildMaxRectangles(gcNet* net) {
-  //bool enableOutput = true;
-  //bool enableOutput = false;
-  int numLayers = getDesign()->getTech()->getLayers().size();
-  vector<set<pair<frPoint, frPoint> > > fixedMaxRectangles(numLayers);
-  // get all fixed max rectangles
+  const int numLayers = getDesign()->getTech()->getLayers().size();
+  vector<set<pair<frPoint, frPoint>>> fixedMaxRectangles(numLayers);
   collectFixedRectangles(net, fixedMaxRectangles);
-  
-  // gen all max rectangles
-  //int cntFixed = 0;
-  //int cntRoute = 0;
-  vector<gtl::rectangle_data<frCoord> > rects;
-  for (int i = 0; i < numLayers; i++) {
-    //bool flag     = (getDesign()->getTech()->getLayer(i)->getType() == frLayerTypeEnum::ROUTING);
-    //auto minWidth = getDesign()->getTech()->getLayer(i)->getWidth();
-    for (auto &pin: net->getPins(i)) {
-      rects.clear();
-      gtl::get_max_rectangles(rects, *(pin->getPolygon()));
-      for (auto &rect: rects) {
-        // <minwidth max rectangle filtered to match tool and reduce NSMet
-        //if (flag && (gtl::delta(rect, gtl::HORIZONTAL) < minWidth || gtl::delta(rect, gtl::VERTICAL) < minWidth)) {
-        //  continue;
-        //}
-        addMaxRectangle(net, pin.get(), rect, i, fixedMaxRectangles);
+
+  vector<gtl::rectangle_data<frCoord>> rectangles;
+  for (frLayerNum layer = 0; layer < numLayers; ++layer) {
+    for (const auto& pin : net->getPins(layer)) {
+      const auto& polygon = *pin->getPolygon();
+      // A four-vertex orthogonal ring with no holes has one maximal rectangle.
+      // Keep degenerate inputs on the general decomposition path.
+      if (polygon.size() == 4 && polygon.size_holes() == 0) {
+        gtl::rectangle_data<frCoord> bounds;
+        if (gtl::extents(bounds, polygon) && gtl::xl(bounds) < gtl::xh(bounds)
+            && gtl::yl(bounds) < gtl::yh(bounds)) {
+          addMaxRectangle(net, pin.get(), bounds, layer, fixedMaxRectangles);
+          continue;
+        }
+      }
+      rectangles.clear();
+      gtl::get_max_rectangles(rectangles, polygon);
+      for (const auto& rectangle : rectangles) {
+        addMaxRectangle(net, pin.get(), rectangle, layer, fixedMaxRectangles);
       }
     }
   }
-  //if (enableOutput) {
-  //  cout <<"#fixed/route max rectangles = " <<cntFixed <<"/" <<cntRoute <<endl;
-  //}
 }
 
 void FlexGCWorker::initNet(gcNet* net) {

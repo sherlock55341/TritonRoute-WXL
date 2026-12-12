@@ -277,7 +277,7 @@ if(BUILD_TESTING)
   foreach(test_name router_config_test geometry_transform_test region_query_shape_test region_query_figures_test
                     wavefront_priority_test maze_traceback_test clip_segment_test reroute_area_test
                     queue_checker_lifetime_test subnet_registration_test grid_cost_storage_test
-                    def_via_pattern_test lef58_spacing_test flute_reload_test)
+                    def_via_pattern_test lef58_spacing_test pin_rectangles_test flute_reload_test)
     add_executable(${test_name} tools/tests/${test_name}.cpp)
     target_link_libraries(${test_name} PRIVATE flexroutelib)
     add_test(NAME ${test_name} COMMAND ${test_name})
