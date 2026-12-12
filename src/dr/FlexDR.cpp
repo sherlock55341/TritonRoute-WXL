@@ -2,7 +2,7 @@
 /*
  * Copyright (c) 2019, The Regents of the University of California
  * All rights reserved.
- * 
+ *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
  *     * Redistributions of source code must retain the above copyright
@@ -13,7 +13,7 @@
  *     * Neither the name of the University nor the
  *       names of its contributors may be used to endorse or promote products
  *       derived from this software without specific prior written permission.
- * 
+ *
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
  * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
  * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
@@ -29,7 +29,6 @@
 #include <chrono>
 #include <fstream>
 #include <boost/io/ios_state.hpp>
-//#include <taskflow/taskflow.hpp>
 #include "dr/FlexDR.h"
 #include "io/io.h"
 #include "db/infra/frTime.h"
@@ -37,14 +36,6 @@
 
 using namespace std;
 using namespace fr;
-
-// std::chrono::duration<double> time_span_init(0);
-// std::chrono::duration<double> time_span_init0(0);
-// std::chrono::duration<double> time_span_init1(0);
-// std::chrono::duration<double> time_span_init2(0);
-// std::chrono::duration<double> time_span_init3(0);
-// std::chrono::duration<double> time_span_route(0);
-// std::chrono::duration<double> time_span_end(0);
 
 int FlexDRWorker::main() {
   using namespace std::chrono;
@@ -86,7 +77,7 @@ int FlexDRWorker::main() {
 
   if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
-    ss   <<"time (INIT/ROUTE/POST) " <<time_span0.count() <<" " 
+    ss   <<"time (INIT/ROUTE/POST) " <<time_span0.count() <<" "
                                      <<time_span1.count() <<" "
                                      <<time_span2.count() <<" "
                                      <<endl;
@@ -140,7 +131,7 @@ int FlexDRWorker::runBatch(FlexGridGraph::AStarStorage storage) {
 
   if (getDR()->getConfig().settings.verbose > 1) {
     stringstream ss;
-    ss   <<"time (INIT/ROUTE/POST) " <<time_span0.count() <<" " 
+    ss   <<"time (INIT/ROUTE/POST) " <<time_span0.count() <<" "
                                      <<time_span1.count() <<" "
                                      <<time_span2.count() <<" "
                                      <<endl;
@@ -219,7 +210,7 @@ void FlexDR::initGCell2BoundaryPin() {
           layerNum = ps->getLayerNum();
           // skip TA dummy segment
           if (ep.x() - bp.x() + ep.y() - bp.y() == 1 || ep.x() - bp.x() + ep.y() - bp.y() == 0) {
-            continue; 
+            continue;
           }
           frPoint idx1, idx2;
           getDesign()->getTopBlock()->getGCellIdx(bp, idx1);
@@ -272,10 +263,10 @@ void FlexDR::initGCell2BoundaryPin() {
                 frPoint boundaryPt(leftBound, bp.y());
                 gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
                 if (enableOutput) {
-                  cout << "init left boundary pin (" 
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", " 
+                  cout << "init left boundary pin ("
+                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
                        << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") " 
+                       << x <<", " <<y <<") "
                        << getTech()->getLayer(layerNum)->getName() <<" "
                        << string((net == nullptr) ? "null" : net->getName()) <<"\n";
                 }
@@ -284,10 +275,10 @@ void FlexDR::initGCell2BoundaryPin() {
                 frPoint boundaryPt(rightBound, ep.y());
                 gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
                 if (enableOutput) {
-                  cout << "init right boundary pin (" 
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", " 
+                  cout << "init right boundary pin ("
+                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
                        << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") " 
+                       << x <<", " <<y <<") "
                        << getTech()->getLayer(layerNum)->getName() <<" "
                        << string((net == nullptr) ? "null" : net->getName()) <<"\n";
                 }
@@ -336,10 +327,10 @@ void FlexDR::initGCell2BoundaryPin() {
                 frPoint boundaryPt(bp.x(), bottomBound);
                 gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
                 if (enableOutput) {
-                  cout << "init bottom boundary pin (" 
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", " 
+                  cout << "init bottom boundary pin ("
+                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
                        << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") " 
+                       << x <<", " <<y <<") "
                        << getTech()->getLayer(layerNum)->getName() <<" "
                        << string((net == nullptr) ? "null" : net->getName()) <<"\n";
                 }
@@ -348,10 +339,10 @@ void FlexDR::initGCell2BoundaryPin() {
                 frPoint boundaryPt(ep.x(), topBound);
                 gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
                 if (enableOutput) {
-                  cout << "init top boundary pin (" 
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", " 
+                  cout << "init top boundary pin ("
+                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
                        << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") " 
+                       << x <<", " <<y <<") "
                        << getTech()->getLayer(layerNum)->getName() <<" "
                        << string((net == nullptr) ? "null" : net->getName()) <<"\n";
                 }
@@ -365,1048 +356,6 @@ void FlexDR::initGCell2BoundaryPin() {
     }
   }
 }
-
-frCoord FlexDR::init_via2viaMinLen_minimumcut1(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2) {
-  if (!(viaDef1 && viaDef2)) {
-    //cout <<"hehehehe" <<endl;
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  //frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  bool isVia1Above = false;
-  frVia via1(viaDef1);
-  frBox viaBox1, cutBox1;
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-    isVia1Above = true;
-  } else {
-    via1.getLayer2BBox(viaBox1);
-    isVia1Above = false;
-  }
-  via1.getCutBBox(cutBox1);
-  auto width1    = viaBox1.width();
-  auto length1   = viaBox1.length();
-  //bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  bool isVia2Above = false;
-  frVia via2(viaDef2);
-  frBox viaBox2, cutBox2;
-  if (viaDef2->getLayer1Num() == lNum) {
-    via2.getLayer1BBox(viaBox2);
-    isVia2Above = true;
-  } else {
-    via2.getLayer2BBox(viaBox2);
-    isVia2Above = false;
-  }
-  via2.getCutBBox(cutBox2);
-  auto width2    = viaBox2.width();
-  auto length2   = viaBox2.length();
-  //bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
-
-  for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
-    //// two via enclsoure <= width, minimumcut rule not applied
-    //if (defaultWidth <= con->getWidth() && width1 <= con->getWidth() && width2 <= con->getWidth()) {
-    //  continue;
-    //}
-    //// skip if hasConnection but no via satisfies
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE &&
-    //    !isVia1Above && !isVia2Above) {
-    //  continue;
-    //}
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW &&
-    //    isVia1Above && isVia2Above) {
-    //  continue;
-    //}
-    // check via2cut to via1metal
-    // no length OR metal1 shape satisfies --> check via2
-    if ((!con->hasLength() || (con->hasLength() && length1 > con->getLength())) && 
-        width1 > con->getWidth()) {
-      bool checkVia2 = false;
-      if (!con->hasConnection()) {
-        checkVia2 = true;
-      } else {
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia2Above) {
-          checkVia2 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia2Above) {
-          checkVia2 = true;
-        }
-      }
-      if (!checkVia2) {
-        continue;
-      }
-      if (isH) {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox2.right() - 0 + 0 - viaBox1.left(), 
-                           viaBox1.right() - 0 + 0 - cutBox2.left()));
-      } else {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox2.top() - 0 + 0 - viaBox1.bottom(), 
-                           viaBox1.top() - 0 + 0 - cutBox2.bottom()));
-      }
-    } 
-    // check via1cut to via2metal
-    if ((!con->hasLength() || (con->hasLength() && length2 > con->getLength())) && 
-        width2 > con->getWidth()) {
-      bool checkVia1 = false;
-      if (!con->hasConnection()) {
-        checkVia1 = true;
-      } else {
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia1Above) {
-          checkVia1 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia1Above) {
-          checkVia1 = true;
-        }
-      }
-      if (!checkVia1) {
-        continue;
-      }
-      if (isH) {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox1.right() - 0 + 0 - viaBox2.left(), 
-                           viaBox2.right() - 0 + 0 - cutBox1.left()));
-      } else {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox1.top() - 0 + 0 - viaBox2.bottom(), 
-                           viaBox2.top() - 0 + 0 - cutBox1.bottom()));
-      }
-    }
-  }
-
-  return sol;
-}
-
-bool FlexDR::init_via2viaMinLen_minimumcut2(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2) {
-  if (!(viaDef1 && viaDef2)) {
-    return true;
-  }
-  // skip if same-layer via
-  if (viaDef1 == viaDef2) {
-    return true;
-  }
-
-  bool sol = true;
-
-  bool isVia1Above = false;
-  frVia via1(viaDef1);
-  frBox viaBox1, cutBox1;
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-    isVia1Above = true;
-  } else {
-    via1.getLayer2BBox(viaBox1);
-    isVia1Above = false;
-  }
-  via1.getCutBBox(cutBox1);
-  auto width1    = viaBox1.width();
-
-  bool isVia2Above = false;
-  frVia via2(viaDef2);
-  frBox viaBox2, cutBox2;
-  if (viaDef2->getLayer1Num() == lNum) {
-    via2.getLayer1BBox(viaBox2);
-    isVia2Above = true;
-  } else {
-    via2.getLayer2BBox(viaBox2);
-    isVia2Above = false;
-  }
-  via2.getCutBBox(cutBox2);
-  auto width2    = viaBox2.width();
-
-  for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
-    if (con->hasLength()) {
-      continue;
-    }
-    // check via2cut to via1metal
-    if (width1 > con->getWidth()) {
-      bool checkVia2 = false;
-      if (!con->hasConnection()) {
-        checkVia2 = true;
-      } else {
-        // has length rule
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia2Above) {
-          checkVia2 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia2Above) {
-          checkVia2 = true;
-        }
-      }
-      if (!checkVia2) {
-        continue;
-      }
-      sol = false;
-      break;
-    } 
-    // check via1cut to via2metal
-    if (width2 > con->getWidth()) {
-      bool checkVia1 = false;
-      if (!con->hasConnection()) {
-        checkVia1 = true;
-      } else {
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia1Above) {
-          checkVia1 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia1Above) {
-          checkVia1 = true;
-        }
-      }
-      if (!checkVia1) {
-        continue;
-      }
-      sol = false;
-      break;
-    }
-  }
-  return sol;
-}
-
-frCoord FlexDR::init_via2viaMinLen_minSpc(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2) {
-  if (!(viaDef1 && viaDef2)) {
-    //cout <<"hehehehehe" <<endl;
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  frVia via1(viaDef1);
-  frBox viaBox1;
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-  } else {
-    via1.getLayer2BBox(viaBox1);
-  }
-  auto width1    = viaBox1.width();
-  bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  frVia via2(viaDef2);
-  frBox viaBox2;
-  if (viaDef2->getLayer1Num() == lNum) {
-    via2.getLayer1BBox(viaBox2);
-  } else {
-    via2.getLayer2BBox(viaBox2);
-  }
-  auto width2    = viaBox2.width();
-  bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
-
-  frCoord reqDist = 0;
-  if (isVia1Fat && isVia2Fat) {
-    auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-    if (con) {
-      if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-        reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-        reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), min(prl1, prl2));
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-        reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, min(prl1, prl2));
-      }
-    }
-    if (isH) {
-      reqDist += max((viaBox1.right() - 0), (0 - viaBox1.left()));
-      reqDist += max((viaBox2.right() - 0), (0 - viaBox2.left()));
-    } else {
-      reqDist += max((viaBox1.top() - 0), (0 - viaBox1.bottom()));
-      reqDist += max((viaBox2.top() - 0), (0 - viaBox2.bottom()));
-    }
-    sol = max(sol, reqDist);
-  }
-
-  // check min len in layer2 if two vias are in same layer
-  if (viaDef1 != viaDef2) {
-    return sol;
-  }
-
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer2BBox(viaBox1);
-    lNum = lNum + 2;
-  } else {
-    via1.getLayer1BBox(viaBox1);
-    lNum = lNum - 2;
-  }
-  width1    = viaBox1.width();
-  prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-  reqDist   = 0;
-  auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-  if (con) {
-    if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-      reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), prl1);
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, prl1);
-    }
-  }
-  if (isH) {
-    reqDist += (viaBox1.right() - 0) + (0 - viaBox1.left());
-  } else {
-    reqDist += (viaBox1.top() - 0) + (0 - viaBox1.bottom());
-  }
-  sol = max(sol, reqDist);
-  
-  return sol;
-}
-
-void FlexDR::init_via2viaMinLen() {
-  bool enableOutput = false;
-  // bool enableOutput = true;
-  auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
-  auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    vector<frCoord> via2viaMinLenTmp(4, 0);
-    vector<bool>    via2viaZeroLen(4, true);
-    via2viaMinLen.push_back(make_pair(via2viaMinLenTmp, via2viaZeroLen));
-  }
-  // check prl
-  int i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-      //cout <<"d via found " <<downVia <<endl;
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-      //cout <<"u via found " <<upVia <<endl;
-    //} else {
-    //  cout <<"lNum=" <<lNum <<endl;
-    //  cout <<"topLayerNum=" <<getDesign()->getTech()->getTopLayerNum() <<endl;
-    }
-    //vector<frCoord> via2viaMinLenTmp(4, 0);
-    //cout <<"@@@0" <<endl;
-    (via2viaMinLen[i].first)[0] = max((via2viaMinLen[i].first)[0], init_via2viaMinLen_minSpc(lNum, downVia, downVia));
-    //cout <<"@@@1" <<endl;
-    (via2viaMinLen[i].first)[1] = max((via2viaMinLen[i].first)[1], init_via2viaMinLen_minSpc(lNum, downVia, upVia));
-    //cout <<"@@@2" <<endl;
-    (via2viaMinLen[i].first)[2] = max((via2viaMinLen[i].first)[2], init_via2viaMinLen_minSpc(lNum, upVia, downVia));
-    //cout <<"@@@3" <<endl;
-    (via2viaMinLen[i].first)[3] = max((via2viaMinLen[i].first)[3], init_via2viaMinLen_minSpc(lNum, upVia, upVia));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLen_minSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d, d2u, u2d, u2u) = (" 
-           <<(via2viaMinLen[i].first)[0] <<", "
-           <<(via2viaMinLen[i].first)[1] <<", "
-           <<(via2viaMinLen[i].first)[2] <<", "
-           <<(via2viaMinLen[i].first)[3] <<")" <<endl;
-    }
-    i++;
-  }
-
-  // check minimumcut
-  i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    vector<frCoord> via2viaMinLenTmp(4, 0);
-    //cout <<"@@@0" <<endl;
-    (via2viaMinLen[i].first)[0] = max((via2viaMinLen[i].first)[0], init_via2viaMinLen_minimumcut1(lNum, downVia, downVia));
-    //cout <<"@@@1" <<endl;
-    (via2viaMinLen[i].first)[1] = max((via2viaMinLen[i].first)[1], init_via2viaMinLen_minimumcut1(lNum, downVia, upVia));
-    //cout <<"@@@2" <<endl;
-    (via2viaMinLen[i].first)[2] = max((via2viaMinLen[i].first)[2], init_via2viaMinLen_minimumcut1(lNum, upVia, downVia));
-    //cout <<"@@@3" <<endl;
-    (via2viaMinLen[i].first)[3] = max((via2viaMinLen[i].first)[3], init_via2viaMinLen_minimumcut1(lNum, upVia, upVia));
-    (via2viaMinLen[i].second)[0] = (via2viaMinLen[i].second)[0] && init_via2viaMinLen_minimumcut2(lNum, downVia, downVia);
-    (via2viaMinLen[i].second)[1] = (via2viaMinLen[i].second)[1] && init_via2viaMinLen_minimumcut2(lNum, downVia, upVia);
-    (via2viaMinLen[i].second)[2] = (via2viaMinLen[i].second)[2] && init_via2viaMinLen_minimumcut2(lNum, upVia, downVia);
-    (via2viaMinLen[i].second)[3] = (via2viaMinLen[i].second)[3] && init_via2viaMinLen_minimumcut2(lNum, upVia, upVia);
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLen_minimumcut " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d, d2u, u2d, u2u) = (" 
-           <<(via2viaMinLen[i].first)[0] <<", "
-           <<(via2viaMinLen[i].first)[1] <<", "
-           <<(via2viaMinLen[i].first)[2] <<", "
-           <<(via2viaMinLen[i].first)[3] <<")" <<endl;
-      cout <<"initVia2ViaMinLen_minimumcut " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" zerolen (b, b, b, b) = (" 
-           <<(via2viaMinLen[i].second)[0] <<", "
-           <<(via2viaMinLen[i].second)[1] <<", "
-           <<(via2viaMinLen[i].second)[2] <<", "
-           <<(via2viaMinLen[i].second)[3] <<")" 
-           <<endl;
-    }
-    i++;
-  }
-}
-
-frCoord FlexDR::init_via2viaMinLenNew_minimumcut1(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
-  if (!(viaDef1 && viaDef2)) {
-    //cout <<"hehehehe" <<endl;
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  bool isCurrDirX = !isCurrDirY;
-  //frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  bool isVia1Above = false;
-  frVia via1(viaDef1);
-  frBox viaBox1, cutBox1;
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-    isVia1Above = true;
-  } else {
-    via1.getLayer2BBox(viaBox1);
-    isVia1Above = false;
-  }
-  via1.getCutBBox(cutBox1);
-  auto width1    = viaBox1.width();
-  auto length1   = viaBox1.length();
-  //bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  bool isVia2Above = false;
-  frVia via2(viaDef2);
-  frBox viaBox2, cutBox2;
-  if (viaDef2->getLayer1Num() == lNum) {
-    via2.getLayer1BBox(viaBox2);
-    isVia2Above = true;
-  } else {
-    via2.getLayer2BBox(viaBox2);
-    isVia2Above = false;
-  }
-  via2.getCutBBox(cutBox2);
-  auto width2    = viaBox2.width();
-  auto length2   = viaBox2.length();
-  //bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
-
-  for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
-    //// two via enclsoure <= width, minimumcut rule not applied
-    //if (defaultWidth <= con->getWidth() && width1 <= con->getWidth() && width2 <= con->getWidth()) {
-    //  continue;
-    //}
-    //// skip if hasConnection but no via satisfies
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE &&
-    //    !isVia1Above && !isVia2Above) {
-    //  continue;
-    //}
-    //if (con->hasConnection() && con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW &&
-    //    isVia1Above && isVia2Above) {
-    //  continue;
-    //}
-    // check via2cut to via1metal
-    // no length OR metal1 shape satisfies --> check via2
-    if ((!con->hasLength() || (con->hasLength() && length1 > con->getLength())) && 
-        width1 > con->getWidth()) {
-      bool checkVia2 = false;
-      if (!con->hasConnection()) {
-        checkVia2 = true;
-      } else {
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia2Above) {
-          checkVia2 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia2Above) {
-          checkVia2 = true;
-        }
-      }
-      if (!checkVia2) {
-        continue;
-      }
-      if (isCurrDirX) {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox2.right() - 0 + 0 - viaBox1.left(), 
-                           viaBox1.right() - 0 + 0 - cutBox2.left()));
-      } else {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox2.top() - 0 + 0 - viaBox1.bottom(), 
-                           viaBox1.top() - 0 + 0 - cutBox2.bottom()));
-      }
-    } 
-    // check via1cut to via2metal
-    if ((!con->hasLength() || (con->hasLength() && length2 > con->getLength())) && 
-        width2 > con->getWidth()) {
-      bool checkVia1 = false;
-      if (!con->hasConnection()) {
-        checkVia1 = true;
-      } else {
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isVia1Above) {
-          checkVia1 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isVia1Above) {
-          checkVia1 = true;
-        }
-      }
-      if (!checkVia1) {
-        continue;
-      }
-      if (isCurrDirX) {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox1.right() - 0 + 0 - viaBox2.left(), 
-                           viaBox2.right() - 0 + 0 - cutBox1.left()));
-      } else {
-        sol = max(sol, (con->hasLength() ? con->getDistance() : 0) + 
-                       max(cutBox1.top() - 0 + 0 - viaBox2.bottom(), 
-                           viaBox2.top() - 0 + 0 - cutBox1.bottom()));
-      }
-    }
-  }
-
-  return sol;
-}
-
-frCoord FlexDR::init_via2viaMinLenNew_minSpc(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
-  if (!(viaDef1 && viaDef2)) {
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  bool isCurrDirX = !isCurrDirY;
-  frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  frVia via1(viaDef1);
-  frBox viaBox1;
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-  } else {
-    via1.getLayer2BBox(viaBox1);
-  }
-  auto width1    = viaBox1.width();
-  bool isVia1Fat = isCurrDirX ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  auto prl1      = isCurrDirX ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  frVia via2(viaDef2);
-  frBox viaBox2;
-  if (viaDef2->getLayer1Num() == lNum) {
-    via2.getLayer1BBox(viaBox2);
-  } else {
-    via2.getLayer2BBox(viaBox2);
-  }
-  auto width2    = viaBox2.width();
-  bool isVia2Fat = isCurrDirX ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  auto prl2      = isCurrDirX ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
-
-  frCoord reqDist = 0;
-  if (isVia1Fat && isVia2Fat) {
-    auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-    if (con) {
-      if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-        reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-        reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), min(prl1, prl2));
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-        reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, min(prl1, prl2));
-      }
-    }
-    if (isCurrDirX) {
-      reqDist += max((viaBox1.right() - 0), (0 - viaBox1.left()));
-      reqDist += max((viaBox2.right() - 0), (0 - viaBox2.left()));
-    } else {
-      reqDist += max((viaBox1.top() - 0), (0 - viaBox1.bottom()));
-      reqDist += max((viaBox2.top() - 0), (0 - viaBox2.bottom()));
-    }
-    sol = max(sol, reqDist);
-  }
-
-  // check min len in layer2 if two vias are in same layer
-  if (viaDef1 != viaDef2) {
-    return sol;
-  }
-
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer2BBox(viaBox1);
-    lNum = lNum + 2;
-  } else {
-    via1.getLayer1BBox(viaBox1);
-    lNum = lNum - 2;
-  }
-  width1    = viaBox1.width();
-  prl1      = isCurrDirX ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-  reqDist   = 0;
-  auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-  if (con) {
-    if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-      reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), prl1);
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, prl1);
-    }
-  }
-  if (isCurrDirX) {
-    reqDist += (viaBox1.right() - 0) + (0 - viaBox1.left());
-  } else {
-    reqDist += (viaBox1.top() - 0) + (0 - viaBox1.bottom());
-  }
-  sol = max(sol, reqDist);
-  
-  return sol;
-}
-
-frCoord FlexDR::init_via2viaMinLenNew_cutSpc(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
-  if (!(viaDef1 && viaDef2)) {
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  //bool isCurrDirX = !isCurrDirY;
-  //frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  //bool isVia1Above = false;
-  frVia via1(viaDef1);
-  frBox viaBox1, cutBox1;
-  if (viaDef1->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-    //isVia1Above = true;
-  } else {
-    via1.getLayer2BBox(viaBox1);
-    //isVia1Above = false;
-  }
-  via1.getCutBBox(cutBox1);
-  //auto width1    = viaBox1.width();
-  //auto length1   = viaBox1.length();
-  //bool isVia1Fat = isH ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isH ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  //bool isVia2Above = false;
-  frVia via2(viaDef2);
-  frBox viaBox2, cutBox2;
-  if (viaDef2->getLayer1Num() == lNum) {
-    via2.getLayer1BBox(viaBox2);
-    //isVia2Above = true;
-  } else {
-    via2.getLayer2BBox(viaBox2);
-    //isVia2Above = false;
-  }
-  via2.getCutBBox(cutBox2);
-  //auto width2    = viaBox2.width();
-  //auto length2   = viaBox2.length();
-  //bool isVia2Fat = isH ? (viaBox2.top() - viaBox2.bottom() > defaultWidth) : (viaBox2.right() - viaBox2.left() > defaultWidth);
-  //auto prl2      = isH ? (viaBox2.top() - viaBox2.bottom()) : (viaBox2.right() - viaBox2.left());
-
-  // same layer (use samenet rule if exist, otherwise use diffnet rule)
-  if (viaDef1->getCutLayerNum() == viaDef2->getCutLayerNum()) {
-    auto samenetCons = getDesign()->getTech()->getLayer(viaDef1->getCutLayerNum())->getCutSpacing(true);
-    auto diffnetCons = getDesign()->getTech()->getLayer(viaDef1->getCutLayerNum())->getCutSpacing(false);
-    if (!samenetCons.empty()) {
-      // check samenet spacing rule if exists
-      for (auto con: samenetCons) {
-        if (con == nullptr) {
-          continue;
-        }
-        // filter rule, assuming default via will never trigger cutArea
-        if (con->hasSecondLayer() || con->isAdjacentCuts() || con->isParallelOverlap() || con->isArea() || !con->hasSameNet()) {
-          continue;
-        }
-        auto reqSpcVal = con->getCutSpacing();
-        if (!con->hasCenterToCenter()) {
-          reqSpcVal += isCurrDirY ? (cutBox1.top() - cutBox1.bottom()) : (cutBox1.right() - cutBox1.left());
-        }
-        sol = max(sol, reqSpcVal);
-      }
-    } else {
-      // check diffnet spacing rule
-      // filter rule, assuming default via will never trigger cutArea
-      for (auto con: diffnetCons) {
-        if (con == nullptr) {
-          continue;
-        }
-        if (con->hasSecondLayer() || con->isAdjacentCuts() || con->isParallelOverlap() || con->isArea() || con->hasSameNet()) {
-          continue;
-        }
-        auto reqSpcVal = con->getCutSpacing();
-        // std::cout << "  reqSpcVal = " << reqSpcVal << "\n";
-        if (!con->hasCenterToCenter()) {
-          reqSpcVal += isCurrDirY ? (cutBox1.top() - cutBox1.bottom()) : (cutBox1.right() - cutBox1.left());
-          // std::cout << "    updated reqSpcVal = " << reqSpcVal << "\n";
-        }
-        sol = max(sol, reqSpcVal);
-      }
-    }
-  // TODO: diff layer 
-  } else {
-    auto layerNum1 = viaDef1->getCutLayerNum();
-    auto layerNum2 = viaDef2->getCutLayerNum();
-    frCutSpacingConstraint* samenetCon = nullptr;
-    if (getDesign()->getTech()->getLayer(layerNum1)->hasInterLayerCutSpacing(layerNum2, true)) {
-      samenetCon = getDesign()->getTech()->getLayer(layerNum1)->getInterLayerCutSpacing(layerNum2, true);
-    }
-    if (getDesign()->getTech()->getLayer(layerNum2)->hasInterLayerCutSpacing(layerNum1, true)) {
-      if (samenetCon) {
-        cout <<"Warning: duplicate diff layer samenet cut spacing, skipping cut spacing from " 
-             <<layerNum2 <<" to " <<layerNum1 <<endl;
-      } else {
-        samenetCon = getDesign()->getTech()->getLayer(layerNum2)->getInterLayerCutSpacing(layerNum1, true);
-      }
-    }
-    if (samenetCon == nullptr) {
-      if (getDesign()->getTech()->getLayer(layerNum1)->hasInterLayerCutSpacing(layerNum2, false)) {
-        samenetCon = getDesign()->getTech()->getLayer(layerNum1)->getInterLayerCutSpacing(layerNum2, false);
-      }
-      if (getDesign()->getTech()->getLayer(layerNum2)->hasInterLayerCutSpacing(layerNum1, false)) {
-        if (samenetCon) {
-          cout <<"Warning: duplicate diff layer diffnet cut spacing, skipping cut spacing from " 
-               <<layerNum2 <<" to " <<layerNum1 <<endl;
-        } else {
-          samenetCon = getDesign()->getTech()->getLayer(layerNum2)->getInterLayerCutSpacing(layerNum1, false);
-        }
-      }
-    }
-    if (samenetCon) {
-      // filter rule, assuming default via will never trigger cutArea
-      auto reqSpcVal = samenetCon->getCutSpacing();
-      if (reqSpcVal == 0) {
-        ;
-      } else {
-        if (!samenetCon->hasCenterToCenter()) {
-          reqSpcVal += isCurrDirY ? (cutBox1.top() - cutBox1.bottom()) : (cutBox1.right() - cutBox1.left());
-        }
-      }
-      sol = max(sol, reqSpcVal);
-    }
-  }
-
-  return sol;
-}
-
-void FlexDR::init_via2viaMinLenNew() {
-  bool enableOutput = false;
-  // bool enableOutput = true;
-  auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
-  auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    vector<frCoord> via2viaMinLenTmp(8, 0);
-    via2viaMinLenNew.push_back(via2viaMinLenTmp);
-  }
-  // check prl
-  int i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2viaMinLenNew[i][0] = max(via2viaMinLenNew[i][0], init_via2viaMinLenNew_minSpc(lNum, downVia, downVia, false));
-    via2viaMinLenNew[i][1] = max(via2viaMinLenNew[i][1], init_via2viaMinLenNew_minSpc(lNum, downVia, downVia, true ));
-    via2viaMinLenNew[i][2] = max(via2viaMinLenNew[i][2], init_via2viaMinLenNew_minSpc(lNum, downVia, upVia,   false));
-    via2viaMinLenNew[i][3] = max(via2viaMinLenNew[i][3], init_via2viaMinLenNew_minSpc(lNum, downVia, upVia,   true ));
-    via2viaMinLenNew[i][4] = max(via2viaMinLenNew[i][4], init_via2viaMinLenNew_minSpc(lNum, upVia,   downVia, false));
-    via2viaMinLenNew[i][5] = max(via2viaMinLenNew[i][5], init_via2viaMinLenNew_minSpc(lNum, upVia,   downVia, true ));
-    via2viaMinLenNew[i][6] = max(via2viaMinLenNew[i][6], init_via2viaMinLenNew_minSpc(lNum, upVia,   upVia,   false));
-    via2viaMinLenNew[i][7] = max(via2viaMinLenNew[i][7], init_via2viaMinLenNew_minSpc(lNum, upVia,   upVia,   true ));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLenNew_minSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d-x, d2d-y, d2u-x, d2u-y, u2d-x, u2d-y, u2u-x, u2u-y) = (" 
-           <<via2viaMinLenNew[i][0] <<", "
-           <<via2viaMinLenNew[i][1] <<", "
-           <<via2viaMinLenNew[i][2] <<", "
-           <<via2viaMinLenNew[i][3] <<", "
-           <<via2viaMinLenNew[i][4] <<", "
-           <<via2viaMinLenNew[i][5] <<", "
-           <<via2viaMinLenNew[i][6] <<", "
-           <<via2viaMinLenNew[i][7] <<")" <<endl;
-    }
-    i++;
-  }
-
-  // check minimumcut
-  i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2viaMinLenNew[i][0] = max(via2viaMinLenNew[i][0], init_via2viaMinLenNew_minimumcut1(lNum, downVia, downVia, false));
-    via2viaMinLenNew[i][1] = max(via2viaMinLenNew[i][1], init_via2viaMinLenNew_minimumcut1(lNum, downVia, downVia, true ));
-    via2viaMinLenNew[i][2] = max(via2viaMinLenNew[i][2], init_via2viaMinLenNew_minimumcut1(lNum, downVia, upVia,   false));
-    via2viaMinLenNew[i][3] = max(via2viaMinLenNew[i][3], init_via2viaMinLenNew_minimumcut1(lNum, downVia, upVia,   true ));
-    via2viaMinLenNew[i][4] = max(via2viaMinLenNew[i][4], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   downVia, false));
-    via2viaMinLenNew[i][5] = max(via2viaMinLenNew[i][5], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   downVia, true ));
-    via2viaMinLenNew[i][6] = max(via2viaMinLenNew[i][6], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   upVia,   false));
-    via2viaMinLenNew[i][7] = max(via2viaMinLenNew[i][7], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   upVia,   true ));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLenNew_minimumcut " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d-x, d2d-y, d2u-x, d2u-y, u2d-x, u2d-y, u2u-x, u2u-y) = (" 
-           <<via2viaMinLenNew[i][0] <<", "
-           <<via2viaMinLenNew[i][1] <<", "
-           <<via2viaMinLenNew[i][2] <<", "
-           <<via2viaMinLenNew[i][3] <<", "
-           <<via2viaMinLenNew[i][4] <<", "
-           <<via2viaMinLenNew[i][5] <<", "
-           <<via2viaMinLenNew[i][6] <<", "
-           <<via2viaMinLenNew[i][7] <<")" <<endl;
-    }
-    i++;
-  }
-
-  // check cut spacing
-  i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2viaMinLenNew[i][0] = max(via2viaMinLenNew[i][0], init_via2viaMinLenNew_cutSpc(lNum, downVia, downVia, false));
-    via2viaMinLenNew[i][1] = max(via2viaMinLenNew[i][1], init_via2viaMinLenNew_cutSpc(lNum, downVia, downVia, true ));
-    via2viaMinLenNew[i][2] = max(via2viaMinLenNew[i][2], init_via2viaMinLenNew_cutSpc(lNum, downVia, upVia,   false));
-    via2viaMinLenNew[i][3] = max(via2viaMinLenNew[i][3], init_via2viaMinLenNew_cutSpc(lNum, downVia, upVia,   true ));
-    via2viaMinLenNew[i][4] = max(via2viaMinLenNew[i][4], init_via2viaMinLenNew_cutSpc(lNum, upVia,   downVia, false));
-    via2viaMinLenNew[i][5] = max(via2viaMinLenNew[i][5], init_via2viaMinLenNew_cutSpc(lNum, upVia,   downVia, true ));
-    via2viaMinLenNew[i][6] = max(via2viaMinLenNew[i][6], init_via2viaMinLenNew_cutSpc(lNum, upVia,   upVia,   false));
-    via2viaMinLenNew[i][7] = max(via2viaMinLenNew[i][7], init_via2viaMinLenNew_cutSpc(lNum, upVia,   upVia,   true ));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLenNew_cutSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d-x, d2d-y, d2u-x, d2u-y, u2d-x, u2d-y, u2u-x, u2u-y) = (" 
-           <<via2viaMinLenNew[i][0] <<", "
-           <<via2viaMinLenNew[i][1] <<", "
-           <<via2viaMinLenNew[i][2] <<", "
-           <<via2viaMinLenNew[i][3] <<", "
-           <<via2viaMinLenNew[i][4] <<", "
-           <<via2viaMinLenNew[i][5] <<", "
-           <<via2viaMinLenNew[i][6] <<", "
-           <<via2viaMinLenNew[i][7] <<")" <<endl;
-    }
-    i++;
-  }
-
-}
-
-void FlexDR::init_halfViaEncArea() {
-  auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
-  auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
-  //vector<frCoord> via2viaMinLenTmp(4, 0);
-  for (int i = bottomLayerNum; i <= topLayerNum; i++) {
-    if (getDesign()->getTech()->getLayer(i)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    if (i + 1 <= topLayerNum && getDesign()->getTech()->getLayer(i + 1)->getType() == frLayerTypeEnum::CUT) {
-      auto viaDef = getTech()->getLayer(i + 1)->getDefaultViaDef();
-      frVia via(viaDef);
-      frBox layer1Box;
-      frBox layer2Box;
-      via.getLayer1BBox(layer1Box);
-      via.getLayer2BBox(layer2Box);
-      auto layer1HalfArea = layer1Box.width() * layer1Box.length() / 2;
-      auto layer2HalfArea = layer2Box.width() * layer2Box.length() / 2;
-      // cout <<"z = " <<zCoords.size() <<" " <<"layer1/2HalfArea = " <<layer1HalfArea <<"/" <<layer2HalfArea <<endl;
-      halfViaEncArea.push_back(make_pair(layer1HalfArea, layer2HalfArea));
-    } else {
-      halfViaEncArea.push_back(make_pair(0,0));
-    }
-    //via2viaMinLen.push_back(via2viaMinLenTmp);
-  }
-  //init_via2ViaMinLen();
-}
-
-
-
-frCoord FlexDR::init_via2turnMinLen_minSpc(frLayerNum lNum, frViaDef* viaDef, bool isCurrDirY) {
-  if (!viaDef) {
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  bool isCurrDirX = !isCurrDirY;
-  frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  frVia via1(viaDef);
-  frBox viaBox1;
-  if (viaDef->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-  } else {
-    via1.getLayer2BBox(viaBox1);
-  }
-  auto width1    = viaBox1.width();
-  bool isVia1Fat = isCurrDirX ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  auto prl1      = isCurrDirX ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  frCoord reqDist = 0;
-  if (isVia1Fat) {
-    auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-    if (con) {
-      if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-        reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-        reqDist = static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, defaultWidth), prl1);
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-        reqDist = static_cast<frSpacingTableTwConstraint*>(con)->find(width1, defaultWidth, prl1);
-      }
-    }
-    if (isCurrDirX) {
-      reqDist += max((viaBox1.right() - 0), (0 - viaBox1.left()));
-      reqDist += defaultWidth;
-    } else {
-      reqDist += max((viaBox1.top() - 0), (0 - viaBox1.bottom()));
-      reqDist += defaultWidth;
-    }
-    sol = max(sol, reqDist);
-  }
-
-  return sol;
-}
-
-frCoord FlexDR::init_via2turnMinLen_minStp(frLayerNum lNum, frViaDef* viaDef, bool isCurrDirY) {
-  if (!viaDef) {
-    return 0;
-  }
-
-  frCoord sol = 0;
-
-  // check min len in lNum assuming pre dir routing
-  //bool isH = (getDesign()->getTech()->getLayer(lNum)->getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  bool isCurrDirX = !isCurrDirY;
-  frCoord defaultWidth = getDesign()->getTech()->getLayer(lNum)->getWidth();
-
-  frVia via1(viaDef);
-  frBox viaBox1;
-  if (viaDef->getLayer1Num() == lNum) {
-    via1.getLayer1BBox(viaBox1);
-  } else {
-    via1.getLayer2BBox(viaBox1);
-  }
-  //auto width1    = viaBox1.width();
-  bool isVia1Fat = isCurrDirX ? (viaBox1.top() - viaBox1.bottom() > defaultWidth) : (viaBox1.right() - viaBox1.left() > defaultWidth);
-  //auto prl1      = isCurrDirX ? (viaBox1.top() - viaBox1.bottom()) : (viaBox1.right() - viaBox1.left());
-
-  frCoord reqDist = 0;
-  if (isVia1Fat) {
-    auto con = getDesign()->getTech()->getLayer(lNum)->getMinStepConstraint();
-    if (con && con->hasMaxEdges()) { // currently only consider maxedge violation
-      reqDist = con->getMinStepLength();
-      if (isCurrDirX) {
-        reqDist += max((viaBox1.right() - 0), (0 - viaBox1.left()));
-        reqDist += defaultWidth;
-      } else {
-        reqDist += max((viaBox1.top() - 0), (0 - viaBox1.bottom()));
-        reqDist += defaultWidth;
-      }
-      sol = max(sol, reqDist);
-    }
-  }
-  return sol;
-}
-
-
-void FlexDR::init_via2turnMinLen() {
-  bool enableOutput = false;
-  // bool enableOutput = true;
-  auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
-  auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    vector<frCoord> via2turnMinLenTmp(4, 0);
-    via2turnMinLen.push_back(via2turnMinLenTmp);
-  }
-  // check prl
-  int i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2turnMinLen[i][0] = max(via2turnMinLen[i][0], init_via2turnMinLen_minSpc(lNum, downVia, false));
-    via2turnMinLen[i][1] = max(via2turnMinLen[i][1], init_via2turnMinLen_minSpc(lNum, downVia, true));
-    via2turnMinLen[i][2] = max(via2turnMinLen[i][2], init_via2turnMinLen_minSpc(lNum, upVia, false));
-    via2turnMinLen[i][3] = max(via2turnMinLen[i][3], init_via2turnMinLen_minSpc(lNum, upVia, true));
-    if (enableOutput) {
-      cout <<"initVia2TurnMinLen_minSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (down->x->y, down->y->x, up->x->y, up->y->x) = (" 
-           <<via2turnMinLen[i][0] <<", "
-           <<via2turnMinLen[i][1] <<", "
-           <<via2turnMinLen[i][2] <<", "
-           <<via2turnMinLen[i][3] <<")" <<endl;
-    }
-    i++;
-  }
-
-  // check minstep
-  i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    vector<frCoord> via2turnMinLenTmp(4, 0);
-    via2turnMinLen[i][0] = max(via2turnMinLen[i][0], init_via2turnMinLen_minStp(lNum, downVia, false));
-    via2turnMinLen[i][1] = max(via2turnMinLen[i][1], init_via2turnMinLen_minStp(lNum, downVia, true));
-    via2turnMinLen[i][2] = max(via2turnMinLen[i][2], init_via2turnMinLen_minStp(lNum, upVia, false));
-    via2turnMinLen[i][3] = max(via2turnMinLen[i][3], init_via2turnMinLen_minStp(lNum, upVia, true));
-    if (enableOutput) {
-      cout <<"initVia2TurnMinLen_minstep " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (down->x->y, down->y->x, up->x->y, up->y->x) = (" 
-           <<via2turnMinLen[i][0] <<", "
-           <<via2turnMinLen[i][1] <<", "
-           <<via2turnMinLen[i][2] <<", "
-           <<via2turnMinLen[i][3] <<")" <<endl;
-    }
-    i++;
-  }
-}
-
-
 
 void FlexDR::init() {
   frTime t;
@@ -1457,347 +406,22 @@ map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> FlexDR::initDR_m
   return bp;
 }
 
-void FlexDR::initDR(int size, bool enableDRC) {
-  bool TEST = false;
-  // bool TEST = true;
-  //cout <<"sizeof listiter   = " <<sizeof(frListIter<frPathSeg>) <<endl;
-  //cout <<"sizeof raw ptr    = " <<sizeof(frPathSeg*) <<endl;
-  //cout <<"sizeof unique ptr = " <<sizeof(unique_ptr<frPathSeg>) <<endl;
-  //cout <<"sizeof shared_ptr = " <<sizeof(shared_ptr<frPathSeg>) <<endl;
-  //exit(0);
-
-  //FlexGridGraph gg(getTech(), getDesign());
-  ////frBox testBBox(225000, 228100, 228000, 231100); // net1702 in ispd19_test1
-  //frBox testBBox(0, 0, 2000, 2000); // net1702 in ispd19_test1
-  ////gg.setBBox(testBBox);
-  //gg.init(testBBox);
-  //gg.print();
-  //exit(1);
-
-  frTime t;
-
-  if (config.settings.verbose > 0) {
-    cout <<endl <<"start initial detail routing ..." <<endl;
-  }
-  frBox dieBox;
-  getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
-
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
-  auto &xgp = gCellPatterns.at(0);
-  auto &ygp = gCellPatterns.at(1);
-
-  int cnt = 0;
-  int tot = (((int)xgp.getCount() - 1) / size + 1) * (((int)ygp.getCount() - 1) / size + 1);
-  int prev_perc = 0;
-  bool isExceed = false;
-
-  int numQuickMarkers = 0;
-  if (TEST) {
-    //FlexDRWorker worker(getDesign());
-    FlexDRWorker worker(this);
-    //frBox routeBox;
-    //routeBox.set(0*2000, 0*2000, 1*2000, 1*2000);
-    //frCoord xl = 21 * 2000;
-    //frCoord yl = 42 * 2000;
-    frCoord xl = 241.92 * 2000;
-    frCoord yl = 241.92 * 2000;
-    //frCoord xh = 129 * 2000;
-    //frCoord yh = 94.05 * 2000;
-    frPoint idx;
-    getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    if (config.settings.verbose > 1) {
-      cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
-    }
-    //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
-    frBox routeBox1;
-    getDesign()->getTopBlock()->getGCellBox(frPoint(idx.x(), idx.y()), routeBox1);
-    frBox routeBox2;
-    getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, idx.x() + size-1), 
-                                                    min((int)ygp.getCount(), idx.y() + size-1)), routeBox2);
-    frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
-    auto bp = initDR_mergeBoundaryPin(idx.x(), idx.y(), size, routeBox);
-    //routeBox.set(129*2000, 94.05*2000, 132*2000, 96.9*2000);
-    worker.setRouteBox(routeBox);
-    frBox extBox;
-    routeBox.bloat(2000, extBox);
-    frBox drcBox;
-    routeBox.bloat(500, drcBox);
-    worker.setRouteBox(routeBox);
-    worker.setExtBox(extBox);
-    worker.setDrcBox(drcBox);
-    worker.setFollowGuide(false);
-    worker.setCost(DRCCOST, 0, 0, 0);
-    //int i = (129   * 2000 - xgp.getStartCoord()) / xgp.getSpacing();
-    //int j = (94.05 * 2000 - ygp.getStartCoord()) / ygp.getSpacing();
-    //worker.setDRIter(0, gcell2BoundaryPin[idx.x()][idx.y()]);
-    worker.setDRIter(0, bp);
-    worker.setEnableDRC(enableDRC);
-    //worker.setTest(true);
-    worker.main();
-    cout <<"done"  <<endl <<flush;
-    /*
-    {
-    //FlexDRWorker worker(getDesign());
-    FlexDRWorker worker(this);
-    //frBox routeBox;
-    //routeBox.set(0*2000, 0*2000, 1*2000, 1*2000);
-    frCoord xl = 84 * 2000;
-    frCoord yl = 0 * 2000;
-    //frCoord xh = 129 * 2000;
-    //frCoord yh = 94.05 * 2000;
-    frPoint idx;
-    getDesign()->getTopBlock()->getGCellIdx(frPoint(xl, yl), idx);
-    if (config.settings.verbose > 1) {
-      cout <<"(i,j) = (" <<idx.x() <<", " <<idx.y() <<")" <<endl;
-    }
-    //getDesign()->getTopBlock()->getGCellBox(idx, routeBox);
-    frBox routeBox1;
-    getDesign()->getTopBlock()->getGCellBox(frPoint(idx.x(), idx.y()), routeBox1);
-    frBox routeBox2;
-    getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, idx.x() + size-1), 
-                                                    min((int)ygp.getCount(), idx.y() + size-1)), routeBox2);
-    frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
-    auto bp = initDR_mergeBoundaryPin(idx.x(), idx.y(), size, routeBox);
-    //routeBox.set(129*2000, 94.05*2000, 132*2000, 96.9*2000);
-    worker.setRouteBox(routeBox);
-    frBox extBox;
-    routeBox.bloat(1000, extBox);
-    frBox drcBox;
-    routeBox.bloat(500, drcBox);
-    worker.setRouteBox(routeBox);
-    worker.setExtBox(extBox);
-    worker.setDrcBox(drcBox);
-    worker.setFollowGuide(false);
-    worker.setCost(DRCCOST, 0, 0, 0);
-    //int i = (129   * 2000 - xgp.getStartCoord()) / xgp.getSpacing();
-    //int j = (94.05 * 2000 - ygp.getStartCoord()) / ygp.getSpacing();
-    //worker.setDRIter(0, gcell2BoundaryPin[idx.x()][idx.y()]);
-    worker.setDRIter(0, bp);
-    worker.setEnableDRC(enableDRC);
-    //worker.setTest(true);
-    worker.main();
-    cout <<"done"  <<endl <<flush;
-    }
-    */
-  /*} else if (config.settings.threads == 1) {
-    //vector<FlexDRWorker> workers;
-    int cnt = 0;
-    //int tot = (int)xgp.getCount() * (int)ygp.getCount();
-    int tot = (((int)xgp.getCount() - 1) / size + 1) * (((int)ygp.getCount() - 1) / size + 1);
-    int prev_perc = 0;
-    bool isExceed = false;
-    for (int i = 0; i < (int)xgp.getCount(); i += size) {
-      for (int j = 0; j < (int)ygp.getCount(); j += size) {
-    //for (int i = 310; i < 330; i++) {
-    //  for (int j = 300; j < 320; j++) {
-        //FlexDRWorker worker(getDesign());
-        FlexDRWorker worker(this);
-        frBox routeBox1;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(i, j), routeBox1);
-        frBox routeBox2;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + size-1), 
-                                                        min((int)ygp.getCount(), j + size-1)), routeBox2);
-        //frBox routeBox;
-        frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
-        //getDesign()->getTopBlock()->getGCellBox(frPoint(i, j), routeBox);
-        //if (!(routeBox.left()   >= 504 * 2000  && routeBox.right() <= 525*2000 &&
-        //    routeBox.bottom() >= 538.65*2000 && routeBox.top()   <= 558.6*2000)) {
-        //  continue;
-        //}
-        frBox extBox;
-        routeBox.bloat(2000, extBox);
-        frBox drcBox;
-        routeBox.bloat(500, drcBox);
-        worker.setRouteBox(routeBox);
-        worker.setExtBox(extBox);
-        worker.setDrcBox(drcBox);
-        //workers.push_back(worker);
-        //worker.setDRIter(0, &gcell2BoundaryPin[i][j]);
-        auto bp = initDR_mergeBoundaryPin(i, j, size, routeBox);
-        worker.setDRIter(0, bp);
-        // set boundary pin
-        worker.setEnableDRC(enableDRC);
-        worker.setFollowGuide(false);
-        //worker.setFollowGuide(true);
-        worker.setCost(DRCCOST, 0, 0, 0);
-        worker.main();
-        numQuickMarkers += worker.getNumQuickMarkers();
-        //cout <<"i/j = " <<i <<", " <<j <<endl;
-        cnt++;
-        if (config.settings.verbose > 0) {
-          if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1) {
-            if (prev_perc == 0 && t.isExceed(0)) {
-              isExceed = true;
-            }
-            prev_perc += 10;
-            //if (true) {
-            if (isExceed) {
-              if (enableDRC) {
-                cout <<"    completing " <<prev_perc <<"% with " <<getDesign()->getTopBlock()->getNumMarkers() <<" violations" <<endl;
-              } else {
-                cout <<"    completing " <<prev_perc <<"% with " <<numQuickMarkers <<" quick violations" <<endl;
-              }
-              cout <<"    " <<t <<endl <<flush;
-            }
-          }
-        }
-        //if (cnt % 10000 == 0) {
-        //  cout <<"    complete " <<cnt <<"/" <<tot <<endl;
-        //  cout <<"    " <<t <<endl;
-        //  //cout <<"  completing XX% with YY violations" <<endl;
-        //  //cout <<"  elapsed time = 00:04:55, memory = ZZZZ.ZZ (MB)" <<endl;
-        //}
-      }
-    } 
-    checkConnectivity();*/
-  } else {
-    vector<unique_ptr<FlexDRWorker> > uworkers;
-    int batchStepX, batchStepY;
-
-    getBatchInfo(batchStepX, batchStepY);
-    // batchSizeX = ((int)xgp.getCount() / size + 1) / batchStepX + 1;
-    // batchSizeY = ((int)ygp.getCount() / size + 1) / batchStepY + 1;
-
-    // vector<vector<FlexDRWorker*> > workers(batchStepX * batchStepY, vector<FlexDRWorker*>(batchSizeX * batchSizeY, nullptr));
-
-    vector<vector<vector<unique_ptr<FlexDRWorker> > > > workers(batchStepX * batchStepY);
-
-    int xIdx = 0, yIdx = 0;
-    // sequential init
-    for (int i = 0; i < (int)xgp.getCount(); i += size) {
-      for (int j = 0; j < (int)ygp.getCount(); j += size) {
-        auto worker = make_unique<FlexDRWorker>(this);
-        frBox routeBox1;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(i, j), routeBox1);
-        frBox routeBox2;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + size-1), 
-                                                        min((int)ygp.getCount(), j + size-1)), routeBox2);
-        //frBox routeBox;
-        frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
-        frBox extBox;
-        routeBox.bloat(MTSAFEDIST, extBox);
-        frBox drcBox;
-        routeBox.bloat(DRCSAFEDIST, drcBox);
-        worker->setRouteBox(routeBox);
-        worker->setExtBox(extBox);
-        worker->setDrcBox(drcBox);
-
-        auto bp = initDR_mergeBoundaryPin(i, j, size, routeBox);
-        worker->setDRIter(0, bp);
-        // set boundary pin
-        worker->setEnableDRC(enableDRC);
-        worker->setFollowGuide(false);
-        //worker->setFollowGuide(true);
-        worker->setCost(DRCCOST, 0, 0, 0);
-        // int workerIdx = xIdx * batchSizeY + yIdx;
-        int batchIdx = (xIdx % batchStepX) * batchStepY + yIdx % batchStepY;
-        // workers[batchIdx][workerIdx] = worker;
-        if (workers[batchIdx].empty() || (int)workers[batchIdx].back().size() >= BATCHSIZE) {
-          workers[batchIdx].push_back(vector<unique_ptr<FlexDRWorker> >());
-        }
-        workers[batchIdx].back().push_back(std::move(worker));
-
-        yIdx++;
-      }
-      yIdx = 0;
-      xIdx++;
-    }
-
-    omp_set_num_threads(config.settings.threads);
-
-    // parallel execution
-    for (auto &workerBatch: workers) {
-      for (auto &workersInBatch: workerBatch) {
-        // multi thread
-        #pragma omp parallel for schedule(dynamic)
-        for (int i = 0; i < (int)workersInBatch.size(); i++) {
-          workersInBatch[i]->routeBatch();
-          #pragma omp critical 
-          {
-            cnt++;
-            if (config.settings.verbose > 0) {
-              if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1 && prev_perc < 90) {
-                if (prev_perc == 0 && t.isExceed(0)) {
-                  isExceed = true;
-                }
-                prev_perc += 10;
-                //if (true) {
-                if (isExceed) {
-                  if (enableDRC) {
-                    cout <<"    completing " <<prev_perc <<"% with " <<getDesign()->getTopBlock()->getNumMarkers() <<" violations" <<endl;
-                  } else {
-                    cout <<"    completing " <<prev_perc <<"% with " <<numQuickMarkers <<" quick violations" <<endl;
-                  }
-                  cout <<"    " <<t <<endl <<flush;
-                }
-              }
-            }
-          }
-        }
-        // single thread
-        for (int i = 0; i < (int)workersInBatch.size(); i++) {
-          workersInBatch[i]->end();
-        }
-        workersInBatch.clear();
-      }
-    }
-    checkConnectivity();
-  }
-  if (config.settings.verbose > 0) {
-    if (cnt * 1.0 / tot >= prev_perc / 100.0 + 0.1 && prev_perc >= 90) {
-      if (prev_perc == 0 && t.isExceed(0)) {
-        isExceed = true;
-      }
-      prev_perc += 10;
-      //if (true) {
-      if (isExceed) {
-        if (enableDRC) {
-          cout <<"    completing " <<prev_perc <<"% with " <<getDesign()->getTopBlock()->getNumMarkers() <<" violations" <<endl;
-        } else {
-          cout <<"    completing " <<prev_perc <<"% with " <<numQuickMarkers <<" quick violations" <<endl;
-        }
-        cout <<"    " <<t <<endl <<flush;
-      }
-    }
-  }
-
-  //cout <<"  number of violations = " <<numMarkers <<endl;
-  removeGCell2BoundaryPin();
-  numViols.push_back(getDesign()->getTopBlock()->getNumMarkers());
-  if (config.settings.verbose > 0) {
-    if (enableDRC) {
-      cout <<"  number of violations = "       <<getDesign()->getTopBlock()->getNumMarkers() <<endl;
-    } else {
-      cout <<"  number of quick violations = " <<numQuickMarkers <<endl;
-    }
-    //cout <<"    by layer and type :" <<endl;
-    //cout <<"           MetSpc EOLSpc Loop CutSpc AdjCut CorSpc Others Totals" <<endl;
-    //cout <<"    Metal1      0      0    0      0      0      0      0      0" <<endl;
-    //cout <<"    Totals      0      0    0      0      0      0      0      0" <<endl;
-    //cout <<"cpu time = 00:00:00, elapsed time = 00:00:00, memory = 0000.00 (MB), peak = 0000.00 (MB)" <<endl;
-    t.print();
-    cout <<flush;
-  }
-}
-
-
-
 void FlexDR::getBatchInfo(int &batchStepX, int &batchStepY) {
   batchStepX = 2;
   batchStepY = 2;
 }
 
-void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter, 
-                          frUInt4 workerDRCCost, frUInt4 workerMarkerCost, 
+void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
+                          frUInt4 workerDRCCost, frUInt4 workerMarkerCost,
                           frUInt4 workerMarkerBloatWidth, frUInt4 workerMarkerBloatDepth,
-                          bool enableDRC, int ripupMode, bool followGuide, 
+                          bool enableDRC, int ripupMode, bool followGuide,
                           int fixMode, bool TEST) {
   if (iter > config.settings.endIteration) {
     return;
   }
   if (iter && getDesign()->getTopBlock()->getMarkers().size() == 0) {
     return;
-  } 
+  }
 
   frTime t;
   //bool TEST = false;
@@ -1900,7 +524,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         //std::cout <<"routeBox1 (" <<routeBox1.left() / dbu <<", " <<routeBox1.bottom() / dbu <<") ("
         //                          <<routeBox1.right()/ dbu <<", " <<routeBox1.top()    / dbu <<")" <<std::endl;
         frBox routeBox2;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + clipSize-1), 
+        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + clipSize-1),
                                                         min((int)ygp.getCount(), j + clipSize-1)), routeBox2);
         frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
         frBox extBox;
@@ -1922,10 +546,10 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         worker.main();
         //if (iter == 2) {
         //  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
-        //  if (routeBox.left()    == 63     * dbu && 
-        //      routeBox.right()   == 84     * dbu && 
-        //      routeBox.bottom()  == 139.65 * dbu && 
-        //      routeBox.top()     == 159.6  * dbu) { 
+        //  if (routeBox.left()    == 63     * dbu &&
+        //      routeBox.right()   == 84     * dbu &&
+        //      routeBox.bottom()  == 139.65 * dbu &&
+        //      routeBox.top()     == 159.6  * dbu) {
         //    return;
         //  }
         //}
@@ -1975,7 +599,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         frBox routeBox1;
         getDesign()->getTopBlock()->getGCellBox(frPoint(i, j), routeBox1);
         frBox routeBox2;
-        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + clipSize-1), 
+        getDesign()->getTopBlock()->getGCellBox(frPoint(min((int)xgp.getCount() - 1, i + clipSize-1),
                                                         min((int)ygp.getCount(), j + clipSize-1)), routeBox2);
         frBox routeBox(routeBox1.left(), routeBox1.bottom(), routeBox2.right(), routeBox2.top());
         frBox extBox;
@@ -2014,7 +638,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
       xIdx++;
     }
 
-
     omp_set_num_threads(config.settings.threads);
     // if (iter >= 2) {
     //   omp_set_num_threads(1);
@@ -2027,7 +650,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
         #pragma omp parallel for schedule(dynamic)
         for (int i = 0; i < (int)workersInBatch.size(); i++) {
           workersInBatch[i]->routeBatch();
-          #pragma omp critical 
+          #pragma omp critical
           {
             cnt++;
             if (config.settings.verbose > 0) {
@@ -2097,221 +720,6 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   end();
 }
 
-void FlexDR::end() {
-  vector<unsigned long long> wlen(getTech()->getLayers().size(), 0);
-  vector<unsigned long long> sCut(getTech()->getLayers().size(), 0);
-  vector<unsigned long long> mCut(getTech()->getLayers().size(), 0);
-  unsigned long long totWlen = 0;
-  unsigned long long totSCut = 0;
-  unsigned long long totMCut = 0;
-  frPoint bp, ep;
-  for (auto &net: getDesign()->getTopBlock()->getNets()) {
-    for (auto &shape: net->getShapes()) {
-      if (shape->typeId() == frcPathSeg) {
-        auto obj = static_cast<frPathSeg*>(shape.get());
-        obj->getPoints(bp, ep);
-        auto lNum = obj->getLayerNum();
-        frCoord psLen = ep.x() - bp.x() + ep.y() - bp.y();
-        wlen[lNum] += psLen;
-        totWlen += psLen;
-      }
-    }
-    for (auto &via: net->getVias()) {
-      auto lNum = via->getViaDef()->getCutLayerNum();
-      if (via->getViaDef()->isMultiCut()) {
-        ++mCut[lNum];
-        ++totMCut;
-      } else {
-        ++sCut[lNum];
-        ++totSCut;
-      }
-    }
-  }
-  if (config.settings.verbose > 0) {
-    boost::io::ios_all_saver guard(std::cout);
-    cout <<endl <<"total wire length = " <<totWlen / getDesign()->getTopBlock()->getDBUPerUU() <<" um" <<endl;
-    for (int i = getTech()->getBottomLayerNum(); i <= getTech()->getTopLayerNum(); i++) {
-      if (getTech()->getLayer(i)->getType() == frLayerTypeEnum::ROUTING) {
-        cout <<"total wire length on LAYER " <<getTech()->getLayer(i)->getName() <<" = " 
-             <<wlen[i] / getDesign()->getTopBlock()->getDBUPerUU() <<" um" <<endl;
-      }
-    }
-    cout <<"total number of vias = " <<totSCut + totMCut <<endl;
-    if (totMCut > 0) {
-      cout <<"total number of multi-cut vias = " <<totMCut 
-           << " (" <<setw(5) <<fixed <<setprecision(1) <<totMCut * 100.0 / (totSCut + totMCut) <<"%)" <<endl;
-      cout <<"total number of single-cut vias = " <<totSCut 
-           << " (" <<setw(5) <<fixed <<setprecision(1) <<totSCut * 100.0 / (totSCut + totMCut) <<"%)" <<endl;
-    }
-    cout <<"up-via summary (total " <<totSCut + totMCut <<"):" <<endl;
-    int nameLen = 0;
-    for (int i = getTech()->getBottomLayerNum(); i <= getTech()->getTopLayerNum(); i++) {
-      if (getTech()->getLayer(i)->getType() == frLayerTypeEnum::CUT) {
-        nameLen = max(nameLen, (int)getTech()->getLayer(i-1)->getName().size());
-      }
-    }
-    int maxL = 1 + nameLen + 4 + (int)to_string(totSCut).length();
-    if (totMCut) {
-      maxL += 9 + 4 + (int)to_string(totMCut).length() + 9 + 4 + (int)to_string(totSCut + totMCut).length();
-    }
-    if (totMCut) {
-      cout <<" " <<setw(nameLen + 4 + (int)to_string(totSCut).length() + 9) <<"single-cut";
-      cout <<setw(4 + (int)to_string(totMCut).length() + 9) <<"multi-cut" 
-           <<setw(4 + (int)to_string(totSCut + totMCut).length()) <<"total";
-    }
-    cout <<endl;
-    for (int i = 0; i < maxL; i++) {
-      cout <<"-";
-    }
-    cout <<endl;
-    for (int i = getTech()->getBottomLayerNum(); i <= getTech()->getTopLayerNum(); i++) {
-      if (getTech()->getLayer(i)->getType() == frLayerTypeEnum::CUT) {
-        cout <<" "    <<setw(nameLen) <<getTech()->getLayer(i-1)->getName() 
-             <<"    " <<setw((int)to_string(totSCut).length()) <<sCut[i];
-        if (totMCut) {
-          cout <<" ("   <<setw(5) <<(double)((sCut[i] + mCut[i]) ? sCut[i] * 100.0 / (sCut[i] + mCut[i]) : 0.0) <<"%)";
-          cout <<"    " <<setw((int)to_string(totMCut).length()) <<mCut[i] 
-               <<" ("   <<setw(5) <<(double)((sCut[i] + mCut[i]) ? mCut[i] * 100.0 / (sCut[i] + mCut[i]) : 0.0) <<"%)"
-               <<"    " <<setw((int)to_string(totSCut + totMCut).length()) <<sCut[i] + mCut[i];
-        }
-        cout <<endl;
-      }
-    }
-    for (int i = 0; i < maxL; i++) {
-      cout <<"-";
-    }
-    cout <<endl;
-    cout <<" "    <<setw(nameLen) <<""
-         <<"    " <<setw((int)to_string(totSCut).length()) <<totSCut;
-    if (totMCut) {
-      cout <<" ("   <<setw(5) <<(double)((totSCut + totMCut) ? totSCut * 100.0 / (totSCut + totMCut) : 0.0) <<"%)";
-      cout <<"    " <<setw((int)to_string(totMCut).length()) <<totMCut 
-           <<" ("   <<setw(5) <<(double)((totSCut + totMCut) ? totMCut * 100.0 / (totSCut + totMCut) : 0.0) <<"%)"
-           <<"    " <<setw((int)to_string(totSCut + totMCut).length()) <<totSCut + totMCut;
-    }
-    cout <<endl <<endl <<flush;
-    guard.restore();
-  }
-}
-
-void FlexDR::reportDRC() {
-  double dbu = design->getTech()->getDBUPerUU();
-
-  if (config.drcReportFile.empty()) {
-    if (config.settings.verbose > 0) {
-      cout <<"Waring: no DRC report specified, skipped writing DRC report" <<endl;
-    }
-    return;
-  }
-  ofstream drcRpt(config.drcReportFile);
-  if (drcRpt.is_open()) {
-    for (auto &marker: getDesign()->getTopBlock()->getMarkers()) {
-      auto con = marker->getConstraint();
-      drcRpt << "  violation type: ";
-      if (con) {
-        if (con->typeId() == frConstraintTypeEnum::frcShortConstraint) {
-          if (getTech()->getLayer(marker->getLayerNum())->getType() == frLayerTypeEnum::ROUTING) {
-            drcRpt <<"Short";
-          } else if (getTech()->getLayer(marker->getLayerNum())->getType() == frLayerTypeEnum::CUT) {
-            drcRpt <<"CShort";
-          }
-        } else if (con->typeId() == frConstraintTypeEnum::frcMinWidthConstraint) {
-          drcRpt <<"MinWid";
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-          drcRpt <<"MetSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingEndOfLineConstraint) {
-          drcRpt <<"EOLSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-          drcRpt <<"MetSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcCutSpacingConstraint) {
-          drcRpt <<"CutSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcMinStepConstraint) {
-          drcRpt <<"MinStp";
-        } else if (con->typeId() == frConstraintTypeEnum::frcNonSufficientMetalConstraint) {
-          drcRpt <<"NSMet";
-        } else if (con->typeId() == frConstraintTypeEnum::frcSpacingSamenetConstraint) {
-          drcRpt <<"MetSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcOffGridConstraint) {
-          drcRpt <<"OffGrid";
-        } else if (con->typeId() == frConstraintTypeEnum::frcMinEnclosedAreaConstraint) {
-          drcRpt <<"MinHole";
-        } else if (con->typeId() == frConstraintTypeEnum::frcAreaConstraint) {
-          drcRpt <<"MinArea";
-        } else if (con->typeId() == frConstraintTypeEnum::frcLef58CornerSpacingConstraint) {
-          drcRpt <<"CornerSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcLef58CutSpacingConstraint) {
-          drcRpt <<"CutSpc";
-        } else if (con->typeId() == frConstraintTypeEnum::frcLef58RectOnlyConstraint) {
-          drcRpt <<"RectOnly";
-        } else if (con->typeId() == frConstraintTypeEnum::frcLef58RightWayOnGridOnlyConstraint) {
-          drcRpt <<"RightWayOnGridOnly";
-        } else if (con->typeId() == frConstraintTypeEnum::frcLef58MinStepConstraint) {
-          drcRpt <<"MinStp";
-        } else {
-          drcRpt << "unknown";
-        }
-      } else {
-        drcRpt << "nullptr";
-      }
-      drcRpt <<endl;
-      // get source(s) of violation
-      drcRpt << "    srcs: ";
-      for (auto src: marker->getSrcs()) {
-        if (src) {
-          switch (src->typeId()) {
-            case frcNet:
-              drcRpt << (static_cast<frNet*>(src))->getName() << " ";
-              break;
-            case frcInstTerm: {
-              frInstTerm* instTerm = (static_cast<frInstTerm*>(src));
-              // drcRpt << instTerm->getInst()->getName() 
-                     // << "/" << instTerm->getTerm()->getName() << " ";
-              //drcRpt << "Pin of Cell " << instTerm->getInst()->getName() << " ";
-              drcRpt <<instTerm->getInst()->getName() <<"/" <<instTerm->getTerm()->getName() << " ";
-              break;
-            }
-            case frcTerm: {
-              frTerm* term = (static_cast<frTerm*>(src));
-              drcRpt <<"PIN/" << term->getName() << " ";
-              break;
-            }
-            case frcInstBlockage: {
-              frInstBlockage* instBlockage = (static_cast<frInstBlockage*>(src));
-              // drcRpt << instTerm->getInst()->getName() 
-                     // << "/" << instTerm->getTerm()->getName() << " ";
-              //drcRpt << "Blockage of Cell " << instBlockage->getInst()->getName() << " ";
-              drcRpt <<instBlockage->getInst()->getName() <<"/OBS" << " ";
-              break;
-            }
-            case frcBlockage: {
-              drcRpt << "PIN/OBS" << " ";
-              break;
-            }
-            default:
-              std::cout << "Error: unexpected src type in marker\n";
-          }
-        }
-      }
-      drcRpt << "\n";
-      // get violation bbox
-      frBox bbox;
-      marker->getBBox(bbox);
-      drcRpt << "    bbox = ( " << bbox.left() / dbu << ", " << bbox.bottom() / dbu << " ) - ( "
-             << bbox.right() / dbu << ", " << bbox.top() / dbu << " ) on Layer ";
-      if (getTech()->getLayer(marker->getLayerNum())->getType() == frLayerTypeEnum::CUT && 
-          marker->getLayerNum() - 1 >= getTech()->getBottomLayerNum()) {
-        drcRpt << getTech()->getLayer(marker->getLayerNum() - 1)->getName() << "\n";
-      } else {
-        drcRpt << getTech()->getLayer(marker->getLayerNum())->getName() << "\n";
-      }
-    }
-  } else {
-    cout << "Error: Fail to open DRC report file\n";
-  }
-  
-}
-
-
 int FlexDR::main() {
   init();
   frTime t;
@@ -2372,4 +780,3 @@ int FlexDR::main() {
   }
   return 0;
 }
-

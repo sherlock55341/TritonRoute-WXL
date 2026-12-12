@@ -45,6 +45,10 @@ find_package(Threads REQUIRED)
 set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/gr/FlexGRCMap.cpp
   ${FLEXROUTE_HOME}/src/gr/FlexGR.cpp
+  ${FLEXROUTE_HOME}/src/gr/FlexGR_congestion.cpp
+  ${FLEXROUTE_HOME}/src/gr/FlexGR_pattern.cpp
+  ${FLEXROUTE_HOME}/src/gr/FlexGR_topologyInit.cpp
+  ${FLEXROUTE_HOME}/src/gr/FlexGR_layerAssign.cpp
   ${FLEXROUTE_HOME}/src/gr/FlexGR_end.cpp
   ${FLEXROUTE_HOME}/src/gr/FlexGRGridGraph.cpp
   ${FLEXROUTE_HOME}/src/gr/FlexGRGridGraph_maze.cpp
@@ -55,8 +59,20 @@ set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/gr/flute/flute.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexDR_conn.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexDR_init.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_subnets.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_pinAccess.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_gridInit.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_markerCost.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_queue.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_fixedCost.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexDR.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_viaRules.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_initialRoute.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_report.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_pathCost.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexDR_maze.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_routeNet.cpp
+  ${FLEXROUTE_HOME}/src/dr/FlexDR_minArea.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexGridGraph_maze.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexGridGraph.cpp
   ${FLEXROUTE_HOME}/src/dr/FlexDR_rq.cpp
@@ -72,6 +88,12 @@ set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/gc/FlexGC.cpp
   ${FLEXROUTE_HOME}/src/gc/FlexGC_init.cpp
   ${FLEXROUTE_HOME}/src/gc/FlexGC_main.cpp
+  ${FLEXROUTE_HOME}/src/gc/FlexGC_metalSpacing.cpp
+  ${FLEXROUTE_HOME}/src/gc/FlexGC_cornerSpacing.cpp
+  ${FLEXROUTE_HOME}/src/gc/FlexGC_metalShape.cpp
+  ${FLEXROUTE_HOME}/src/gc/FlexGC_endOfLine.cpp
+  ${FLEXROUTE_HOME}/src/gc/FlexGC_cutSpacing.cpp
+  ${FLEXROUTE_HOME}/src/gc/FlexGC_lef58CutSpacing.cpp
   ${FLEXROUTE_HOME}/src/utility.cpp
   ${FLEXROUTE_HOME}/src/db/drObj/drShape.cpp
   ${FLEXROUTE_HOME}/src/db/drObj/drVia.cpp
@@ -91,12 +113,23 @@ set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/io/io_pin.cpp
   ${FLEXROUTE_HOME}/src/io/ReferenceDef.cpp
   ${FLEXROUTE_HOME}/src/io/io.cpp
+  ${FLEXROUTE_HOME}/src/io/io_def.cpp
+  ${FLEXROUTE_HOME}/src/io/io_lef58Spacing.cpp
+  ${FLEXROUTE_HOME}/src/io/io_lef58CutSpacing.cpp
+  ${FLEXROUTE_HOME}/src/io/io_lef58CutTable.cpp
+  ${FLEXROUTE_HOME}/src/io/io_lefLayers.cpp
+  ${FLEXROUTE_HOME}/src/io/io_lef.cpp
+  ${FLEXROUTE_HOME}/src/io/io_writer.cpp
   ${FLEXROUTE_HOME}/src/io/io_guide.cpp
   ${FLEXROUTE_HOME}/src/io/io_parser_helper.cpp
   ${FLEXROUTE_HOME}/src/io/defw.cpp
   ${FLEXROUTE_HOME}/src/pa/FlexPA_init.cpp
   ${FLEXROUTE_HOME}/src/pa/FlexPA.cpp
   ${FLEXROUTE_HOME}/src/pa/FlexPA_prep.cpp
+  ${FLEXROUTE_HOME}/src/pa/FlexPA_points.cpp
+  ${FLEXROUTE_HOME}/src/pa/FlexPA_check.cpp
+  ${FLEXROUTE_HOME}/src/pa/FlexPA_instPattern.cpp
+  ${FLEXROUTE_HOME}/src/pa/FlexPA_patterns.cpp
   ${FLEXROUTE_HOME}/src/rp/FlexRP_init.cpp
   ${FLEXROUTE_HOME}/src/rp/FlexRP.cpp
   ${FLEXROUTE_HOME}/src/rp/FlexRP_prep.cpp
