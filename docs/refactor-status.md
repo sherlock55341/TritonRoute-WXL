@@ -1,5 +1,51 @@
 # Router refactor qualification
 
+## Routing decisions and LEF58 line ends at `370593a`
+
+### Code changes since `1bf53dc`
+
+| Production path | Decision to follow | Regression check |
+| --- | --- | --- |
+| [Detailed routing costs](../src/dr/FlexDR_pathCost.cpp) | `modPathCost` applies planar and adjacent-via spacing before handling exposed ends or individual cuts. `spacingFor` resolves the layer rule once per window. Parallel run length still varies by grid point, with Y winning an overlap tie. | Guided ISPD18 sample2 and unguided ISPD19 sample exercise both routing modes. Lower vias use the enclosure on layer 2 at z−1 and upper vias use layer 1 at z. |
+| [Connectivity](../src/dr/FlexDR_conn.cpp) | The search builds adjacency, seeds its priority queue and traces each new path back to the tree. Shared endpoint order and priority tie breaking are preserved. | Compare per-net geometry and connectivity after routing. |
+| [Track assignment](../src/ta/FlexTA_assign.cpp) | Compute the anchor once. Prefer the first candidate at equal cost, stop on zero DRC and charge the last examined DRC cost. | A local UBSan harness compared both actual selection routines with synthetic costs across 159,720 combinations of direction, anchor, range, pass and stopping point. Visit sequence, selected track and accounting matched. See `build/decisions/tracks.py` and `tracks.log`. |
+| [Global routing](../src/gr/FlexGR_init.cpp) | Both line-to-via pitches use the same enclosure and spacing calculation in down-then-up order. | Compare generated guides for the first sample of each year. |
+| [LEF58](../src/io/io_lef58Spacing.cpp) | `LineEndReader` separates base, end-to-end and parallel-edge clauses. The technology owns completed rules and layers hold weak references. | [Parser regression](../tools/tests/lef58_spacing_test.cpp) covers DBU conversion, nested clauses, unsupported statements and optional extension values. |
+| [Geometry checker](../src/gc/FlexGC_init.cpp) | A four-vertex orthogonal ring with positive extents and no holes is its own maximal rectangle. Other polygons use the general decomposition. | [Geometry regression](../tools/tests/pin_rectangles_test.cpp) compares shape order, fixed flags and owners with Boost decomposition for fixed and routed inputs including an L and a ring. |
+
+The parser fixture originally read 350 DBU as 1 and skipped a supported statement following an unsupported one. Commit `c1b0464` corrected both. The review also reproduced an exception when `OTHERENDWIDTH` immediately followed a single `EXTENSION` value. Commit `94a3b1c` retains the default wrong-way extension in this case. The failures are recorded in `build/decisions/{before,implicit-before}.log`.
+
+### Sample qualification
+
+Comparing the intermediate candidate `c7e384c` with `1bf53dc` failed on wall time. ISPD19 sample unguided measured 1.002883 over nine pairs. ISPD18 sample2 guided measured 1.002565 after combining the initial and reversed batches. RSS matched. See `build/decisions/1bf53dc/`. The final measurements below include the rectangular pin change in `370593a`.
+
+| Reference | Single-thread sample | Pairs | Median wall ratio | Median peak RSS ratio | Verdict |
+| --- | --- | ---: | ---: | ---: | --- |
+| `1bf53dc` | ISPD18 sample2 guided | 9 | 0.929818 | 1.000000 | passed |
+| `1bf53dc` | ISPD19 sample unguided | 9 | 0.940083 | 1.000000 | passed |
+| `cdca66c` | ISPD18 sample2 guided | 9 | 0.305417 | 0.034878 | passed |
+| `cdca66c` | ISPD19 sample unguided | 9 | 0.316304 | 0.043310 | passed |
+
+Ratios divide candidate measurements by reference measurements. Each group used an A/A noise batch. The Release binary SHA-256 is `19f6cb0d88f1ea964f748a57a95e2f397af838a3de1bf5a9272f60e69567e5d2`.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build -j8
+ctest --test-dir build --output-on-failure
+```
+
+All 16 tests passed. The new tests and their respective implementation files (`FlexGC_init.cpp` and `io_lef58Spacing.cpp`) also passed with ASan and UBSan. The rest of the linked library used the Release build.
+
+The single-thread set covers ISPD18 sample through sample3 and ISPD19 sample through sample4 with guides, plus the first sample of each year without guides. All routed DEFs and both generated guides matched `1bf53dc` byte for byte. Parameter files at one thread and the CLI at eight threads also matched for ISPD18 sample2 guided and ISPD19 sample unguided.
+
+All 18 annual quality comparisons had zero deltas across the reported connectivity, DRC categories, wirelength, vias, score and penalties. Nine comparisons used the previous binary. Eight used the original `cdca66c`. ISPD19 sample4 used the writer repair `079972c` because Innovus cannot import the original DEF. Its original score remains unverified.
+
+All nine normalized comparisons against the previous revision passed. The eight full record comparisons against the original failed only on differences in the redundant DEF declarations of `VIA12_1C` and `VIA45_1ST_S`. The local `vias.py` check compares the three rectangles of each differing declaration to the input LEF after DBU conversion. No routed net or input inventory changed.
+
+Local evidence in `build/decisions-final/` includes exact commands in `run.log`, `entries.log`, `score.log`, `all-geometry.log` and `sanitize.log`, raw reports and independent validation in `review.md`. The routing review (`logic_review`) covered via mapping, track ordering and rectangle fallback. The C++ reviewer (`cpp_luna`) identified the optional extension failure and verified the fix. The validation reviewer (`validation_luna`) recomputed four timing groups and reran ISPD19 sample unguided.
+
+Large designs, the full stress matrix and release qualification remain unverified.
+
 ## Source layout and routing decisions
 
 The source split starts at `3170bcc`. The previous entry files still show the order of operations. Follow the owning subsystem from the entry point to the specific rule or routing operation.
