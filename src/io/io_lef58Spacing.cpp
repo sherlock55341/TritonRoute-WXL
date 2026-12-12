@@ -320,8 +320,13 @@ class LineEndReader {
         readEndOption(word);
         break;
       case Clause::extension:
-        end->setExtension(end->getExtension(), dbu(stod(word)));
+        // Without a second distance, setExtension already supplied the default.
         clause = Clause::endToEnd;
+        if (word == "OTHERENDWIDTH") {
+          readEndOption(word);
+        } else {
+          end->setExtension(end->getExtension(), dbu(stod(word)));
+        }
         break;
       case Clause::parallelEdge:
         readParallelOption(word);

@@ -57,6 +57,17 @@ int main() {
     failed = true;
   }
 
+  const auto implicit = parser.parse(
+      "SPACING 0.1 ENDOFLINE 0.2 WITHIN 0.3 ENDTOEND 0.4 EXTENSION 0.5 OTHERENDWIDTH 0.6 ;");
+  if (implicit.size() != 1 || !implicit.front()->hasWithinConstraint()) {
+    return 1;
+  }
+  const auto defaultEnd = implicit.front()->getWithinConstraint()->getEndToEndConstraint();
+  if (!defaultEnd || defaultEnd->getWrongDirExtension() != 500 || defaultEnd->getOtherEndWidth() != 600) {
+    std::cerr << "OTHERENDWIDTH must not consume the default extension\n";
+    failed = true;
+  }
+
   const auto mixed = parser.parse(
       "SPACING 0.1 ENDOFLINE 0.2 TONOTCHLENGTH 0.3 ; "
       "SPACING 0.2 ENDOFLINE 0.3 WITHIN 0.4 ; "
