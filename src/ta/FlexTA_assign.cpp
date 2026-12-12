@@ -816,9 +816,6 @@ frUInt4 FlexTAWorker::assignIroute_getCost(taPin* iroute, frCoord trackLoc, frUI
 
 void FlexTAWorker::assignIroute_bestTrack_helper(taPin* iroute, frLayerNum lNum, int trackIdx, frUInt4 &bestCost, 
                                                  frCoord &bestTrackLoc, int &bestTrackIdx, frUInt4 &drcCost) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  double dbu = getDesign()->getTopBlock()->getDBUPerUU();
   auto trackLoc = getTrackLocs(lNum)[trackIdx];
   auto currCost = assignIroute_getCost(iroute, trackLoc, drcCost);
   auto selectionCost = isInitTA() ? currCost : drcCost;
@@ -827,15 +824,9 @@ void FlexTAWorker::assignIroute_bestTrack_helper(taPin* iroute, frLayerNum lNum,
     bestTrackLoc = trackLoc;
     bestTrackIdx = trackIdx;
   }
-  if (enableOutput) {
-    cout <<"  try track@" <<trackLoc / dbu <<", cost/drc=" <<currCost <<"/" <<drcCost <<endl;
-  }
 }
 
 int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx1, int idx2) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  double  dbu = getDesign()->getTopBlock()->getDBUPerUU();
   frCoord bestTrackLoc = 0;
   int     bestTrackIdx = -1;
   frUInt4 bestCost = std::numeric_limits<frUInt4>::max();
@@ -852,82 +843,46 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
       }
     }
   };
-  //while (1) {
-  // if wlen2, then try from  wlen2
-  // else try from wlen1 dir
+  // A strict improvement wins, so traversal order breaks ties. Stop at the
+  // first DRC-free track even during the initial wirelength-based pass.
+  const auto direction = iroute->getWlenHelper();
   if (iroute->hasWlenHelper2()) {
-    //cout <<"if" <<endl;
-    frCoord wlen2coord = iroute->getWlenHelper2();
-    if (iroute->getWlenHelper() > 0) {
-      if (enableOutput) {
-        cout <<" use wlen2@" <<wlen2coord / dbu <<", wlen@" <<iroute->getWlenHelper() <<endl;
-      }
-      int startTrackIdx = int(std::lower_bound(trackLocs[lNum].begin(), trackLocs[lNum].end(), wlen2coord) - trackLocs[lNum].begin());
-      startTrackIdx = min(startTrackIdx, idx2);
-      startTrackIdx = max(startTrackIdx, idx1);
-      tryRange(startTrackIdx, idx2, 1);
-      if (drcCost) {
-        tryRange(startTrackIdx - 1, idx1, -1);
-      }
-    } else if (iroute->getWlenHelper() == 0) {
-      if (enableOutput) {
-        cout <<" use wlen2@" <<wlen2coord / dbu <<", wlen@" <<iroute->getWlenHelper() <<endl;
-      }
-      int startTrackIdx = int(std::lower_bound(trackLocs[lNum].begin(), trackLocs[lNum].end(), wlen2coord) - trackLocs[lNum].begin());
-      startTrackIdx = min(startTrackIdx, idx2);
-      startTrackIdx = max(startTrackIdx, idx1);
-      //cout <<"startTrackIdx " <<startTrackIdx <<endl;
-      for (int i = 0; i <= idx2 - idx1; i++) {
-        int currTrackIdx = startTrackIdx + i;
-        if (currTrackIdx >= idx1 && currTrackIdx <= idx2) {
-          tryTrack(currTrackIdx);
-        }
-        if (!drcCost) {
+    const auto& tracks = trackLocs[lNum];
+    const auto anchor = lower_bound(tracks.begin(), tracks.end(), iroute->getWlenHelper2());
+    const int start = max(idx1, min(idx2, static_cast<int>(anchor - tracks.begin())));
+    if (direction == 0) {
+      // At equal distance from the anchor gap, visit the higher track first.
+      for (int offset = 0; offset <= idx2 - idx1; ++offset) {
+        const int high = start + offset;
+        const int low = start - offset - 1;
+        if (high <= idx2 && !tryTrack(high)) {
           break;
         }
-        currTrackIdx = startTrackIdx - i - 1;
-        if (currTrackIdx >= idx1 && currTrackIdx <= idx2) {
-          tryTrack(currTrackIdx);
-        }
-        if (!drcCost) {
+        if (low >= idx1 && !tryTrack(low)) {
           break;
         }
       }
     } else {
-      if (enableOutput) {
-        cout <<" use wlen2@" <<wlen2coord / dbu <<", wlen@" <<iroute->getWlenHelper() <<endl;
-      }
-      int startTrackIdx = int(std::lower_bound(trackLocs[lNum].begin(), trackLocs[lNum].end(), wlen2coord) - trackLocs[lNum].begin());
-      startTrackIdx = min(startTrackIdx, idx2);
-      startTrackIdx = max(startTrackIdx, idx1);
-      tryRange(startTrackIdx, idx1, -1);
+      const int step = direction > 0 ? 1 : -1;
+      tryRange(start, step > 0 ? idx2 : idx1, step);
       if (drcCost) {
-        tryRange(startTrackIdx + 1, idx2, 1);
+        tryRange(start - step, step > 0 ? idx1 : idx2, -step);
       }
     }
+  } else if (direction > 0) {
+    tryRange(idx2, idx1, -1);
+  } else if (direction < 0) {
+    tryRange(idx1, idx2, 1);
   } else {
-    //cout <<"else" <<endl;
-    if (iroute->getWlenHelper() > 0) {
-      if (enableOutput) {
-        cout <<" use wlen@" <<iroute->getWlenHelper() <<endl;
-      }
-      tryRange(idx2, idx1, -1);
-    } else if (iroute->getWlenHelper() == 0) {
-      if (enableOutput) {
-        cout <<" use wlen@" <<iroute->getWlenHelper() <<endl;
-      }
-      tryRange((idx1 + idx2) / 2, idx2, 1);
-      if (drcCost) {
-        tryRange((idx1 + idx2) / 2 - 1, idx1, -1);
-      }
-    } else {
-      if (enableOutput) {
-        cout <<" use wlen@" <<iroute->getWlenHelper() <<endl;
-      }
-      tryRange(idx1, idx2, 1);
+    const int middle = (idx1 + idx2) / 2;
+    tryRange(middle, idx2, 1);
+    if (drcCost) {
+      tryRange(middle - 1, idx1, -1);
     }
   }
+
   if (bestTrackIdx == -1) {
+    const double dbu = getDesign()->getTopBlock()->getDBUPerUU();
     auto guide = iroute->getGuide();
     frBox box;
     guide->getBBox(box);
@@ -940,15 +895,9 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
          <<endl;
     exit(1);
   }
-  if (enableOutput) {
-  //if (true) {
-    cout <<"  select track@" <<bestTrackLoc / dbu <<", cost=" <<bestCost <<endl;
-  }
-  //totCost    -= iroute->getCost();
-  //totDrcCost -= iroute->getDrcCost();
-  totCost    += drcCost;
+  // The worker accounts for the last examined track's DRC cost.
+  totCost += drcCost;
   iroute->setCost(drcCost);
-  //totDrcCost += drcCost;
   return bestTrackLoc;
 }
   
