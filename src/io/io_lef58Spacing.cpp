@@ -212,523 +212,233 @@ int io::Parser::getLef58SpacingTable(void *data, frLayer* tmpLayer, const string
   return 0;
 }
 
-int io::Parser::getLef58Spacing_endOfLineWithin(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  //cout <<endl <<"xxx " <<sIn <<endl;
-  //if (enableOutput) {
-  //  cout <<endl <<"  SPACING";
-  //}
-  //cout <<"test: " <<sIn <<endl;
-  // minspacing
-  frCoord eolSpace           = 0;
-  frCoord eolWidth           = 0;
+namespace {
+// A keyword can interrupt an optional numeric suffix. MINLENGTH belongs to
+// PARALLELEDGE only while that clause is active.
+class LineEndReader {
+ public:
+  LineEndReader(const string& text, frUInt4 dbuPerUnit) : input(text), scale(dbuPerUnit) {}
 
-  bool    hasExactWidth      = false;
+  shared_ptr<frLef58SpacingEndOfLineConstraint> read() {
+    string word;
+    while (input >> word) {
+      if (!readKeyword(word)) {
+        readSuffix(word);
+      }
+    }
+    if (unsupported) {
+      return nullptr;
+    }
+    rule->setEol(space, width, exactWidth);
+    rule->setWithinConstraint(within);
+    if (length) {
+      length->setLength(maxLength, lengthValue, twoSides);
+      within->setMaxMinLengthConstraint(length);
+    }
+    return rule;
+  }
 
-  bool    hasWrongDirSpacing = false;
-  frCoord wrongDirSpace      = 0;
+ private:
+  enum class Clause { base, within, endToEnd, extension, parallelEdge };
 
-  bool    hasOppositeWidth   = false;
-  frCoord oppositeWidth      = 0;
+  frCoord dbu(double value) const {
+    return static_cast<frCoord>(round(value * scale));
+  }
 
-  frCoord eolWithin          = 0;
+  frCoord distance() {
+    double value;
+    if (input >> value) {
+      return dbu(value);
+    }
+    cout << "Error: getLef58Spacing_eolSpace" << endl;
+    return 0;
+  }
 
-  bool    hasWrongDirWithin  = false;
-  frCoord wrongDirWithin     = 0;
+  bool readKeyword(const string& word) {
+    if (word == "WITHIN") {
+      within->setEolWithin(distance());
+      clause = Clause::within;
+      return true;
+    }
+    if (word == "ENDTOEND") {
+      if (!end) {
+        end = make_shared<frLef58SpacingEndOfLineWithinEndToEndConstraint>();
+        within->setEndToEndConstraint(end);
+      }
+      end->setEndToEndSpace(distance());
+      clause = Clause::endToEnd;
+      return true;
+    }
+    if (word == "PARALLELEDGE") {
+      readParallelEdge();
+      clause = Clause::parallelEdge;
+      return true;
+    }
+    if (!readBaseOption(word)) {
+      return false;
+    }
+    clause = Clause::base;
+    return true;
+  }
 
-  bool    hasSameMask        = false;
-
-  // ENDTOEND
-  bool    hasEndToEnd          = false;
-  frCoord endToEndSpace        = 0;
-  bool    hasCutSpace          = false;
-  frCoord oneCutSpace          = 0;
-  frCoord twoCutSpace          = 0;
-  bool    hasExtension         = false;
-  frCoord extension            = 0;
-  bool    hasWrongDirExtension = false;
-  frCoord wrongDirExtension    = 0;
-  bool    hasOtherEndWidth     = false;
-  frCoord otherEndWidth        = 0;
-
-  // MINLENGTH/MAXLENGTH
-  bool    hasLength          = false;
-  bool    isMax              = false;
-  frCoord length             = 0;
-  bool    hasTwoSides        = false;
-
-  // PARALLELEDGE
-  bool    hasParallelEdge          = false;
-  bool    hasSubtractEolWidth      = false;
-  frCoord parSpace                 = 0;
-  frCoord parWithin                = 0;
-  bool    hasPrl                   = false;
-  frCoord prl                      = 0;
-  bool    hasParallelEdgeMinLength = false;
-  frCoord parallelEdgeMinLength    = 0;
-  bool    hasTwoEdges              = false;
-  bool    hasSameMetal             = false;
-  bool    hasNonEolCornerOnly      = false;
-  bool    hasParallelSameMask      = false;
-
-  bool    skip = false;
-  //string stage = "";
-
-  istringstream istr(sIn);
-  string word;
-  int stage = 0;
-  while (istr >> word) {
-    if (word == string("SPACING")) {
-      double tmp;
-      if (istr >> tmp) {
-        eolSpace = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<endl <<"  SPACING " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 0;
-    } else if (word == string("ENDOFLINE")) {
-      double tmp;
-      if (istr >> tmp) {
-        eolWidth = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" ENDOFLINE " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 0;
-    } else if (word == string("EXACTWIDTH")) {
-      hasExactWidth = true;
-      if (enableOutput) {
-        cout <<" EXACTWIDTH";
-      }
-      stage = 0;
-    } else if (word == string("WRONGDIRSPACING")) {
-      hasWrongDirSpacing = true;
-      double tmp;
-      if (istr >> tmp) {
-        wrongDirSpace = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" WRONGDIRSPACING " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 0;
-    } else if (word == string("OPPOSITEWIDTH")) {
-      hasOppositeWidth = true;
-      double tmp;
-      if (istr >> tmp) {
-        oppositeWidth = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" OPPOSITEWIDTH " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 0;
-    } else if (word == string("WITHIN")) {
-      double tmp;
-      if (istr >> tmp) {
-        eolWithin = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" WITHIN " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 1;
-    } else if (word == string("SAMEMASK")) {
-      hasSameMask = true;
-      if (enableOutput) {
-        cout <<" SAMEMASK";
-      }
-      stage = 0;
-    } else if (word == string("EXCEPTEXACTWIDTH")) {
-      if (enableOutput) {
-        cout <<" EXCEPTEXACTWIDTH(SKIP)";
-      }
-      stage = 0;
-      skip = true;
-    } else if (word == string("FILLCONCAVECORNER")) {
-      if (enableOutput) {
-        cout <<" FILLCONCAVECORNER(SKIP)";
-      }
-      stage = 0;
-      skip = true;
-    } else if (word == string("WITHCUT")) {
-      if (enableOutput) {
-        cout <<" WITHCUT(SKIP)";
-      }
-      stage = 0;
-    } else if (word == string("ENDPRLSPACING")) {
-      if (enableOutput) {
-        cout <<" ENDPRLSPACING(SKIP)";
-      }
-      stage = 0;
-      skip = true;
-    } else if (word == string("ENDTOEND")) {
-      hasEndToEnd = true;
-      double tmp;
-      if (istr >> tmp) {
-        endToEndSpace = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" ENDTOEND " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 2;
-    } else if (word == string("MAXLENGTH")) {
-      hasLength = true;
-      isMax     = true;
-      double tmp;
-      if (istr >> tmp) {
-        length = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" MAXLENGTH " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 0;
-    } else if (stage != 3 && word == string("MINLENGTH")) {
-      hasLength = true;
-      isMax     = false;
-      double tmp;
-      if (istr >> tmp) {
-        length = frCoord(round(tmp * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" MINLENGTH " <<tmp;
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      stage = 0;
-    } else if (word == string("TWOSIDES")) {
-      hasTwoSides = true;
-      if (enableOutput) {
-        cout <<" TWOSIDES";
-      }
-      stage = 0;
-    } else if (word == string("EQUALRECTWIDTH")) {
-      if (enableOutput) {
-        cout <<" EQUALRECTWIDTH(SKIP)";
-      }
-      stage = 0;
-      skip = true;
-    } else if (word == string("PARALLELEDGE")) {
-      hasParallelEdge = true;
-      string tmp;
-      // read to parSpace
-      if (istr >> tmp) {
-        if (tmp == string("SUBTRACTEOLWIDTH")) {
-          hasSubtractEolWidth = true;
-          double tmp2;
-          if (istr >> tmp2) {
-            parSpace = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" PARALLELEDGE SUBTRACTEOLWIDTH " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-        } else {
-          parSpace = frCoord(round(stod(tmp) * ((io::Parser*)data)->tech->getDBUPerUU()));
-          if (enableOutput) {
-            cout <<" PARALLELEDGE " <<tmp;
-          }
-        }
-      } else {
-        cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-      }
-      // read to parWithin
-      if (istr >> tmp) {
-        if (tmp == string("WITHIN")) {
-          double tmp2;
-          if (istr >> tmp2) {
-            parWithin = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" (PE)WITHIN " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-        } else {
-          cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-        }
-      }
-      stage = 3;
-    } else if (word == string("ENCLOSECUT")) {
-      if (enableOutput) {
-        cout <<" ENCLOSECUT(SKIP)";
-      }
-      stage = 0;
-      skip = true;
-    } else if (word == string(";")) {
-      if (enableOutput) {
-        cout <<" ;";
-      }
-      stage = 0;
+  bool readBaseOption(const string& word) {
+    if (word == "SPACING") {
+      space = distance();
+    } else if (word == "ENDOFLINE") {
+      width = distance();
+    } else if (word == "EXACTWIDTH") {
+      exactWidth = true;
+    } else if (word == "WRONGDIRSPACING") {
+      rule->setWrongDirSpace(distance());
+    } else if (word == "OPPOSITEWIDTH") {
+      within->setOppositeWidth(distance());
+    } else if (word == "SAMEMASK") {
+      within->setSameMask(true);
+    } else if (word == "MAXLENGTH" || (word == "MINLENGTH" && clause != Clause::parallelEdge)) {
+      length = make_shared<frLef58SpacingEndOfLineWithinMaxMinLengthConstraint>();
+      maxLength = word == "MAXLENGTH";
+      lengthValue = distance();
+    } else if (word == "TWOSIDES") {
+      twoSides = true;
+    } else if (word == "EXCEPTEXACTWIDTH" || word == "FILLCONCAVECORNER"
+               || word == "ENDPRLSPACING" || word == "EQUALRECTWIDTH" || word == "ENCLOSECUT") {
+      unsupported = true;
     } else {
-      // stage = 1, read wrongDirWithin
-      if (stage == 1) {
-        hasWrongDirWithin = true;
-        cout <<flush;
-        wrongDirWithin = frCoord(round(stod(word) * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" " <<word;
-        }
-        stage = 0;
-      // stage = 2, read end to end from onecutspace
-      } else if (stage == 2) {
-        auto tmp = word;
-        if (tmp == string("EXTENSION")) {
-          hasExtension = true;
-          double tmp2;
-          if (istr >> tmp2) {
-            extension = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" EXTENSION " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-          stage = 20;
-        } else if (tmp == string("OTHERENDWIDTH")) {
-          hasOtherEndWidth = true;
-          double tmp2;
-          if (istr >> tmp2) {
-            otherEndWidth = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" OTHERENDWIDTH " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-        } else {
-          hasCutSpace = true;
-          oneCutSpace = frCoord(round(stod(tmp) * ((io::Parser*)data)->tech->getDBUPerUU()));
-          if (enableOutput) {
-            cout <<" " <<tmp;
-          }
-          double tmp2;
-          if (istr >> tmp2) {
-            twoCutSpace = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-        }
-      // stage = 20, read end to end wrongDirExtension
-      } else if (stage == 20) {
-        hasWrongDirExtension = true;
-        wrongDirExtension = frCoord(round(stod(word) * ((io::Parser*)data)->tech->getDBUPerUU()));
-        if (enableOutput) {
-          cout <<" " <<word;
-        }
-        stage = 2;
-      // stage = 3, read paralleledge from prl
-      } else if (stage == 3) {
-        if (word == string("PRL")) {
-          hasPrl = true;
-          double tmp2;
-          if (istr >> tmp2) {
-            prl = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" PRL " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-        } else if (word == string("MINLENGTH")) {
-          hasParallelEdgeMinLength = true;
-          double tmp2;
-          if (istr >> tmp2) {
-            parallelEdgeMinLength = frCoord(round(tmp2 * ((io::Parser*)data)->tech->getDBUPerUU()));
-            if (enableOutput) {
-              cout <<" (PE)MINLENGTH " <<tmp2;
-            }
-          } else {
-            cout <<"Error: getLef58Spacing_eolSpace" <<endl;
-          }
-        } else if (word == string("TWOEDGES")) {
-          hasTwoEdges = true;
-        } else if (word == string("SAMEMETAL")) {
-          hasSameMetal = true;
-        } else if (word == string("NONEOLCORNERONLY")) {
-          hasNonEolCornerOnly = true;
-        } else if (word == string("PARALLELSAMEMASK")) {
-          hasParallelSameMask = true;
-        } else {
-          ;
-        }
+      // WITHCUT ends the previous suffix but leaves the rule in effect.
+      return word == "WITHCUT" || word == ";";
+    }
+    return true;
+  }
+
+  void readSuffix(const string& word) {
+    switch (clause) {
+      case Clause::within:
+        within->setWrongDirWithin(dbu(stod(word)));
+        clause = Clause::base;
+        break;
+      case Clause::endToEnd:
+        readEndOption(word);
+        break;
+      case Clause::extension:
+        end->setExtension(end->getExtension(), dbu(stod(word)));
+        clause = Clause::endToEnd;
+        break;
+      case Clause::parallelEdge:
+        readParallelOption(word);
+        break;
+      case Clause::base:
+        break;
+    }
+  }
+
+  void readEndOption(const string& word) {
+    if (word == "EXTENSION") {
+      end->setExtension(distance());
+      clause = Clause::extension;
+    } else if (word == "OTHERENDWIDTH") {
+      end->setOtherEndWidth(distance());
+    } else {
+      const auto oneCut = dbu(stod(word));
+      end->setCutSpace(oneCut, distance());
+    }
+  }
+
+  void readParallelEdge() {
+    if (!edge) {
+      edge = make_shared<frLef58SpacingEndOfLineWithinParallelEdgeConstraint>();
+      within->setParallelEdgeConstraint(edge);
+    }
+    string word;
+    if (!(input >> word)) {
+      cout << "Error: getLef58Spacing_eolSpace" << endl;
+      return;
+    }
+    const bool subtract = word == "SUBTRACTEOLWIDTH";
+    if (subtract) {
+      edge->setSubtractEolWidth(true);
+    }
+    const auto spacing = subtract ? distance() : dbu(stod(word));
+    frCoord parallelWithin = 0;
+    if (input >> word) {
+      if (word == "WITHIN") {
+        parallelWithin = distance();
       } else {
-        ;
+        cout << "Error: getLef58Spacing_eolSpace" << endl;
       }
+    }
+    edge->setPar(spacing, parallelWithin);
+  }
+
+  void readParallelOption(const string& word) {
+    if (word == "PRL") {
+      edge->setPrl(distance());
+    } else if (word == "MINLENGTH") {
+      edge->setMinLength(distance());
+    } else if (word == "TWOEDGES") {
+      edge->setTwoEdges(true);
+    } else if (word == "SAMEMETAL") {
+      edge->setSameMetal(true);
+    } else if (word == "NONEOLCORNERONLY") {
+      edge->setNonEolCornerOnly(true);
+    } else if (word == "PARALLELSAMEMASK") {
+      edge->setParallelSameMask(true);
     }
   }
 
-  if (skip) {
-    ;
-  } else {
-    auto con = make_shared<frLef58SpacingEndOfLineConstraint>();
-    con->setEol(eolSpace, eolWidth, hasExactWidth);
-    if (hasWrongDirSpacing) {
-      con->setWrongDirSpace(wrongDirSpace);
-    }
+  istringstream input;
+  const frUInt4 scale;
+  Clause clause = Clause::base;
+  bool unsupported = false;
+  frCoord space = 0;
+  frCoord width = 0;
+  bool exactWidth = false;
+  bool maxLength = false;
+  frCoord lengthValue = 0;
+  bool twoSides = false;
+  shared_ptr<frLef58SpacingEndOfLineConstraint> rule = make_shared<frLef58SpacingEndOfLineConstraint>();
+  shared_ptr<frLef58SpacingEndOfLineWithinConstraint> within =
+      make_shared<frLef58SpacingEndOfLineWithinConstraint>();
+  shared_ptr<frLef58SpacingEndOfLineWithinEndToEndConstraint> end;
+  shared_ptr<frLef58SpacingEndOfLineWithinParallelEdgeConstraint> edge;
+  shared_ptr<frLef58SpacingEndOfLineWithinMaxMinLengthConstraint> length;
+};
+}  // namespace
 
-    auto within = make_shared<frLef58SpacingEndOfLineWithinConstraint>();
-    con->setWithinConstraint(within);
-    if (hasOppositeWidth) {
-      within->setOppositeWidth(oppositeWidth);
-    }
-    within->setEolWithin(eolWithin);
-    if (hasWrongDirWithin) {
-      within->setWrongDirWithin(wrongDirWithin);
-    }
-    if (hasSameMask) {
-      within->setSameMask(hasSameMask);
-    }
-    if (hasEndToEnd) {
-      auto endToEnd = make_shared<frLef58SpacingEndOfLineWithinEndToEndConstraint>();
-      within->setEndToEndConstraint(endToEnd);
-      endToEnd->setEndToEndSpace(endToEndSpace);
-      if (hasCutSpace) {
-        endToEnd->setCutSpace(oneCutSpace, twoCutSpace);
-      }
-      if (hasExtension) {
-        if (hasWrongDirExtension) {
-          endToEnd->setExtension(extension, wrongDirExtension);
-        } else {
-          endToEnd->setExtension(extension);
-        }
-      }
-      if (hasOtherEndWidth) {
-        endToEnd->setOtherEndWidth(otherEndWidth);
-      }
-    }
-    if (hasParallelEdge) {
-      auto parallelEdge = make_shared<frLef58SpacingEndOfLineWithinParallelEdgeConstraint>();
-      within->setParallelEdgeConstraint(parallelEdge);
-      if (hasSubtractEolWidth) {
-        parallelEdge->setSubtractEolWidth(hasSubtractEolWidth);
-      }
-      parallelEdge->setPar(parSpace, parWithin);
-      if (hasPrl) {
-        parallelEdge->setPrl(prl);
-      }
-      if (hasParallelEdgeMinLength) {
-        parallelEdge->setMinLength(parallelEdgeMinLength);
-      }
-      if (hasTwoEdges) {
-        parallelEdge->setTwoEdges(hasTwoEdges);
-      }
-      if (hasSameMetal) {
-        parallelEdge->setSameMetal(hasSameMetal);
-      }
-      if (hasNonEolCornerOnly) {
-        parallelEdge->setNonEolCornerOnly(hasNonEolCornerOnly);
-      }
-      if (hasParallelSameMask) {
-        parallelEdge->setParallelSameMask(hasParallelSameMask);
-      }
-    }
-    if (hasLength) {
-      auto len = make_shared<frLef58SpacingEndOfLineWithinMaxMinLengthConstraint>();
-      within->setMaxMinLengthConstraint(len);
-      len->setLength(isMax, length, hasTwoSides);
-    }
-
-    ((io::Parser*)data)->tech->addConstraint(con);
-    //tmpLayer->addConstraint(con);
-    tmpLayer->lef58SpacingEndOfLineConstraints.push_back(con);
+int io::Parser::getLef58Spacing_endOfLineWithin(void* data, frLayer* layer, const string& text) {
+  auto* tech = static_cast<io::Parser*>(data)->tech;
+  auto rule = LineEndReader(text, tech->getDBUPerUU()).read();
+  if (rule) {
+    tech->addConstraint(rule);
+    layer->lef58SpacingEndOfLineConstraints.push_back(rule);
   }
-
-  //if (enableOutput) {
-  //  cout <<endl;
-  //}
-
   return 0;
 }
 
-int io::Parser::getLef58Spacing(void *data, frLayer* tmpLayer, const string &sIn) {
-  //bool enableOutput = true;
-  bool enableOutput = false;
-  if (enableOutput) {
-    cout <<endl <<"  PROPERTY LEF58_SPACING \"";
-  }
-  //cout <<sIn <<endl;
-  istringstream istr(sIn);
+int io::Parser::getLef58Spacing(void* data, frLayer* layer, const string& property) {
+  istringstream input(property);
   string word;
-  stringstream ss;
-
-  string keyword;
-  string keyword2;
-  while (istr >> word) {
-    if (word == string("SPACING")) {
-      ss.str("");
-      //ss.str(string("SPACING"));
-      //ss.clear();
-      //ss.str("");
-      ss <<word;
-      //cout <<"xxx " <<ss.str() <<endl;
-      keyword = "";
-      keyword2.clear();
-    } else if (word == string("EOLPERPENDICULAR")) {
-      keyword = "EOLPERPENDICULAR";
-      ss <<" " <<word;
-    } else if (word == string("AREA")) {
-      keyword = "AREA";
-      ss <<" " <<word;
-    } else if (word == string("LAYER")) {
-      keyword = "LAYER";
-      ss <<" " <<word;
-    } else if (word == string("NOTCHLENGTH")) {
-      keyword = "NOTCHLENGTH";
-      ss <<" " <<word;
-    } else if (word == string("NOTCHSPAN")) {
-      keyword = "NOTCHSPAN";
-      ss <<" " <<word;
-    } else if (word == string("ENDOFLINE")) {
-      keyword = "ENDOFLINE";
-      ss <<" " <<word;
-    } else if (word == string("CONVEXCORNERS")) {
-      keyword = "CONVEXCORNERS";
-      ss <<" " <<word;
-    } else if (word == string("TOCONCAVECORNER")) {
-      keyword2 = "TOCONCAVECORNER";
-      ss <<" " <<word;
-    } else if (word == string("TONOTCHLENGTH")) {
-      keyword2 = "TONOTCHLENGTH";
-      ss <<" " <<word;
-    } else if (word == string(";")) {
-      ss <<" " <<word;
-      if (keyword == string("ENDOFLINE")) {
-        if (keyword2 == string("")) {
-          getLef58Spacing_endOfLineWithin(data, tmpLayer, ss.str());
-        } else if (keyword2 == string("TOCONCAVECORNER")) {
-          ;
-        } else if (keyword2 == string("TONOTCHLENGTH")) {
-          ;
-        } else {
-          ;
-        }
-      } else {
-        ; // has keyword, or SAMEMASK, or WRONGDIRECTION, or nothing
-      }
-    } else {
-      ss <<" " <<word;
+  string statement;
+  bool lineEnd = false;
+  bool unsupported = false;
+  while (input >> word) {
+    if (word == "SPACING") {
+      statement = word;
+      lineEnd = false;
+      unsupported = false;
+      continue;
     }
-  }
-  if (enableOutput) {
-    cout <<"\" ;" <<endl;
+    statement += " ";
+    statement += word;
+    if (word == "ENDOFLINE") {
+      lineEnd = true;
+    } else if (word == "EOLPERPENDICULAR" || word == "AREA" || word == "LAYER"
+               || word == "NOTCHLENGTH" || word == "NOTCHSPAN" || word == "CONVEXCORNERS") {
+      lineEnd = false;
+    } else if (word == "TOCONCAVECORNER" || word == "TONOTCHLENGTH") {
+      unsupported = true;
+    } else if (word == ";" && lineEnd && !unsupported) {
+      getLef58Spacing_endOfLineWithin(data, layer, statement);
+    }
   }
   return 0;
 }
