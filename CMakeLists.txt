@@ -123,6 +123,9 @@ set (FLEXROUTE_SRC
   ${FLEXROUTE_HOME}/src/io/io_guide.cpp
   ${FLEXROUTE_HOME}/src/io/io_parser_helper.cpp
   ${FLEXROUTE_HOME}/src/io/defw.cpp
+  ${FLEXROUTE_HOME}/src/io/defw_callbacks.cpp
+  ${FLEXROUTE_HOME}/src/io/defw_nets.cpp
+  ${FLEXROUTE_HOME}/src/io/defw_specialNets.cpp
   ${FLEXROUTE_HOME}/src/pa/FlexPA_init.cpp
   ${FLEXROUTE_HOME}/src/pa/FlexPA.cpp
   ${FLEXROUTE_HOME}/src/pa/FlexPA_prep.cpp
