@@ -43,7 +43,7 @@ frCoord FlexGCWorker::checkCutSpacing_getMaxSpcVal(frCutSpacingConstraint* con) 
   return maxSpcVal;
 }
 
-frCoord FlexGCWorker::checkCutSpacing_spc_getReqSpcVal(gcRect* ptr1, gcRect* ptr2, frCutSpacingConstraint* con) {
+frCoord FlexGCWorker::requiredLegacyCutSpacing(gcRect* ptr1, gcRect* ptr2, frCutSpacingConstraint* con) {
   frCoord maxSpcVal = 0;
   if (con) {
     maxSpcVal = con->getCutSpacing();
@@ -207,7 +207,7 @@ void FlexGCWorker::checkCutSpacing_spc(gcRect* rect1, gcRect* rect2, const gtl::
   }
 
   // no violation if spacing satisfied
-  auto reqSpcValSquare = checkCutSpacing_spc_getReqSpcVal(rect1, rect2, con);
+  auto reqSpcValSquare = requiredLegacyCutSpacing(rect1, rect2, con);
   reqSpcValSquare *= reqSpcValSquare;
 
   gtl::point_data<frCoord> center1, center2;
@@ -311,7 +311,7 @@ void FlexGCWorker::checkCutSpacing_spc_diff_layer(gcRect* rect1, gcRect* rect2,
   }
 
   // no violation if spacing satisfied
-  auto reqSpcValSquare = checkCutSpacing_spc_getReqSpcVal(rect1, rect2, con);
+  auto reqSpcValSquare = requiredLegacyCutSpacing(rect1, rect2, con);
   reqSpcValSquare *= reqSpcValSquare;
 
   gtl::point_data<frCoord> center1, center2;

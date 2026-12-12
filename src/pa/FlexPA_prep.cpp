@@ -38,7 +38,7 @@
 using namespace std;
 using namespace fr;
 
-void FlexPA::updatePinStats(const vector<unique_ptr<frAccessPoint> > &tmpAps, frPin* pin, frInstTerm* instTerm) {
+void FlexPA::updatePinStats(const AccessPoints &tmpAps, frPin* pin, frInstTerm* instTerm) {
   const auto cell = pinAccessCell(instTerm);
   const bool isStdCellPin = cell == PinAccessCell::standard;
   const bool isMacroCellPin = cell == PinAccessCell::macro;
@@ -71,17 +71,17 @@ void FlexPA::updatePinStats(const vector<unique_ptr<frAccessPoint> > &tmpAps, fr
   }
 }
 
-bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
-                                  set<pair<frPoint, frLayerNum> > &apset,
+bool FlexPA::tryPinAccess(AccessPoints &aps,
+                                  AccessLocations &apset,
                                   vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
                                   frPin* pin, frInstTerm* instTerm, int lowerType, int upperType) {
   const auto cell = pinAccessCell(instTerm);
   const bool isStdCellPin = cell == PinAccessCell::standard;
   const bool isMacroCellPin = cell == PinAccessCell::macro;
   const bool isIOPin = cell == PinAccessCell::io;
-  vector<unique_ptr<frAccessPoint> > tmpAps;
+  AccessPoints tmpAps;
   // int prevSize = apset.size();
-  // set<pair<frPoint, frLayerNum> > prevApset = apset, diffApset;
+  // AccessLocations prevApset = apset, diffApset;
   generatePinAccess(tmpAps, apset, pin, instTerm, pinShapes, lowerType, upperType);
 
   checkAccessPoints(tmpAps, pinShapes, pin, instTerm);
@@ -146,11 +146,11 @@ bool FlexPA::prepPoint_pin_helper(vector<unique_ptr<frAccessPoint> > &aps,
 }
 
 // first create all access points with costs
-void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
+void FlexPA::preparePinAccess(frPin* pin, frInstTerm* instTerm) {
   // aps are after xform
   // before checkPoints, ap->hasAccess(dir) indicates whether to check drc
-  vector<unique_ptr<frAccessPoint> > aps;
-  set<pair<frPoint, frLayerNum> > apset;
+  AccessPoints aps;
+  AccessLocations apset;
   const auto cell = pinAccessCell(instTerm);
   const bool isStdCellPin = cell == PinAccessCell::standard;
   const bool isMacroCellPin = cell == PinAccessCell::macro;
@@ -163,7 +163,7 @@ void FlexPA::prepPoint_pin(frPin* pin, frInstTerm* instTerm) {
                      frAccessPointEnum::frcCenterAP}) {
     for (auto lower : {frAccessPointEnum::frcOnGridAP, frAccessPointEnum::frcHalfGridAP,
                        frAccessPointEnum::frcCenterAP, frAccessPointEnum::frcEncOptAP}) {
-      if (prepPoint_pin_helper(aps, apset, pinShapes, pin, instTerm,
+      if (tryPinAccess(aps, apset, pinShapes, pin, instTerm,
                                static_cast<int>(lower), static_cast<int>(upper))) {
         return;
       }
@@ -238,7 +238,7 @@ void FlexPA::prepPoint() {
           cout <<"pin prep for " <<inst->getName() <<" / " <<instTerm->getTerm()->getName()
                <<" " <<inst->getRefBlock()->getName() <<" " <<inst->getOrient() <<endl;
         }
-        prepPoint_pin(pin.get(), instTerm.get());
+        preparePinAccess(pin.get(), instTerm.get());
       }
       #pragma omp critical
       {
@@ -278,7 +278,7 @@ void FlexPA::prepPoint() {
       if (enableOutput) {
         cout << "pin prep for PIN/" << term->getName() << " " << endl;
       }
-      prepPoint_pin(pin.get(), nullptr);
+      preparePinAccess(pin.get(), nullptr);
     }
   }
 

@@ -216,7 +216,7 @@ void FlexTAWorker::initIroute_helper(frGuide* guide, frCoord &maxBegin, frCoord 
   }
 }
 
-void FlexTAWorker::initIroute_helper_generic_helper(frGuide* guide, frCoord &wlen2) {
+void FlexTAWorker::findGuidePinCoordinate(frGuide* guide, frCoord &wlen2) {
   bool enableOutput = false;
 
   frPoint bp, ep;
@@ -393,7 +393,7 @@ void FlexTAWorker::initIroute_helper_generic(frGuide* guide, frCoord &minBegin, 
   }
 
   // wlen2 purely depends on ap regardless of track
-  initIroute_helper_generic_helper(guide, wlen2);
+  findGuidePinCoordinate(guide, wlen2);
 }
 
 void FlexTAWorker::initIroute(frGuide *guide) {

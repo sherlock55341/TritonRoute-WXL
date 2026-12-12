@@ -257,7 +257,7 @@ namespace fr {
                            std::set<frCoord> &downViaCoordSet, std::set<frCoord> &upViaCoordSet, int &wlen, frCoord &wlen2);
     void initIroute_helper_generic(frGuide* guide, frCoord &maxBegin, frCoord &minEnd, 
                                    std::set<frCoord> &downViaCoordSet, std::set<frCoord> &upViaCoordSet, int &wlen, frCoord &wlen2);
-    void initIroute_helper_generic_helper(frGuide* guide, frCoord &wlen2);
+    void findGuidePinCoordinate(frGuide* guide, frCoord &wlen2);
     bool initIroute_helper_pin(frGuide* guide, frCoord &maxBegin, frCoord &minEnd, 
                                std::set<frCoord> &downViaCoordSet, std::set<frCoord> &upViaCoordSet, int &wlen, frCoord &wlen2);
     void initCosts();

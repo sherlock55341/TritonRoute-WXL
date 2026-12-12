@@ -418,13 +418,13 @@ void FlexDRWorker::initMazeCost_planarTerm() {
             if (isPinRectHorz) {
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::N);
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::S);
-              // initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::N, 0, true);
-              // initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::S, 0, true);
+              // adjustPlanarGridCost(mIdx, frDirEnum::N, 0, true);
+              // adjustPlanarGridCost(mIdx, frDirEnum::S, 0, true);
             } else {
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::W);
               gridGraph.setBlocked(i, j, zIdx, frDirEnum::E);
-              // initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::W, 0, true);
-              // initMazeCost_ap_planarGrid_helper(mIdx, frDirEnum::E, 0, true);
+              // adjustPlanarGridCost(mIdx, frDirEnum::W, 0, true);
+              // adjustPlanarGridCost(mIdx, frDirEnum::E, 0, true);
             }
           }
         }

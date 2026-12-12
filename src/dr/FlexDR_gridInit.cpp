@@ -330,7 +330,7 @@ void FlexDRWorker::initMazeIdx() {
   }
 }
 
-void FlexDRWorker::initMazeCost_ap_planarGrid_helper(const FlexMazeIdx &mi, const frDirEnum &dir, frCoord bloatLen, bool isAddPathCost) {
+void FlexDRWorker::adjustPlanarGridCost(const FlexMazeIdx &mi, const frDirEnum &dir, frCoord bloatLen, bool isAddPathCost) {
   frCoord prevLen = 0;
   frCoord currLen = 0;
   frMIdx x = mi.x();
@@ -481,15 +481,15 @@ void FlexDRWorker::initMazeCost_ap_helper(drNet* net, bool isAddPathCost) {
           if (getDesign()->getTech()->getLayer(lNum+2)->getDir() == frcHorzPrefRoutingDir && !ap->isOnTrack(true)) {
             if (!hasUpperOnTrackAP) {
               auto upperMi = FlexMazeIdx(mi.x(), mi.y(), mi.z()+1);
-              initMazeCost_ap_planarGrid_helper(upperMi, frDirEnum::W, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
-              initMazeCost_ap_planarGrid_helper(upperMi, frDirEnum::E, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
+              adjustPlanarGridCost(upperMi, frDirEnum::W, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
+              adjustPlanarGridCost(upperMi, frDirEnum::E, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
             }
           }
           if (getDesign()->getTech()->getLayer(lNum+2)->getDir() == frcVertPrefRoutingDir && !ap->isOnTrack(false)) {
             if (!hasUpperOnTrackAP) {
               auto upperMi = FlexMazeIdx(mi.x(), mi.y(), mi.z()+1);
-              initMazeCost_ap_planarGrid_helper(upperMi, frDirEnum::N, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
-              initMazeCost_ap_planarGrid_helper(upperMi, frDirEnum::S, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
+              adjustPlanarGridCost(upperMi, frDirEnum::N, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
+              adjustPlanarGridCost(upperMi, frDirEnum::S, planarGridBloatNumWidth * upperDefaultWidth, isAddPathCost);
             }
           }
         }
@@ -509,28 +509,28 @@ void FlexDRWorker::initMazeCost_ap_helper(drNet* net, bool isAddPathCost) {
         //initMazeCost_ap_planar_helper(mi, frDirEnum::W, planarBloatNumWidth * defaultWidth, isAddPathCost);
         // if (!ap->isOnTrack(true) && !isStdCellPin) {
         if (!isStdCellPin) {
-          initMazeCost_ap_planarGrid_helper(mi, frDirEnum::W, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
+          adjustPlanarGridCost(mi, frDirEnum::W, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
       if (ap->hasValidAccess(frDirEnum::E)) {
         //initMazeCost_ap_planar_helper(mi, frDirEnum::E, planarBloatNumWidth * defaultWidth, isAddPathCost);
         // if (!ap->isOnTrack(true) && !isStdCellPin) {
         if (!isStdCellPin) {
-          initMazeCost_ap_planarGrid_helper(mi, frDirEnum::E, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
+          adjustPlanarGridCost(mi, frDirEnum::E, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
       if (ap->hasValidAccess(frDirEnum::S)) {
         //initMazeCost_ap_planar_helper(mi, frDirEnum::S, planarBloatNumWidth * defaultWidth, isAddPathCost);
         // if (!ap->isOnTrack(false) && !isStdCellPin) {
         if (!isStdCellPin) {
-          initMazeCost_ap_planarGrid_helper(mi, frDirEnum::S, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
+          adjustPlanarGridCost(mi, frDirEnum::S, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
       if (ap->hasValidAccess(frDirEnum::N)) {
         //initMazeCost_ap_planar_helper(mi, frDirEnum::N, planarBloatNumWidth * defaultWidth, isAddPathCost);
         // if (!ap->isOnTrack(false) && !isStdCellPin) {
         if (!isStdCellPin) {
-          initMazeCost_ap_planarGrid_helper(mi, frDirEnum::N, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
+          adjustPlanarGridCost(mi, frDirEnum::N, planarGridBloatNumWidth * defaultWidth, isAddPathCost);
         }
       }
     }

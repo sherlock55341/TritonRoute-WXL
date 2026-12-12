@@ -259,9 +259,9 @@ namespace fr {
     void checkMetalSpacing_main(gcRect* rect);
     void checkMetalSpacing_main(gcRect* rect1, gcRect* rect2);
     void checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect);
-    bool checkMetalSpacing_short_skipOBSPin(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect);
-    frCoord checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* rect2, frCoord prl);
-    bool checkMetalSpacing_prl_hasPolyEdge(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, int type, frCoord prl);
+    bool skipObstructionPinShort(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect);
+    frCoord requiredParallelSpacing(gcRect* rect1, gcRect* rect2, frCoord prl);
+    bool hasParallelPolygonEdge(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, int type, frCoord prl);
     void checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frCoord prl, frCoord distX, frCoord distY);
     box_t getCornerQueryBox(gcCorner* corner, frCoord &maxSpcValX, frCoord &maxSpcValY);
     void checkMetalCornerSpacing();
@@ -306,7 +306,7 @@ namespace fr {
     void checkCutSpacing_short(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect);
     void checkCutSpacing_spc(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frCutSpacingConstraint* con, frCoord prl);
     void checkCutSpacing_spc_diff_layer(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, frCutSpacingConstraint* con);
-    frCoord checkCutSpacing_spc_getReqSpcVal(gcRect* ptr1, gcRect* ptr2, frCutSpacingConstraint* con);
+    frCoord requiredLegacyCutSpacing(gcRect* ptr1, gcRect* ptr2, frCutSpacingConstraint* con);
 
     // LEF58
     void checkLef58CutSpacing_main(gcRect* rect);

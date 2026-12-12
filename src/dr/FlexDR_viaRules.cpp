@@ -410,7 +410,7 @@ void FlexDR::init_via2viaMinLen() {
   }
 }
 
-frCoord FlexDR::init_via2viaMinLenNew_minimumcut1(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
+frCoord FlexDR::viaMinimumCutLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
   if (!(viaDef1 && viaDef2)) {
     //cout <<"hehehehe" <<endl;
     return 0;
@@ -513,7 +513,7 @@ frCoord FlexDR::init_via2viaMinLenNew_minimumcut1(frLayerNum lNum, frViaDef* via
   return sol;
 }
 
-frCoord FlexDR::init_via2viaMinLenNew_minSpc(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
+frCoord FlexDR::viaMetalSpacingLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
   if (!(viaDef1 && viaDef2)) {
     return 0;
   }
@@ -604,7 +604,7 @@ frCoord FlexDR::init_via2viaMinLenNew_minSpc(frLayerNum lNum, frViaDef* viaDef1,
   return sol;
 }
 
-frCoord FlexDR::init_via2viaMinLenNew_cutSpc(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
+frCoord FlexDR::viaCutSpacingLength(frLayerNum lNum, frViaDef* viaDef1, frViaDef* viaDef2, bool isCurrDirY) {
   if (!(viaDef1 && viaDef2)) {
     return 0;
   }
@@ -733,129 +733,42 @@ frCoord FlexDR::init_via2viaMinLenNew_cutSpc(frLayerNum lNum, frViaDef* viaDef1,
   return sol;
 }
 
-void FlexDR::init_via2viaMinLenNew() {
-  bool enableOutput = false;
-  // bool enableOutput = true;
-  auto bottomLayerNum = getDesign()->getTech()->getBottomLayerNum();
-  auto topLayerNum    = getDesign()->getTech()->getTopLayerNum();
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
+void FlexDR::buildViaPairLengths() {
+  auto* tech = getTech();
+  const auto bottom = tech->getBottomLayerNum();
+  const auto top = tech->getTopLayerNum();
+  for (auto layer = bottom; layer <= top; ++layer) {
+    if (tech->getLayer(layer)->getType() == frLayerTypeEnum::ROUTING) {
+      via2viaMinLenNew.emplace_back(8, 0);
     }
-    vector<frCoord> via2viaMinLenTmp(8, 0);
-    via2viaMinLenNew.push_back(via2viaMinLenTmp);
-  }
-  // check prl
-  int i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2viaMinLenNew[i][0] = max(via2viaMinLenNew[i][0], init_via2viaMinLenNew_minSpc(lNum, downVia, downVia, false));
-    via2viaMinLenNew[i][1] = max(via2viaMinLenNew[i][1], init_via2viaMinLenNew_minSpc(lNum, downVia, downVia, true ));
-    via2viaMinLenNew[i][2] = max(via2viaMinLenNew[i][2], init_via2viaMinLenNew_minSpc(lNum, downVia, upVia,   false));
-    via2viaMinLenNew[i][3] = max(via2viaMinLenNew[i][3], init_via2viaMinLenNew_minSpc(lNum, downVia, upVia,   true ));
-    via2viaMinLenNew[i][4] = max(via2viaMinLenNew[i][4], init_via2viaMinLenNew_minSpc(lNum, upVia,   downVia, false));
-    via2viaMinLenNew[i][5] = max(via2viaMinLenNew[i][5], init_via2viaMinLenNew_minSpc(lNum, upVia,   downVia, true ));
-    via2viaMinLenNew[i][6] = max(via2viaMinLenNew[i][6], init_via2viaMinLenNew_minSpc(lNum, upVia,   upVia,   false));
-    via2viaMinLenNew[i][7] = max(via2viaMinLenNew[i][7], init_via2viaMinLenNew_minSpc(lNum, upVia,   upVia,   true ));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLenNew_minSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d-x, d2d-y, d2u-x, d2u-y, u2d-x, u2d-y, u2u-x, u2u-y) = ("
-           <<via2viaMinLenNew[i][0] <<", "
-           <<via2viaMinLenNew[i][1] <<", "
-           <<via2viaMinLenNew[i][2] <<", "
-           <<via2viaMinLenNew[i][3] <<", "
-           <<via2viaMinLenNew[i][4] <<", "
-           <<via2viaMinLenNew[i][5] <<", "
-           <<via2viaMinLenNew[i][6] <<", "
-           <<via2viaMinLenNew[i][7] <<")" <<endl;
-    }
-    i++;
   }
 
-  // check minimumcut
-  i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
+  // Each row stores down/down, down/up, up/down and up/up, with X before Y.
+  // A missing adjacent via is passed to the rule, which contributes zero.
+  auto applyRule = [&](auto rule) {
+    size_t row = 0;
+    for (auto layer = bottom; layer <= top; ++layer) {
+      if (tech->getLayer(layer)->getType() != frLayerTypeEnum::ROUTING) {
+        continue;
+      }
+      auto* down = layer > bottom ? tech->getLayer(layer - 1)->getDefaultViaDef() : nullptr;
+      auto* up = layer < top ? tech->getLayer(layer + 1)->getDefaultViaDef() : nullptr;
+      auto& lengths = via2viaMinLenNew[row++];
+      size_t column = 0;
+      for (auto* first : {down, up}) {
+        for (auto* second : {down, up}) {
+          for (bool vertical : {false, true}) {
+            auto& length = lengths[column++];
+            length = max(length, (this->*rule)(layer, first, second, vertical));
+          }
+        }
+      }
     }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2viaMinLenNew[i][0] = max(via2viaMinLenNew[i][0], init_via2viaMinLenNew_minimumcut1(lNum, downVia, downVia, false));
-    via2viaMinLenNew[i][1] = max(via2viaMinLenNew[i][1], init_via2viaMinLenNew_minimumcut1(lNum, downVia, downVia, true ));
-    via2viaMinLenNew[i][2] = max(via2viaMinLenNew[i][2], init_via2viaMinLenNew_minimumcut1(lNum, downVia, upVia,   false));
-    via2viaMinLenNew[i][3] = max(via2viaMinLenNew[i][3], init_via2viaMinLenNew_minimumcut1(lNum, downVia, upVia,   true ));
-    via2viaMinLenNew[i][4] = max(via2viaMinLenNew[i][4], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   downVia, false));
-    via2viaMinLenNew[i][5] = max(via2viaMinLenNew[i][5], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   downVia, true ));
-    via2viaMinLenNew[i][6] = max(via2viaMinLenNew[i][6], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   upVia,   false));
-    via2viaMinLenNew[i][7] = max(via2viaMinLenNew[i][7], init_via2viaMinLenNew_minimumcut1(lNum, upVia,   upVia,   true ));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLenNew_minimumcut " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d-x, d2d-y, d2u-x, d2u-y, u2d-x, u2d-y, u2u-x, u2u-y) = ("
-           <<via2viaMinLenNew[i][0] <<", "
-           <<via2viaMinLenNew[i][1] <<", "
-           <<via2viaMinLenNew[i][2] <<", "
-           <<via2viaMinLenNew[i][3] <<", "
-           <<via2viaMinLenNew[i][4] <<", "
-           <<via2viaMinLenNew[i][5] <<", "
-           <<via2viaMinLenNew[i][6] <<", "
-           <<via2viaMinLenNew[i][7] <<")" <<endl;
-    }
-    i++;
-  }
+  };
 
-  // check cut spacing
-  i = 0;
-  for (auto lNum = bottomLayerNum; lNum <= topLayerNum; lNum++) {
-    if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
-      continue;
-    }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia   = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
-    via2viaMinLenNew[i][0] = max(via2viaMinLenNew[i][0], init_via2viaMinLenNew_cutSpc(lNum, downVia, downVia, false));
-    via2viaMinLenNew[i][1] = max(via2viaMinLenNew[i][1], init_via2viaMinLenNew_cutSpc(lNum, downVia, downVia, true ));
-    via2viaMinLenNew[i][2] = max(via2viaMinLenNew[i][2], init_via2viaMinLenNew_cutSpc(lNum, downVia, upVia,   false));
-    via2viaMinLenNew[i][3] = max(via2viaMinLenNew[i][3], init_via2viaMinLenNew_cutSpc(lNum, downVia, upVia,   true ));
-    via2viaMinLenNew[i][4] = max(via2viaMinLenNew[i][4], init_via2viaMinLenNew_cutSpc(lNum, upVia,   downVia, false));
-    via2viaMinLenNew[i][5] = max(via2viaMinLenNew[i][5], init_via2viaMinLenNew_cutSpc(lNum, upVia,   downVia, true ));
-    via2viaMinLenNew[i][6] = max(via2viaMinLenNew[i][6], init_via2viaMinLenNew_cutSpc(lNum, upVia,   upVia,   false));
-    via2viaMinLenNew[i][7] = max(via2viaMinLenNew[i][7], init_via2viaMinLenNew_cutSpc(lNum, upVia,   upVia,   true ));
-    if (enableOutput) {
-      cout <<"initVia2ViaMinLenNew_cutSpc " <<getDesign()->getTech()->getLayer(lNum)->getName()
-           <<" (d2d-x, d2d-y, d2u-x, d2u-y, u2d-x, u2d-y, u2u-x, u2u-y) = ("
-           <<via2viaMinLenNew[i][0] <<", "
-           <<via2viaMinLenNew[i][1] <<", "
-           <<via2viaMinLenNew[i][2] <<", "
-           <<via2viaMinLenNew[i][3] <<", "
-           <<via2viaMinLenNew[i][4] <<", "
-           <<via2viaMinLenNew[i][5] <<", "
-           <<via2viaMinLenNew[i][6] <<", "
-           <<via2viaMinLenNew[i][7] <<")" <<endl;
-    }
-    i++;
-  }
-
+  applyRule(&FlexDR::viaMetalSpacingLength);
+  applyRule(&FlexDR::viaMinimumCutLength);
+  applyRule(&FlexDR::viaCutSpacingLength);
 }
 
 void FlexDR::init_halfViaEncArea() {

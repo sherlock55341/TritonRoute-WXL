@@ -58,7 +58,7 @@ frCoord FlexGCWorker::checkMetalSpacing_getMaxSpcVal(frLayerNum layerNum) {
   return maxSpcVal;
 }
 
-frCoord FlexGCWorker::checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* rect2, frCoord prl/*, bool &hasRoute*/) {
+frCoord FlexGCWorker::requiredParallelSpacing(gcRect* rect1, gcRect* rect2, frCoord prl/*, bool &hasRoute*/) {
   auto layerNum = rect1->getLayerNum();
   frCoord reqSpcVal = 0;
   auto currLayer = getDesign()->getTech()->getLayer(layerNum);
@@ -143,7 +143,7 @@ frCoord FlexGCWorker::checkMetalSpacing_prl_getReqSpcVal(gcRect* rect1, gcRect* 
 // type: 0 -- check H edge only
 // type: 1 -- check V edge only
 // type: 2 -- check both
-bool FlexGCWorker::checkMetalSpacing_prl_hasPolyEdge(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, int type, frCoord prl) {
+bool FlexGCWorker::hasParallelPolygonEdge(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect, int type, frCoord prl) {
   auto layerNum = rect1->getLayerNum();
   auto net1 = rect1->getNet();
   auto net2 = rect2->getNet();
@@ -222,7 +222,7 @@ void FlexGCWorker::checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl
   auto net1 = rect1->getNet();
   auto net2 = rect2->getNet();
   //bool hasRoute = false;
-  auto reqSpcVal = checkMetalSpacing_prl_getReqSpcVal(rect1, rect2, prl);
+  auto reqSpcVal = requiredParallelSpacing(rect1, rect2, prl);
   bool testflag = false;
 
   if (gtl::xl(markerRect) == 1611250 && gtl::yl(markerRect) == 160350 &&
@@ -263,7 +263,7 @@ void FlexGCWorker::checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl
     cout << "@@@ debug @@@: here3\n";
     cout << "  type = " << type << ", prl = " << prl << endl;
   }
-  if (!checkMetalSpacing_prl_hasPolyEdge(rect1, rect2, markerRect, type, prl)) {
+  if (!hasParallelPolygonEdge(rect1, rect2, markerRect, type, prl)) {
     if (testflag) {
       cout <<"@@@3" <<endl;
     }
@@ -382,7 +382,7 @@ void FlexGCWorker::checkMetalSpacing_prl(gcRect* rect1, gcRect* rect2, const gtl
   }
 }
 
-bool FlexGCWorker::checkMetalSpacing_short_skipOBSPin(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect) {
+bool FlexGCWorker::skipObstructionPinShort(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect) {
   bool isRect1Obs = false;
   bool isRect2Obs = false;
   if (rect1->getNet()->getOwner() &&
@@ -436,7 +436,7 @@ void FlexGCWorker::checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const g
     return;
   }
   // skip obs overlaps with pin
-  if (checkMetalSpacing_short_skipOBSPin(rect1, rect2, markerRect)) {
+  if (skipObstructionPinShort(rect1, rect2, markerRect)) {
     return;
   }
 

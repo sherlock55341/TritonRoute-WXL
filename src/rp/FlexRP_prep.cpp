@@ -209,16 +209,16 @@ void FlexRP::prep_viaForbiddenPlanarLen() {
     if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
       upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
     }
-    prep_viaForbiddenPlanarLen_helper(lNum, i, 0, downVia, true );
-    prep_viaForbiddenPlanarLen_helper(lNum, i, 1, downVia, false);
-    prep_viaForbiddenPlanarLen_helper(lNum, i, 2, upVia  , true );
-    prep_viaForbiddenPlanarLen_helper(lNum, i, 3, upVia  , false);
+    fillPlanarExclusions(lNum, i, 0, downVia, true );
+    fillPlanarExclusions(lNum, i, 1, downVia, false);
+    fillPlanarExclusions(lNum, i, 2, upVia  , true );
+    fillPlanarExclusions(lNum, i, 3, upVia  , false);
 
     i++;
   }
 }
 
-void FlexRP::prep_viaForbiddenPlanarLen_helper(const frLayerNum &lNum, 
+void FlexRP::fillPlanarExclusions(const frLayerNum &lNum,
                                                const int &tableLayerIdx,
                                                const int &tableEntryIdx,
                                                frViaDef *viaDef,

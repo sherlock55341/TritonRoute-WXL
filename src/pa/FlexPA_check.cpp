@@ -292,7 +292,7 @@ void FlexPA::checkAccessPoint(frAccessPoint* ap,
   checkViaAccess(ap, polyset, frDirEnum::U, pin, instTerm);
 }
 
-void FlexPA::checkAccessPoints(vector<unique_ptr<frAccessPoint> > &aps,
+void FlexPA::checkAccessPoints(AccessPoints &aps,
                                const vector<gtl::polygon_90_set_data<frCoord> > &layerPolysets,
                                frPin* pin, frInstTerm* instTerm) {
   vector<vector<gtl::polygon_90_data<frCoord> > > layerPolys(layerPolysets.size());

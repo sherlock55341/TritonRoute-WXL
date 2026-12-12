@@ -348,7 +348,7 @@ void FlexDR::init() {
 
   init_halfViaEncArea();
   init_via2viaMinLen();
-  init_via2viaMinLenNew();
+  buildViaPairLengths();
   init_via2turnMinLen();
 
   if (config.settings.verbose > 0) {

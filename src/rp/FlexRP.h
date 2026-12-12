@@ -67,7 +67,7 @@ namespace fr {
     void prep_lineForbiddenLen_minSpc(const frLayerNum &lNum, const bool isZShape, const bool isCurrDirX,
                                       std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);
     void prep_viaForbiddenPlanarLen();
-    void prep_viaForbiddenPlanarLen_helper(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
+    void fillPlanarExclusions(const frLayerNum &lNum, const int &tableLayerIdx, const int &tableEntryIdx,
                                            frViaDef *viaDef, bool isCurrDirX);
     void collectPlanarStepExclusions(const frLayerNum &lNum, frViaDef *viaDef, bool isCurrDirX,
                                      std::vector<std::pair<frCoord, frCoord> > &forbiddenRanges);

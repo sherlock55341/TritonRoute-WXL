@@ -53,6 +53,9 @@ namespace fr {
     // setters
     int main();
   protected:
+    using AccessPoints = std::vector<std::unique_ptr<frAccessPoint>>;
+    using AccessLocations = std::set<std::pair<frPoint, frLayerNum>>;
+
     frDesign* design;
     const int threads;
     const int verbosity;
@@ -121,29 +124,29 @@ namespace fr {
     // prep
     void prep();
     void prepPoint();
-    void prepPoint_pin(frPin *pin, frInstTerm* instTerm = nullptr);
+    void preparePinAccess(frPin *pin, frInstTerm* instTerm = nullptr);
     void mergePinShapes(std::vector<gtl::polygon_90_set_data<frCoord> > &pinShapes, frPin* pin, frInstTerm* instTerm, bool isShrink = false);
     // type 0 -- on-grid; 1 -- half-grid; 2 -- center; 3 -- via-enc-opt
-    void generatePinAccess(std::vector<std::unique_ptr<frAccessPoint> > &aps, std::set<std::pair<frPoint, frLayerNum> > &apset, frPin* pin,
+    void generatePinAccess(AccessPoints &aps, AccessLocations &apset, frPin* pin,
                            frInstTerm* instTerm, const std::vector<gtl::polygon_90_set_data<frCoord> > &pinShapes, int lowerType, int upperType);
-    void generateLayerAccess(std::vector<std::unique_ptr<frAccessPoint> > &aps, std::set<std::pair<frPoint, frLayerNum> > &apset,
+    void generateLayerAccess(AccessPoints &aps, AccessLocations &apset,
                              frPin* pin, frInstTerm* instTerm, const gtl::polygon_90_set_data<frCoord> &layerShapes,
                              frLayerNum layerNum, bool allowVia, int lowerType, int upperType);
-    void generateRectAccess(std::vector<std::unique_ptr<frAccessPoint> > &aps, std::set<std::pair<frPoint, frLayerNum> > &apset,
+    void generateRectAccess(AccessPoints &aps, AccessLocations &apset,
                             const gtl::rectangle_data<frCoord> &rect,
                             frLayerNum layerNum, bool allowPlanar, bool allowVia, int lowerType, int upperType, bool isMacroCellPin);
     void addGridCoordinates(std::map<frCoord, int> &coords, const std::map<frCoord, int> &trackCoords, frCoord low, frCoord high);
     void addCenterCoordinates(std::map<frCoord, int> &coords, frLayerNum layerNum, frCoord low, frCoord high);
     void addEnclosureCoordinates(std::map<frCoord, int> &coords, const gtl::rectangle_data<frCoord> &rect,
                                  frLayerNum layerNum, bool isCurrLayerHorz);
-    void addAccessPointGrid(std::vector<std::unique_ptr<frAccessPoint> > &aps, std::set<std::pair<frPoint, frLayerNum> > &apset,
+    void addAccessPointGrid(AccessPoints &aps, AccessLocations &apset,
                             const gtl::rectangle_data<frCoord> &rect,
                             frLayerNum layerNum, bool allowPlanar, bool allowVia, bool isLayer1Horz,
                             const std::map<frCoord, int> &xCoords, const std::map<frCoord, int> &yCoords, int lowerType, int upperType);
-    void addAccessPoint(std::vector<std::unique_ptr<frAccessPoint> > &aps, std::set<std::pair<frPoint, frLayerNum> > &apset,
+    void addAccessPoint(AccessPoints &aps, AccessLocations &apset,
                         const gtl::rectangle_data<frCoord> &maxrect,
                         frCoord x, frCoord y, frLayerNum layerNum, bool allowPlanar, bool allowVia, int lowCost, int highCost);
-    void checkAccessPoints(std::vector<std::unique_ptr<frAccessPoint> > &aps,
+    void checkAccessPoints(AccessPoints &aps,
                            const std::vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
                            frPin* pin, frInstTerm* instTerm);
     void checkAccessPoint(frAccessPoint* ap, const gtl::polygon_90_set_data<frCoord> &polyset,
@@ -155,8 +158,8 @@ namespace fr {
                             const frPoint &bp, frLayerNum layerNum, frDirEnum dir, int stepSizeMultiplier = 2);
     void checkViaAccess(frAccessPoint* ap, const gtl::polygon_90_set_data<frCoord> &polyset, frDirEnum dir, frPin* pin, frInstTerm* instTerm);
     bool isViaLegal(frAccessPoint* ap, frVia* via, frPin* pin, frInstTerm* instTerm);
-    void updatePinStats(const std::vector<std::unique_ptr<frAccessPoint> > &tmpAps, frPin* pin, frInstTerm* instTerm);
-    bool prepPoint_pin_helper(std::vector<std::unique_ptr<frAccessPoint> > &aps, std::set<std::pair<frPoint, frLayerNum> > &apset,
+    void updatePinStats(const AccessPoints &tmpAps, frPin* pin, frInstTerm* instTerm);
+    bool tryPinAccess(AccessPoints &aps, AccessLocations &apset,
                               std::vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
                               frPin* pin, frInstTerm* instTerm, int lowerType, int upperType);
     

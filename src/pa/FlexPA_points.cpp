@@ -146,7 +146,7 @@ void FlexPA::addCenterCoordinates(map<frCoord, int> &coords, frLayerNum layerNum
   }
 }
 
-void FlexPA::addAccessPoint(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+void FlexPA::addAccessPoint(AccessPoints &aps, AccessLocations &apset,
                             const gtl::rectangle_data<frCoord> &maxrect, frCoord x, frCoord y,
                             frLayerNum layerNum, bool allowPlanar, bool allowVia,
                             int lowCost, int highCost) {
@@ -187,7 +187,7 @@ void FlexPA::addAccessPoint(vector<unique_ptr<frAccessPoint> > &aps, set<pair<fr
   apset.emplace(fpt, layerNum);
 }
 
-void FlexPA::addAccessPointGrid(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+void FlexPA::addAccessPointGrid(AccessPoints &aps, AccessLocations &apset,
                                 const gtl::rectangle_data<frCoord> &rect,
                                 frLayerNum layerNum, bool allowPlanar, bool allowVia, bool isLayer1Horz,
                                 const map<frCoord, int> &xCoords, const map<frCoord, int> &yCoords,
@@ -270,7 +270,7 @@ void FlexPA::addEnclosureCoordinates(map<frCoord, int> &coords, const gtl::recta
     }
   }
 }
-void FlexPA::generateRectAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+void FlexPA::generateRectAccess(AccessPoints &aps, AccessLocations &apset,
                                 const gtl::rectangle_data<frCoord> &rect,
                                 frLayerNum layerNum, bool allowPlanar, bool allowVia, int lowerType, int upperType, bool isMacroCellPin) {
   if (std::min(gtl::delta(rect, gtl::HORIZONTAL), gtl::delta(rect, gtl::VERTICAL)) <
@@ -378,7 +378,7 @@ void FlexPA::generateRectAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pai
                      isLayer1Horz, xCoords, yCoords, lowerType, upperType);
 }
 
-void FlexPA::generateLayerAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+void FlexPA::generateLayerAccess(AccessPoints &aps, AccessLocations &apset,
                                  frPin* pin, frInstTerm* instTerm,
                                  const gtl::polygon_90_set_data<frCoord> &layerShapes,
                                  frLayerNum layerNum, bool allowVia, int lowerType, int upperType) {
@@ -413,7 +413,7 @@ void FlexPA::generateLayerAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pa
 // lower 1/2     1, upper on-grid 0 = 1
 // lower center  2, upper on-grid 0 = 2
 // lower center  2, upper center  2 = 4
-void FlexPA::generatePinAccess(vector<unique_ptr<frAccessPoint> > &aps, set<pair<frPoint, frLayerNum> > &apset,
+void FlexPA::generatePinAccess(AccessPoints &aps, AccessLocations &apset,
                                frPin* pin, frInstTerm *instTerm,
                                const vector<gtl::polygon_90_set_data<frCoord> > &pinShapes,
                                int lowerType, int upperType) {
