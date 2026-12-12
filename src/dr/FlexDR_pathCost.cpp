@@ -31,7 +31,7 @@
 #include <chrono>
 #include <boost/multiprecision/cpp_int.hpp>
 #include <algorithm>
-#include <random>
+#include <optional>
 
 using namespace std;
 using namespace fr;
@@ -76,6 +76,70 @@ void updatePlanarCost(FlexGridGraph& grid, int change, frMIdx x, frMIdx y, frMId
     case removeShape: grid.subShapeCostPlanar(x, y, z); break;
     case addShape:    grid.addShapeCostPlanar(x, y, z); break;
   }
+}
+
+frViaDef* adjacentVia(frTechObject* tech, frLayerNum layer, bool upper) {
+  if (upper) {
+    return layer < tech->getTopLayerNum() ? tech->getLayer(layer + 1)->getDefaultViaDef() : nullptr;
+  }
+  return layer > tech->getBottomLayerNum() ? tech->getLayer(layer - 1)->getDefaultViaDef() : nullptr;
+}
+
+// Both widths stay fixed while scanning a grid window. Only parallel run length varies.
+struct SpacingLookup {
+  frCoord firstWidth;
+  frCoord secondWidth;
+  frCoord fixed = 0;
+  const frSpacingTablePrlConstraint* prlTable = nullptr;
+  const frSpacingTableTwConstraint* twoWidthTable = nullptr;
+
+  frCoord operator()(frCoord runLength) const {
+    if (prlTable) {
+      return prlTable->find(max(firstWidth, secondWidth), runLength);
+    }
+    if (twoWidthTable) {
+      return twoWidthTable->find(firstWidth, secondWidth, runLength);
+    }
+    return fixed;
+  }
+};
+
+optional<SpacingLookup> spacingFor(frLayer* layer, frCoord firstWidth, frCoord secondWidth,
+                                   bool useTableMinimum) {
+  const auto* rule = layer->getMinSpacing();
+  if (!rule) {
+    cout << "Warning: no min spacing rule" << endl;
+    return nullopt;
+  }
+
+  SpacingLookup lookup{firstWidth, secondWidth};
+  switch (rule->typeId()) {
+    case frConstraintTypeEnum::frcSpacingConstraint:
+      lookup.fixed = static_cast<const frSpacingConstraint*>(rule)->getMinSpacing();
+      break;
+    case frConstraintTypeEnum::frcSpacingTablePrlConstraint: {
+      auto* table = static_cast<const frSpacingTablePrlConstraint*>(rule);
+      if (useTableMinimum) {
+        lookup.fixed = table->findMin();
+      } else {
+        lookup.prlTable = table;
+      }
+      break;
+    }
+    case frConstraintTypeEnum::frcSpacingTableTwConstraint: {
+      auto* table = static_cast<const frSpacingTableTwConstraint*>(rule);
+      if (useTableMinimum) {
+        lookup.fixed = table->findMin();
+      } else {
+        lookup.twoWidthTable = table;
+      }
+      break;
+    }
+    default:
+      cout << "Warning: min spacing rule not supporterd" << endl;
+      return nullopt;
+  }
+  return lookup;
 }
 
 // Each qualifying end contributes separately, even when its window overlaps another.
@@ -164,37 +228,14 @@ void FlexDRWorker::modBlockedVia(const frBox &box, frMIdx z, bool setBlock) {
 }
 
 void FlexDRWorker::modMinSpacingCostPlanar(const frBox &box, frMIdx z, int type, bool isBlockage) {
-  auto lNum = gridGraph.getLayerNum(z);
-  // obj1 = curr obj
-  frCoord width1  = box.width();
-  frCoord length1 = box.length();
-  // obj2 = other obj
-  // layer default width
-  frCoord width2     = getDesign()->getTech()->getLayer(lNum)->getWidth();
-  frCoord halfwidth2 = width2 / 2;
-  // spacing value needed
-  frCoord bloatDist = 0;
-  auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-  if (con) {
-    if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-      bloatDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions()) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
-                               static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), length1);
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions()) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
-                               static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, length1);
-    } else {
-      cout <<"Warning: min spacing rule not supporterd" <<endl;
-      return;
-    }
-  } else {
-    cout <<"Warning: no min spacing rule" <<endl;
+  auto* layer = getTech()->getLayer(gridGraph.getLayerNum(z));
+  const auto spacing = spacingFor(layer, box.width(), layer->getWidth(),
+                                  isBlockage && getTech()->useMinSpacingForObstructions());
+  if (!spacing) {
     return;
   }
-  // if (isBlockage && (!getTech()->useMinSpacingForObstructions())) {
-  //   bloatDist = 0;
-  // }
+  const auto halfwidth2 = layer->getWidth() / 2;
+  const auto bloatDist = (*spacing)(box.length());
   frCoord bloatDistSquare = bloatDist * bloatDist;
 
   FlexMazeIdx mIdx1;
@@ -203,15 +244,8 @@ void FlexDRWorker::modMinSpacingCostPlanar(const frBox &box, frMIdx z, int type,
   frBox bx(box.left()   - bloatDist - halfwidth2 + 1, box.bottom() - bloatDist - halfwidth2 + 1,
            box.right()  + bloatDist + halfwidth2 - 1, box.top()    + bloatDist + halfwidth2 - 1);
   gridGraph.getIdxBox(mIdx1, mIdx2, bx);
-  //if (!isInitDR()) {
-  //  cout <<" box " <<box <<" bloatDist " <<bloatDist <<" bx " <<bx <<endl;
-  //  cout <<" midx1/2 (" <<mIdx1.x() <<", " <<mIdx1.y() <<") ("
-  //                      <<mIdx2.x() <<", " <<mIdx2.y() <<") (" <<endl;
-  //}
-
   frPoint pt, pt1, pt2, pt3, pt4;
   frCoord distSquare = 0;
-  int cnt = 0;
   for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
     for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
       gridGraph.getPoint(pt, i, j);
@@ -227,14 +261,9 @@ void FlexDRWorker::modMinSpacingCostPlanar(const frBox &box, frMIdx z, int type,
         if (QUICKDRCTEST) {
           cout <<"    (" <<i <<", " <<j <<", " <<z <<") minSpc planer" <<endl;
         }
-        cnt++;
-        //if (!isInitDR()) {
-        //  cout <<" planer find viol mIdx (" <<i <<", " <<j <<") " <<pt <<endl;
-        //}
       }
     }
   }
-  //cout <<"planer mod " <<cnt <<" edges" <<endl;
 }
 
 void FlexDRWorker::applyViaLineEnds(const frBox& box, const frBox& viaBox, int type,
@@ -258,26 +287,14 @@ void FlexDRWorker::modMinimumcutCostVia(const frBox &box, frMIdx z, int type, bo
   frCoord length1 = box.length();
   // obj2 = other obj
   // default via dimension
-  frViaDef* viaDef = nullptr;
-  if (isUpperVia) {
-    viaDef = (lNum < getDesign()->getTech()->getTopLayerNum()) ?
-             getDesign()->getTech()->getLayer(lNum+1)->getDefaultViaDef() :
-             nullptr;
-  } else {
-    viaDef = (lNum > getDesign()->getTech()->getBottomLayerNum()) ?
-             getDesign()->getTech()->getLayer(lNum-1)->getDefaultViaDef() :
-             nullptr;
-  }
+  auto* viaDef = adjacentVia(getTech(), lNum, isUpperVia);
   if (viaDef == nullptr) {
     return;
   }
   frVia via(viaDef);
   frBox viaBox(0,0,0,0);
-  if (isUpperVia) {
-    via.getCutBBox(viaBox);
-  } else {
-    via.getCutBBox(viaBox);
-  }
+  via.getCutBBox(viaBox);
+  const auto viaZ = isUpperVia ? z : z - 1;
 
   FlexMazeIdx mIdx1, mIdx2;
   frBox bx, tmpBx, sViaBox;
@@ -286,66 +303,52 @@ void FlexDRWorker::modMinimumcutCostVia(const frBox &box, frMIdx z, int type, bo
   frCoord dx ,dy;
   frVia sVia;
   for (auto &con: getDesign()->getTech()->getLayer(lNum)->getMinimumcutConstraints()) {
-    // check via2cut to box
-    // check whether via can be placed on the pin
-    //if (!con->hasLength() && width1 > con->getWidth()) {
-    if ((!con->hasLength() || (con->hasLength() && length1 > con->getLength())) && width1 > con->getWidth()) {
-      bool checkVia2 = false;
-      if (!con->hasConnection()) {
-        checkVia2 = true;
-      } else {
-        if (con->getConnection() == frMinimumcutConnectionEnum::FROMABOVE && isUpperVia) {
-          checkVia2 = true;
-        } else if (con->getConnection() == frMinimumcutConnectionEnum::FROMBELOW && !isUpperVia) {
-          checkVia2 = true;
+    if (width1 <= con->getWidth() || (con->hasLength() && length1 <= con->getLength())) {
+      continue;
+    }
+    const auto direction = isUpperVia ? frMinimumcutConnectionEnum::FROMABOVE
+                                      : frMinimumcutConnectionEnum::FROMBELOW;
+    if (con->hasConnection() && con->getConnection() != direction) {
+      continue;
+    }
+    // block via on pin
+    frCoord dist = 0;
+    if (con->hasLength()) {
+      dist = con->getDistance();
+      // conservative for macro pin
+      // TODO: revert the += to be more accurate and check qor change
+      dist += getDesign()->getTech()->getLayer(lNum)->getPitch();
+    }
+    // assumes width always > 2
+    bx.set(box.left()   - dist - (viaBox.right() - 0) + 1,
+           box.bottom() - dist - (viaBox.top() - 0) + 1,
+           box.right()  + dist + (0 - viaBox.left())  - 1,
+           box.top()    + dist + (0 - viaBox.bottom()) - 1);
+    gridGraph.getIdxBox(mIdx1, mIdx2, bx);
+
+    for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
+      for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
+        gridGraph.getPoint(pt, i, j);
+        xform.set(pt);
+        tmpBx.set(viaBox);
+        if (gridGraph.isSVia(i, j, viaZ)) {
+          auto sViaDef = apSVia[FlexMazeIdx(i, j, viaZ)]->getAccessViaDef();
+          sVia.setViaDef(sViaDef);
+          sVia.getCutBBox(sViaBox);
+          tmpBx.set(sViaBox);
+        }
+        tmpBx.transform(xform);
+        box2boxDistSquareNew(box, tmpBx, dx, dy);
+        const bool violates = con->hasLength() ? dx > 0 && dy > 0 && dx + dy < dist
+                                                : dx <= 0 && dy <= 0;
+        if (!violates) {
+          continue;
+        }
+        updateViaCost(gridGraph, type, i, j, viaZ);
+        if (QUICKDRCTEST) {
+          cout << "    (" << i << ", " << j << ", " << viaZ << ") U minSpc via" << endl;
         }
       }
-      if (!checkVia2) {
-        continue;
-      }
-      // block via on pin
-      frCoord dist = 0;
-      if (con->hasLength()) {
-        dist = con->getDistance();
-        // conservative for macro pin
-        // TODO: revert the += to be more accurate and check qor change
-        dist += getDesign()->getTech()->getLayer(lNum)->getPitch();
-      }
-      // assumes width always > 2
-      bx.set(box.left()   - dist - (viaBox.right() - 0) + 1,
-             box.bottom() - dist - (viaBox.top() - 0) + 1,
-             box.right()  + dist + (0 - viaBox.left())  - 1,
-             box.top()    + dist + (0 - viaBox.bottom()) - 1);
-      gridGraph.getIdxBox(mIdx1, mIdx2, bx);
-
-      for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
-        for (int j = mIdx1.y(); j <= mIdx2.y(); j++) {
-          gridGraph.getPoint(pt, i, j);
-          xform.set(pt);
-          tmpBx.set(viaBox);
-          if (gridGraph.isSVia(i, j, isUpperVia ? z : z - 1)) {
-            //auto sViaDef= apSVia[FlexMazeIdx(i, j, isUpperVia ? z : z - 1)];
-            auto sViaDef = apSVia[FlexMazeIdx(i, j, isUpperVia ? z : z - 1)]->getAccessViaDef();
-            sVia.setViaDef(sViaDef);
-            sVia.getCutBBox(sViaBox);
-            tmpBx.set(sViaBox);
-            //continue;
-          }
-          tmpBx.transform(xform);
-          box2boxDistSquareNew(box, tmpBx, dx, dy);
-          const bool violates = con->hasLength() ? dx > 0 && dy > 0 && dx + dy < dist
-                                                  : dx <= 0 && dy <= 0;
-          if (!violates) {
-            continue;
-          }
-          const auto viaZ = isUpperVia ? z : z - 1;
-          updateViaCost(gridGraph, type, i, j, viaZ);
-          if (QUICKDRCTEST) {
-            cout << "    (" << i << ", " << j << ", " << viaZ << ") U minSpc via" << endl;
-          }
-        }
-      }
-
     }
 
   }
@@ -358,16 +361,7 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
   frCoord length1 = box.length();
   // obj2 = other obj
   // default via dimension
-  frViaDef* viaDef = nullptr;
-  if (isUpperVia) {
-    viaDef = (lNum < getDesign()->getTech()->getTopLayerNum()) ?
-             getDesign()->getTech()->getLayer(lNum+1)->getDefaultViaDef() :
-             nullptr;
-  } else {
-    viaDef = (lNum > getDesign()->getTech()->getBottomLayerNum()) ?
-             getDesign()->getTech()->getLayer(lNum-1)->getDefaultViaDef() :
-             nullptr;
-  }
+  auto* viaDef = adjacentVia(getTech(), lNum, isUpperVia);
   if (viaDef == nullptr) {
     return;
   }
@@ -399,34 +393,13 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
   }
 
   // spacing value needed
-  frCoord bloatDist = 0;
-  auto con = getDesign()->getTech()->getLayer(lNum)->getMinSpacing();
-  if (con) {
-    if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-      bloatDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
-                               static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), isCurrPs ?
-                                                                                                         (length2_mar) :
-                                                                                                         min(length1, length2_mar));
-    } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-      bloatDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
-                               static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, isCurrPs ?
-                                                                                                   (length2_mar) :
-                                                                                                   min(length1, length2_mar));
-    } else {
-      cout <<"Warning: min spacing rule not supporterd" <<endl;
-      return;
-    }
-  } else {
-    cout <<"Warning: no min spacing rule" <<endl;
+  auto* layer = getTech()->getLayer(lNum);
+  const auto spacing = spacingFor(layer, width1, width2,
+                                  isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia);
+  if (!spacing) {
     return;
   }
-  // if (isBlockage && (!getTech()->useMinSpacingForObstructions())) {
-  //   bloatDist = 0;
-  // }
-  // other obj eol spc to curr obj
-  // no need to blaot eolWithin because eolWithin always < minSpacing
+  const auto bloatDist = (*spacing)(isCurrPs ? length2_mar : min(length1, length2_mar));
   frCoord bloatDistEolX = 0;
   frCoord bloatDistEolY = 0;
   for (auto con: getDesign()->getTech()->getLayer(lNum)->getEolSpacing()) {
@@ -457,7 +430,7 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
   frCoord distSquare = 0;
   frCoord dx, dy, prl;
   frTransform xform;
-  frCoord reqDist = 0;
+  const auto viaZ = isUpperVia ? z : z - 1;
   frBox sViaBox;
   frVia sVia;
   for (int i = mIdx1.x(); i <= mIdx2.x(); i++) {
@@ -465,9 +438,9 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
       gridGraph.getPoint(pt, i, j);
       xform.set(pt);
       tmpBx.set(viaBox);
-      if (gridGraph.isSVia(i, j, isUpperVia ? z : z - 1)) {
-        //auto sViaDef= apSVia[FlexMazeIdx(i, j, isUpperVia ? z : z - 1)];
-        auto sViaDef = apSVia[FlexMazeIdx(i, j, isUpperVia ? z : z - 1)]->getAccessViaDef();
+      if (gridGraph.isSVia(i, j, viaZ)) {
+        //auto sViaDef= apSVia[FlexMazeIdx(i, j, viaZ)];
+        auto sViaDef = apSVia[FlexMazeIdx(i, j, viaZ)]->getAccessViaDef();
         sVia.setViaDef(sViaDef);
         if (isUpperVia) {
           sVia.getLayer1BBox(sViaBox);
@@ -479,45 +452,26 @@ void FlexDRWorker::modMinSpacingCostVia(const frBox &box, frMIdx z, int type, bo
       }
       tmpBx.transform(xform);
       distSquare = box2boxDistSquareNew(box, tmpBx, dx, dy);
+      // A wire sees the full enclosure along the overlap axis. Y wins ties.
       prl = max(-dx, -dy);
-      // curr is ps
-      if (isCurrPs) {
-        if (-dy >= 0 && prl == -dy) {
-          prl = viaBox.top() - viaBox.bottom();
-          // ignore svia effect here...
-          if (!isH && !isFatVia) {
-            prl = max(prl, patchLength);
-          }
-        } else if (-dx >= 0 && prl == -dx) {
-          prl = viaBox.right() - viaBox.left();
-          if (isH && !isFatVia) {
-            prl = max(prl, patchLength);
-          }
+      if (isCurrPs && prl >= 0) {
+        const bool alongY = prl == -dy;
+        prl = alongY ? viaBox.top() - viaBox.bottom() : viaBox.right() - viaBox.left();
+        if (alongY != isH && !isFatVia) {
+          prl = max(prl, patchLength);
         }
-      } else {
-        ;
       }
-      if (con->typeId() == frConstraintTypeEnum::frcSpacingConstraint) {
-        reqDist = static_cast<frSpacingConstraint*>(con)->getMinSpacing();
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTablePrlConstraint) {
-        reqDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTablePrlConstraint*>(con)->findMin() :
-                               static_cast<frSpacingTablePrlConstraint*>(con)->find(max(width1, width2), prl);
-      } else if (con->typeId() == frConstraintTypeEnum::frcSpacingTableTwConstraint) {
-        reqDist = (isBlockage && getTech()->useMinSpacingForObstructions() && !isFatVia) ? static_cast<frSpacingTableTwConstraint*>(con)->findMin() :
-                               static_cast<frSpacingTableTwConstraint*>(con)->find(width1, width2, prl);
-      }
-      // if (isBlockage && (!getTech()->useMinSpacingForObstructions())) {
-      //   reqDist = 0;
-      // }
+      const auto reqDist = (*spacing)(prl);
       if (distSquare < reqDist * reqDist) {
-        const auto viaZ = isUpperVia ? z : z - 1;
         updateViaCost(gridGraph, type, i, j, viaZ);
         if (QUICKDRCTEST) {
           cout << "    (" << i << ", " << j << ", " << viaZ << ") U minSpc via" << endl;
         }
       }
       // eol, other obj to curr obj
-      applyViaLineEnds(box, tmpBx, type, isUpperVia, i, j, z);
+      if (layer->hasEolSpacing()) {
+        applyViaLineEnds(box, tmpBx, type, isUpperVia, i, j, z);
+      }
     }
   }
 
@@ -535,16 +489,7 @@ void FlexDRWorker::applyLineEndWindow(const frBox& testbox, frMIdx z, int type, 
            testbox.right()  + halfwidth2 - 1, testbox.top()    + halfwidth2 - 1);
   } else {
     // default via dimension
-    frViaDef* viaDef = nullptr;
-    if (target == LineEndTarget::lowerVia) {
-      viaDef = (lNum > getDesign()->getTech()->getBottomLayerNum()) ?
-               getDesign()->getTech()->getLayer(lNum-1)->getDefaultViaDef() :
-               nullptr;
-    } else if (target == LineEndTarget::upperVia) {
-      viaDef = (lNum < getDesign()->getTech()->getTopLayerNum()) ?
-               getDesign()->getTech()->getLayer(lNum+1)->getDefaultViaDef() :
-               nullptr;
-    }
+    auto* viaDef = adjacentVia(getTech(), lNum, target == LineEndTarget::upperVia);
     if (viaDef == nullptr) {
       return;
     }
