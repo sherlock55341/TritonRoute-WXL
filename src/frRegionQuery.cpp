@@ -31,6 +31,7 @@
 #include "global.h"
 #include "frDesign.h"
 #include "frRegionQuery.h"
+#include "db/infra/frPointerOutputIterator.h"
 using namespace std;
 using namespace fr;
 
@@ -524,19 +525,15 @@ void frRegionQuery::queryGuide(const frBox &box, frLayerNum layerNum, vector<rq_
 }
 
 void frRegionQuery::queryGuide(const frBox &box, frLayerNum layerNum, vector<frGuide*> &result) {
-  vector<rq_rptr_value_t<frGuide> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-  guides.at(layerNum).query(bgi::intersects(boostb), back_inserter(temp));
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
+  guides.at(layerNum).query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
 }
 
 void frRegionQuery::queryGuide(const frBox &box, vector<frGuide*> &result) {
-  vector<rq_rptr_value_t<frGuide> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   for (auto &m: guides) {
-    m.query(bgi::intersects(boostb), back_inserter(temp));
+    m.query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
   }
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::queryRPin(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<frRPin> > &result) {
@@ -550,10 +547,8 @@ void frRegionQuery::queryOrigGuide(const frBox &box, frLayerNum layerNum, vector
 }
 
 void frRegionQuery::queryGRPin(const frBox &box, vector<frBlockObject*> &result) {
-  vector<rq_rptr_value_t<frBlockObject> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-  grPins.query(bgi::intersects(boostb), back_inserter(temp));
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
+  grPins.query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
 }
 
 void frRegionQuery::queryDRObj(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<frBlockObject> > &result) {
@@ -562,19 +557,15 @@ void frRegionQuery::queryDRObj(const frBox &box, frLayerNum layerNum, vector<rq_
 }
 
 void frRegionQuery::queryDRObj(const frBox &box, frLayerNum layerNum, vector<frBlockObject*> &result) {
-  vector<rq_rptr_value_t<frBlockObject> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-  drObjs.at(layerNum).query(bgi::intersects(boostb), back_inserter(temp));
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
+  drObjs.at(layerNum).query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
 }
 
 void frRegionQuery::queryDRObj(const frBox &box, vector<frBlockObject*> &result) {
-  vector<rq_rptr_value_t<frBlockObject> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   for (auto &m: drObjs) {
-    m.query(bgi::intersects(boostb), back_inserter(temp));
+    m.query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
   }
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::queryGRObj(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<grBlockObject> > &result) {
@@ -583,35 +574,27 @@ void frRegionQuery::queryGRObj(const frBox &box, frLayerNum layerNum, vector<rq_
 }
 
 void frRegionQuery::queryGRObj(const frBox &box, frLayerNum layerNum, vector<grBlockObject*> &result) {
-  vector<rq_rptr_value_t<grBlockObject> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-  grObjs.at(layerNum).query(bgi::intersects(boostb), back_inserter(temp));
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
+  grObjs.at(layerNum).query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
 }
 
 void frRegionQuery::queryGRObj(const frBox &box, vector<grBlockObject*> &result) {
-  vector<rq_rptr_value_t<grBlockObject> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   for (auto &m: grObjs) {
-    m.query(bgi::intersects(boostb), back_inserter(temp));
+    m.query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
   }
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::queryMarker(const frBox &box, frLayerNum layerNum, vector<frMarker*> &result) {
-  vector<rq_rptr_value_t<frMarker> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-  markers.at(layerNum).query(bgi::intersects(boostb), back_inserter(temp));
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
+  markers.at(layerNum).query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
 }
 
 void frRegionQuery::queryMarker(const frBox &box, vector<frMarker*> &result) {
-  vector<rq_rptr_value_t<frMarker> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
   for (auto &m: markers) {
-    m.query(bgi::intersects(boostb), back_inserter(temp));
+    m.query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
   }
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
 }
 
 void frRegionQuery::init(frLayerNum numLayers, int verbosity) {

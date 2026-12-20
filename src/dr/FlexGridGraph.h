@@ -36,6 +36,7 @@
 #include "frDesign.h"
 #include "db/drObj/drPin.h"
 #include "dr/FlexWavefront.h"
+#include <cstdint>
 #include <map>
 #include <iostream>
 
@@ -71,10 +72,9 @@ namespace fr {
     }
     // unsafe access, no check
     frDirEnum getPrevAstarNodeDir(frMIdx x, frMIdx y, frMIdx z) const {
-      auto baseIdx = 3 * getIdx(x, y, z);
-      return (frDirEnum)(((unsigned short)(prevDirs[baseIdx]    ) << 2) + 
-                         ((unsigned short)(prevDirs[baseIdx + 1]) << 1) + 
-                         ((unsigned short)(prevDirs[baseIdx + 2]) << 0));
+      const auto idx = static_cast<unsigned>(getIdx(x, y, z));
+      const auto shift = DIRBITSIZE * (idx % directionsPerWord);
+      return static_cast<frDirEnum>((prevDirs[idx / directionsPerWord] >> shift) & directionMask);
     }
     // unsafe access, no check
     bool isSrc(frMIdx x, frMIdx y, frMIdx z) const {
@@ -220,53 +220,14 @@ namespace fr {
       }
       return sol;
     }
-    bool hasShapeCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
-      frUInt4 sol = 0;
-      if (dir != frDirEnum::D && dir != frDirEnum::U) {
-        reverse(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        sol = (getBits(idx, 56, GRIDGRAPHDRCCOSTSIZE));
-      } else {
-        correctU(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        sol = isOverrideShapeCost(x, y, z, dir) ? 0 : (getBits(idx, 48, GRIDGRAPHDRCCOSTSIZE));
-      }
-      return (sol);
+    bool hasShapeCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) const {
+      return getRoutingCosts(x, y, z, dir).shape;
     }
-    bool isOverrideShapeCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
-      if (dir != frDirEnum::D && dir != frDirEnum::U) {
-        return false;
-      } else {
-        correctU(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        return getBit(idx, 11);
-      }
+    bool hasDRCCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) const {
+      return getRoutingCosts(x, y, z, dir).drc;
     }
-    bool hasDRCCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
-      frUInt4 sol = 0;
-      if (dir != frDirEnum::D && dir != frDirEnum::U) {
-        reverse(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        sol = (getBits(idx, 16, GRIDGRAPHDRCCOSTSIZE));
-      } else {
-        correctU(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        sol = (getBits(idx, 24, GRIDGRAPHDRCCOSTSIZE));
-      }
-      return (sol);
-    }
-    bool hasMarkerCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
-      frUInt4 sol = 0;
-      if (dir != frDirEnum::D && dir != frDirEnum::U) {
-        reverse(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        sol += (getBits(idx, 32, GRIDGRAPHDRCCOSTSIZE));
-      } else {
-        correctU(x, y, z, dir);
-        auto idx = getIdx(x, y, z);
-        sol += (getBits(idx, 40, GRIDGRAPHDRCCOSTSIZE));
-      }
-      return (sol);
+    bool hasMarkerCost(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) const {
+      return getRoutingCosts(x, y, z, dir).marker;
     }
     // unsafe access
     frCoord getEdgeLength(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
@@ -540,10 +501,10 @@ namespace fr {
     }
     // unsafe access, no idx check
     void setPrevAstarNodeDir(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) {
-      auto baseIdx = 3 * getIdx(x, y, z);
-      prevDirs[baseIdx]     = ((unsigned short)dir >> 2) & 1;
-      prevDirs[baseIdx + 1] = ((unsigned short)dir >> 1) & 1;
-      prevDirs[baseIdx + 2] = ((unsigned short)dir     ) & 1;
+      const auto idx = static_cast<unsigned>(getIdx(x, y, z));
+      const auto shift = DIRBITSIZE * (idx % directionsPerWord);
+      auto& word = prevDirs[idx / directionsPerWord];
+      word = (word & ~(directionMask << shift)) | (static_cast<std::uint64_t>(dir) << shift);
     }
     // unsafe access, no idx check
     void setSrc(frMIdx x, frMIdx y, frMIdx z) {
@@ -710,6 +671,8 @@ namespace fr {
       bits.shrink_to_fit();
       astarCosts.clear();
       astarCosts.shrink_to_fit();
+      prevDirs.clear();
+      prevDirs.shrink_to_fit();
       srcs.clear();
       srcs.shrink_to_fit();
       dsts.clear();
@@ -745,7 +708,13 @@ namespace fr {
     // [63-56] shape     X cost; [55-48] shape U cost
     frVector<unsigned long long>               bits;
     std::vector<unsigned int>                  astarCosts; // astar cost
-    std::vector<bool>                          prevDirs;
+    // Keep each 3-bit predecessor entirely within one word for a single load.
+    static constexpr unsigned directionsPerWord = 64 / DIRBITSIZE;
+    static constexpr std::uint64_t directionMask = (1ULL << DIRBITSIZE) - 1;
+    void initPrevDirs(std::size_t cells) {
+      prevDirs.assign((cells + directionsPerWord - 1) / directionsPerWord, 0);
+    }
+    std::vector<std::uint64_t> prevDirs;
     std::vector<bool>                          srcs;
     std::vector<bool>                          dsts;
     std::vector<bool>                          guides;
@@ -766,6 +735,26 @@ namespace fr {
     const std::vector<std::pair<std::vector<frCoord>, std::vector<bool> > >* via2viaMinLen;
     const std::vector<std::vector<frCoord> >* via2viaMinLenNew;
     const std::vector<std::vector<frCoord> >* via2turnMinLen;
+
+    struct RoutingCosts {
+      bool drc;
+      bool marker;
+      bool shape;
+    };
+    RoutingCosts getRoutingCosts(frMIdx x, frMIdx y, frMIdx z, frDirEnum dir) const {
+      // Planar penalties live at the destination. Both via directions use
+      // the lower endpoint, where bit 11 can override the via shape cost.
+      const bool via = dir == frDirEnum::D || dir == frDirEnum::U;
+      if (via) {
+        correctU(x, y, z, dir);
+      } else {
+        reverse(x, y, z, dir);
+      }
+      const auto idx = getIdx(x, y, z);
+      return {getBits(idx, via ? 24 : 16, GRIDGRAPHDRCCOSTSIZE) != 0,
+              getBits(idx, via ? 40 : 32, GRIDGRAPHDRCCOSTSIZE) != 0,
+              (!via || !getBit(idx, 11)) && getBits(idx, via ? 48 : 56, GRIDGRAPHDRCCOSTSIZE) != 0};
+    }
 
     // internal getters
     bool getBit(frMIdx idx, frMIdx pos) const {
@@ -892,17 +881,21 @@ namespace fr {
                    const std::map<frCoord, std::map<frLayerNum, frTrackPattern* > > &yMap,
                    const std::map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                    const frBox &bbox, bool initDR);
-    frCost getEstCost(const FlexMazeIdx &src, const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2, const frDirEnum &dir);
-    frCost getNextPathCost(const FlexWavefrontGrid &currGrid, const frDirEnum &dir);
+    struct SearchTarget {
+      frPoint low, high;
+      frCoord lowHeight, highHeight;
+      frMIdx lowLayer;
+      bool singlePoint;
+    };
+    frCost getEstCost(const FlexMazeIdx& src, const SearchTarget& target, frDirEnum dir);
+    frCost getNextPathCost(const FlexWavefrontGrid& grid, frDirEnum dir, frCoord length);
     frDirEnum getLastDir(const std::bitset<WAVEFRONTBITSIZE> &buffer);
     void traceBackPath(const FlexWavefrontGrid &currGrid, std::vector<FlexMazeIdx> &path, 
                        std::vector<FlexMazeIdx> &root, FlexMazeIdx &ccMazeIdx1, FlexMazeIdx &ccMazeIdx2);
-    void expandWavefront(FlexWavefrontGrid &currGrid, const FlexMazeIdx &dstMazeIdx1, 
-                         const FlexMazeIdx &dstMazeIdx2, const frPoint &centerPt);
-    bool isExpandable(const FlexWavefrontGrid &currGrid, frDirEnum dir);
-    FlexMazeIdx getTailIdx(const FlexMazeIdx &currIdx, const FlexWavefrontGrid &currGrid);
-    void expand(FlexWavefrontGrid &currGrid, const frDirEnum &dir, const FlexMazeIdx &dstMazeIdx1, const FlexMazeIdx &dstMazeIdx2,
-                const frPoint &centerPt);
+    void expandWavefront(const FlexWavefrontGrid& grid, const SearchTarget& target, const frPoint& center);
+    FlexMazeIdx getTailIdx(const FlexWavefrontGrid& grid) const;
+    void expand(const FlexWavefrontGrid& grid, frDirEnum dir, const FlexMazeIdx& nextIdx,
+                const SearchTarget& target, const frPoint& center);
   private:
     friend class FlexDRWorker;
     enum class AStarStorage { allocate, omit };

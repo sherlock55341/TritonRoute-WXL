@@ -627,7 +627,7 @@ void FlexGCWorker::checkMetalSpacing_main(gcRect* ptr1, gcRect* ptr2) {
   }
 }
 
-void FlexGCWorker::checkMetalSpacing_main(gcRect* rect) {
+void FlexGCWorker::checkMetalSpacing_main(gcRect* rect, RectangleHits &hits) {
   bool enableOutput = false;
 
   auto layerNum = rect->getLayerNum();
@@ -670,45 +670,18 @@ void FlexGCWorker::checkMetalSpacing_main(gcRect* rect) {
   }
 
   auto &workerRegionQuery = getWorkerRegionQuery();
-  vector<rq_rptr_value_t<gcRect> > result;
-  workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
+  // The R-tree appends. Retain capacity only for this worker's spacing pass.
+  hits.clear();
+  workerRegionQuery.queryMaxRectangle(queryBox, layerNum, hits);
   // Short, metSpc, NSMetal here
-  for (auto &[objBox, ptr]: result) {
+  for (auto &[objBox, ptr]: hits) {
     checkMetalSpacing_main(rect, ptr);
   }
 }
 
 void FlexGCWorker::checkMetalSpacing() {
-  if (targetNet) {
-    // layer --> net --> polygon --> maxrect
-    for (int i = std::max((frLayerNum)(getDesign()->getTech()->getBottomLayerNum()), minLayerNum);
-         i <= std::min((frLayerNum)(getDesign()->getTech()->getTopLayerNum()), maxLayerNum); i++) {
-      auto currLayer = getDesign()->getTech()->getLayer(i);
-      if (currLayer->getType() != frLayerTypeEnum::ROUTING) {
-        continue;
-      }
-      for (auto &pin: targetNet->getPins(i)) {
-        for (auto &maxrect: pin->getMaxRectangles()) {
-          checkMetalSpacing_main(maxrect.get());
-        }
-      }
-    }
-  } else {
-    // layer --> net --> polygon --> maxrect
-    for (int i = std::max((frLayerNum)(getDesign()->getTech()->getBottomLayerNum()), minLayerNum);
-         i <= std::min((frLayerNum)(getDesign()->getTech()->getTopLayerNum()), maxLayerNum); i++) {
-      auto currLayer = getDesign()->getTech()->getLayer(i);
-      if (currLayer->getType() != frLayerTypeEnum::ROUTING) {
-        continue;
-      }
-      for (auto &net: getNets()) {
-        for (auto &pin: net->getPins(i)) {
-          for (auto &maxrect: pin->getMaxRectangles()) {
-            // Short, NSMetal, metSpc
-            checkMetalSpacing_main(maxrect.get());
-          }
-        }
-      }
-    }
-  }
+  RectangleHits hits;
+  forEachSpacingRectangle(frLayerTypeEnum::ROUTING, [&](gcRect* rect) {
+    checkMetalSpacing_main(rect, hits);
+  });
 }

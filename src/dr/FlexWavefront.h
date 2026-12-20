@@ -30,6 +30,8 @@
 #define _FLEX_WF_H
 
 #include <queue>
+#include <cstdint>
+#include <limits>
 #include <bitset>
 #include <vector>
 #include "frBaseTypes.h"
@@ -40,26 +42,14 @@
 namespace fr {
   class FlexWavefrontGrid {
   public:
-    FlexWavefrontGrid(): xIdx(-1), yIdx(-1), zIdx(-1), pathCost(0), cost(0), layerPathArea(0), 
-                         vLengthX(std::numeric_limits<frCoord>::max()), 
-                         vLengthY(std::numeric_limits<frCoord>::max()), 
-                         dist(0), prevViaUp(false), 
-                         tLength(std::numeric_limits<frCoord>::max()), backTraceBuffer() {}
-    FlexWavefrontGrid(int xIn, int yIn, int zIn, frCoord layerPathAreaIn, 
-                      frCoord vLengthXIn, frCoord vLengthYIn,
-                      bool prevViaUpIn, frCoord tLengthIn,
-                      frCoord distIn, frCost pathCostIn, frCost costIn):
-                      xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), 
-                      layerPathArea(layerPathAreaIn), vLengthX(vLengthXIn), vLengthY(vLengthYIn),
-                      dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), backTraceBuffer() {}
-    FlexWavefrontGrid(int xIn, int yIn, int zIn, frCoord layerPathAreaIn, 
-                      frCoord vLengthXIn, frCoord vLengthYIn,
-                      bool prevViaUpIn, frCoord tLengthIn,
-                      frCoord distIn, frCost pathCostIn, frCost costIn,
-                      std::bitset<WAVEFRONTBITSIZE> backTraceBufferIn): 
-                      xIdx(xIn), yIdx(yIn), zIdx(zIn), pathCost(pathCostIn), cost(costIn), 
-                      layerPathArea(layerPathAreaIn), vLengthX(vLengthXIn), vLengthY(vLengthYIn),
-                      dist(distIn), prevViaUp(prevViaUpIn), tLength(tLengthIn), backTraceBuffer(backTraceBufferIn) {}
+    FlexWavefrontGrid() = default;
+    FlexWavefrontGrid(int x, int y, int z, frCoord viaX, frCoord viaY,
+                      bool viaUp, frCoord distance, frCost path, frCost total,
+                      std::bitset<WAVEFRONTBITSIZE> history = {})
+        : xIdx(x), yIdx(y), zIdx(z), pathCost(path), cost(total),
+          vLengthX(viaX), vLengthY(viaY), dist(distance), prevViaUp(viaUp),
+          backTraceBuffer(history.to_ulong()) {}
+
     // priority_queue puts the highest-priority grid at the top.
     bool operator<(const FlexWavefrontGrid& other) const {
       if (cost != other.cost) {
@@ -92,12 +82,6 @@ namespace fr {
     std::bitset<WAVEFRONTBITSIZE> getBackTraceBuffer() const {
       return backTraceBuffer;
     }
-    frCoord getLayerPathArea() const {
-      return layerPathArea;
-    }
-    frCoord getLength() const {
-      return vLengthX;
-    }
     void getVLength(frCoord &vLengthXIn, frCoord &vLengthYIn) const {
       vLengthXIn = vLengthX;
       vLengthYIn = vLengthY;
@@ -105,51 +89,27 @@ namespace fr {
     bool isPrevViaUp() const {
       return prevViaUp;
     }
-    frCoord getTLength() const {
-      return tLength;
-    }
-    // setters
-    void addLayerPathArea(frCoord in) {
-      layerPathArea += in;
-    }
-    void resetLayerPathArea() {
-      layerPathArea = 0;
-    }
-
-    void resetLength() {
-      vLengthX = 0;
-      vLengthY = 0;
-    }
-    void setPrevViaUp(bool in) {
-      prevViaUp = in;
-    }
-
     frDirEnum getLastDir() const {
-      auto currDirVal = backTraceBuffer.to_ulong() & 0b111u;
-      return static_cast<frDirEnum>(currDirVal);
+      return static_cast<frDirEnum>(backTraceBuffer & ((1u << DIRBITSIZE) - 1));
     }
-    bool isBufferFull() const {
-      std::bitset<WAVEFRONTBITSIZE> mask = WAVEFRONTBUFFERHIGHMASK;
-      return (mask & backTraceBuffer).any();
+    frDirEnum shiftAddBuffer(frDirEnum dir) {
+      const auto oldest = backTraceBuffer >> (WAVEFRONTBITSIZE - DIRBITSIZE);
+      constexpr unsigned mask = (1u << WAVEFRONTBITSIZE) - 1;
+      backTraceBuffer = ((backTraceBuffer << DIRBITSIZE) | static_cast<unsigned>(dir)) & mask;
+      return static_cast<frDirEnum>(oldest);
     }
-    frDirEnum shiftAddBuffer(const frDirEnum &dir) {
-      auto retBS = static_cast<frDirEnum>((backTraceBuffer >> (WAVEFRONTBITSIZE - DIRBITSIZE)).to_ulong());
-      backTraceBuffer <<= DIRBITSIZE;
-      std::bitset<WAVEFRONTBITSIZE> newBS = (unsigned)dir;
-      backTraceBuffer |= newBS;
-      return retBS;
-    }
-  protected:
-    frMIdx xIdx, yIdx, zIdx;
-    frCost pathCost; // path cost
-    frCost cost; // path + est cost
-    frCoord layerPathArea;
-    frCoord vLengthX;
-    frCoord vLengthY;
-    frCoord dist; // to maze center
-    bool    prevViaUp;
-    frCoord tLength; // length since last turn
-    std::bitset<WAVEFRONTBITSIZE> backTraceBuffer;
+
+  private:
+    frMIdx xIdx = -1, yIdx = -1, zIdx = -1;
+    frCost pathCost = 0;
+    frCost cost = 0; // path + estimated cost
+    frCoord vLengthX = std::numeric_limits<frCoord>::max();
+    frCoord vLengthY = std::numeric_limits<frCoord>::max();
+    frCoord dist = 0; // distance to maze center
+    bool prevViaUp = false;
+    // Keep the recent directions beside the via flag in each queue entry.
+    static_assert(WAVEFRONTBITSIZE <= 8);
+    std::uint8_t backTraceBuffer = 0;
   };
 
   class myPriorityQueue: public std::priority_queue<FlexWavefrontGrid> {

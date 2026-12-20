@@ -32,29 +32,23 @@ using namespace std;
 using namespace fr;
 
 void FlexTAWorker::initTracks() {
-  bool enableOutput = false;
+  auto *tech = getDesign()->getTech();
   trackLocs.clear();
-  trackLocs.resize(getDesign()->getTech()->getLayers().size());
-  vector<set<frCoord> > trackCoordSets(getDesign()->getTech()->getLayers().size());
-  // uPtr for tp
-  for (int lNum = 0; lNum < (int)getDesign()->getTech()->getLayers().size(); lNum++) {
-    auto layer = getDesign()->getTech()->getLayer(lNum);
+  trackLocs.resize(tech->getLayers().size());
+  for (int lNum = 0; lNum < (int)trackLocs.size(); ++lNum) {
+    auto *layer = tech->getLayer(lNum);
     if (layer->getType() != frLayerTypeEnum::ROUTING) {
       continue;
     }
     if (layer->getDir() != getDir()) {
       continue;
     }
-    for (auto &tp: getDesign()->getTopBlock()->getTrackPatterns(lNum)) {
-      if ((getDir() == frcHorzPrefRoutingDir && tp->isHorizontal() == false) ||
-          (getDir() == frcVertPrefRoutingDir && tp->isHorizontal() == true)) {
-        if (enableOutput) {
-          cout <<"TRACKS " <<(tp->isHorizontal() ? string("X ") : string("Y "))
-               <<tp->getStartCoord() <<" DO " <<tp->getNumTracks() <<" STEP "
-               <<tp->getTrackSpacing() <<" LAYER " <<tp->getLayerNum() 
-               <<" ;" <<endl;
-        }
-        bool isH = (getDir() == frcHorzPrefRoutingDir);
+    // Merge overlapping patterns in increasing DBU order, one layer at a time.
+    set<frCoord> coordinates;
+    const bool isH = getDir() == frcHorzPrefRoutingDir;
+    for (const auto &tp: getDesign()->getTopBlock()->getTrackPatterns(lNum)) {
+      if ((isH && !tp->isHorizontal()) ||
+          (getDir() == frcVertPrefRoutingDir && tp->isHorizontal())) {
         frCoord tempCoord1 = (isH ? getRouteBox().bottom() : getRouteBox().left());
         frCoord tempCoord2 = (isH ? getRouteBox().top()    : getRouteBox().right());
         int trackNum = (tempCoord1 - tp->getStartCoord()) / (int)tp->getTrackSpacing();
@@ -66,24 +60,11 @@ void FlexTAWorker::initTracks() {
         }
         for (; trackNum < (int)tp->getNumTracks() && trackNum * (int)tp->getTrackSpacing() + tp->getStartCoord() < tempCoord2; trackNum++) {
           frCoord trackCoord = trackNum * tp->getTrackSpacing() + tp->getStartCoord();
-          trackCoordSets[lNum].insert(trackCoord);
+          coordinates.insert(trackCoord);
         }
       }
     }
-  }
-  for (int i = 0; i < (int)trackCoordSets.size(); i++) {
-    if (enableOutput) {
-      cout <<"lNum " <<i <<":";
-    }
-    for (auto coord: trackCoordSets[i]) {
-      if (enableOutput) {
-        cout <<" " <<coord * 1.0 / getDesign()->getTopBlock()->getDBUPerUU();
-      }
-      trackLocs[i].push_back(coord);
-    }
-    if (enableOutput) {
-      cout <<endl;
-    }
+    trackLocs[lNum].assign(coordinates.begin(), coordinates.end());
   }
 }
 
@@ -539,6 +520,7 @@ void FlexTAWorker::initCosts() {
       }
     }
     // update iroute cost
+    CostHits costHits;
     for (auto &iroute: iroutes) {
       frUInt4 drcCost = 0;
       frCoord trackLoc = std::numeric_limits<frCoord>::max();
@@ -557,7 +539,7 @@ void FlexTAWorker::initCosts() {
         cout <<"Error: FlexTAWorker::initCosts does not find trackLoc" <<endl;
         exit(1);
       }
-      assignIroute_getCost(iroute.get(), trackLoc, drcCost);
+      assignIroute_getCost(iroute.get(), trackLoc, drcCost, costHits);
       iroute->setCost(drcCost);
       totCost += drcCost;
       if (enableOutput && !isInitTA()) {

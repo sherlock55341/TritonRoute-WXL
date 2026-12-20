@@ -80,6 +80,18 @@ void FlexTAWorkerRegionQuery::query(const frBox &box, frLayerNum layerNum, set<t
   }
 }
 
+bool FlexTAWorkerRegionQuery::hasSameNet(const frBox &box, frLayerNum layerNum, frNet* net) const {
+  box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
+  const auto &tree = shapes.at(layerNum);
+  for (auto it = tree.qbegin(bgi::intersects(boostb)); it != tree.qend(); ++it) {
+    auto pin = it->second->getPin();
+    if (pin->getGuide()->getNet() == net) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void FlexTAWorkerRegionQuery::init() {
   int numLayers = getDesign()->getTech()->getLayers().size();
   shapes.clear();

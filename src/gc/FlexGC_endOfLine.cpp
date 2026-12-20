@@ -404,50 +404,36 @@ void FlexGCWorker::checkLineEnd(gcSegment *edge, frSpacingEndOfLineConstraint *c
   checkNearbyLineEnds(edge, con, hasRoute);
 }
 
-void FlexGCWorker::checkPinLineEnds(gcPin* pin) {
-
-  auto poly = pin->getPolygon();
-  auto layerNum = poly->getLayerNum();
-
-  auto &cons = design->getTech()->getLayer(layerNum)->getEolSpacing();
-  if (cons.empty()) {
-    return;
-  }
-
-  for (auto &edges: pin->getPolygonEdges()) {
-    for (auto &edge: edges) {
-      for (auto con: cons) {
-        checkLineEnd(edge.get(), con);
-      }
-    }
-  }
-}
-
 void FlexGCWorker::checkMetalEndOfLine() {
-  if (targetNet) {
-    // layer --> net --> polygon
-    for (int i = std::max((frLayerNum)(getDesign()->getTech()->getBottomLayerNum()), minLayerNum);
-         i <= std::min((frLayerNum)(getDesign()->getTech()->getTopLayerNum()), maxLayerNum); i++) {
-      auto currLayer = getDesign()->getTech()->getLayer(i);
-      if (currLayer->getType() != frLayerTypeEnum::ROUTING) {
-        continue;
-      }
-      for (auto &pin: targetNet->getPins(i)) {
-        checkPinLineEnds(pin.get());
-      }
+  auto *tech = getDesign()->getTech();
+  const auto first = std::max((frLayerNum)tech->getBottomLayerNum(), minLayerNum);
+  const auto last = std::min((frLayerNum)tech->getTopLayerNum(), maxLayerNum);
+  for (auto i = first; i <= last; ++i) {
+    auto *layer = tech->getLayer(i);
+    if (layer->getType() != frLayerTypeEnum::ROUTING) {
+      continue;
     }
-  } else {
-    // layer --> net --> polygon
-    for (int i = std::max((frLayerNum)(getDesign()->getTech()->getBottomLayerNum()), minLayerNum);
-         i <= std::min((frLayerNum)(getDesign()->getTech()->getTopLayerNum()), maxLayerNum); i++) {
-      auto currLayer = getDesign()->getTech()->getLayer(i);
-      if (currLayer->getType() != frLayerTypeEnum::ROUTING) {
-        continue;
-      }
-      for (auto &net: getNets()) {
-        for (auto &pin: net->getPins(i)) {
-          checkPinLineEnds(pin.get());
+    const auto &constraints = layer->getEolSpacing();
+    if (constraints.empty()) {
+      continue;
+    }
+
+    auto checkNet = [&](const gcNet &net) {
+      for (const auto &pin: net.getPins(i)) {
+        for (const auto &edges: pin->getPolygonEdges()) {
+          for (const auto &edge: edges) {
+            for (auto *constraint: constraints) {
+              checkLineEnd(edge.get(), constraint);
+            }
+          }
         }
+      }
+    };
+    if (targetNet) {
+      checkNet(*targetNet);
+    } else {
+      for (const auto &net: getNets()) {
+        checkNet(*net);
       }
     }
   }

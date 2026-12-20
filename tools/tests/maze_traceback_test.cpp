@@ -17,7 +17,7 @@ class TracebackGrid : public FlexGridGraph {
     zDirs = {true};
     const auto cells = xCoords.size() * yCoords.size();
     srcs.resize(cells);
-    prevDirs.resize(3 * cells);
+    initPrevDirs(cells);
 
     setSrc(0, 0, 0);
     setPrevAstarNodeDir(0, 1, 0, frDirEnum::N);
@@ -32,10 +32,33 @@ class TracebackGrid : public FlexGridGraph {
 
 int main() {
   using namespace fr;
+  // Exercise both sides of word boundaries, overwrites and bulk reset.
+  TracebackGrid packed(70);
+  for (int x = 0; x <= 70; ++x) {
+    packed.setPrevAstarNodeDir(x, 0, 0, x % 2 ? frDirEnum::D : frDirEnum::U);
+  }
+  for (int x = 0; x <= 70; x += 3) {
+    packed.setPrevAstarNodeDir(x, 0, 0, frDirEnum::UNKNOWN);
+  }
+  for (int x = 0; x <= 70; ++x) {
+    const auto dir = x % 3 == 0 ? frDirEnum::UNKNOWN : (x % 2 ? frDirEnum::D : frDirEnum::U);
+    if (packed.getPrevAstarNodeDir(x, 0, 0) != dir || packed.getPrevAstarNodeDir(x, 1, 0) !=
+        (x ? frDirEnum::E : frDirEnum::N)) {
+      return 1;
+    }
+  }
+  packed.resetPrevNodeDir();
+  for (int x = 0; x <= 70; ++x) {
+    if (packed.getPrevAstarNodeDir(x, 0, 0) != frDirEnum::UNKNOWN ||
+        packed.getPrevAstarNodeDir(x, 1, 0) != frDirEnum::UNKNOWN) {
+      return 1;
+    }
+  }
+
   // The straight segment spans both the direction buffer and the grid table.
   const int lastX = WAVEFRONTBUFFERSIZE + 1;
   TracebackGrid grid(lastX);
-  FlexWavefrontGrid destination(lastX, 1, 0, 0, 0, 0, false, 0, 0, 0, 0);
+  FlexWavefrontGrid destination(lastX, 1, 0, 0, 0, false, 0, 0, 0);
   for (int i = 0; i < WAVEFRONTBUFFERSIZE; ++i) {
     destination.shiftAddBuffer(frDirEnum::E);
   }

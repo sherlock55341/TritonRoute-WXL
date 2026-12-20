@@ -13,6 +13,17 @@ using namespace fr;
 using Priority = std::array<std::int64_t, 4>;
 
 int main() {
+  FlexWavefrontGrid history;
+  std::bitset<WAVEFRONTBITSIZE> expectedHistory;
+  for (auto dir : {frDirEnum::N, frDirEnum::E, frDirEnum::S, frDirEnum::W, frDirEnum::U, frDirEnum::D}) {
+    const auto oldest = expectedHistory >> (WAVEFRONTBITSIZE - DIRBITSIZE);
+    expectedHistory = (expectedHistory << DIRBITSIZE) | std::bitset<WAVEFRONTBITSIZE>(static_cast<unsigned>(dir));
+    if (history.shiftAddBuffer(dir) != static_cast<frDirEnum>(oldest.to_ulong()) ||
+        history.getLastDir() != dir || history.getBackTraceBuffer() != expectedHistory) {
+      std::cerr << "Unexpected wavefront traceback history\n";
+      return 1;
+    }
+  }
   FlexWavefront wavefront;
   std::vector<Priority> priorityById;
   for (frCost cost : {0u, 2u, std::numeric_limits<frCost>::max()}) {
@@ -20,8 +31,8 @@ int main() {
       for (int layer : {1, 3}) {
         for (frCost pathCost : {0u, 7u, std::numeric_limits<frCost>::max()}) {
           const auto id = static_cast<int>(priorityById.size());
-          FlexWavefrontGrid grid(id, 5, layer, 0, 0, 0, false, 0, distance, pathCost, cost);
-          FlexWavefrontGrid tie(id + 1, 3, layer, 2, 1, 4, true, 3, distance, pathCost, cost);
+          FlexWavefrontGrid grid(id, 5, layer, 0, 0, false, distance, pathCost, cost);
+          FlexWavefrontGrid tie(id + 1, 3, layer, 1, 4, true, distance, pathCost, cost);
           tie.shiftAddBuffer(frDirEnum::W);
           if (grid < tie || tie < grid) {
             std::cerr << "Coordinates or traversal history broke a priority tie\n";

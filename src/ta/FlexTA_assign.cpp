@@ -590,35 +590,38 @@ void FlexTAWorker::assignIroute_availTracks(taPin* iroute, frLayerNum &lNum, int
   }
 }
 
-frUInt4 FlexTAWorker::assignIroute_getWlenCost(taPin* iroute, frCoord trackLoc) {
+frUInt4 FlexTAWorker::assignIroute_getWlenCost(taPin* iroute, frCoord trackLoc, const frBox *cachedEndBox) {
   auto guide = iroute->getGuide();
   bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
-  frPoint begin, end;
-  guide->getPoints(begin, end);
-  frBox endBox;
-  frPoint idx;
-  getDesign()->getTopBlock()->getGCellIdx(end, idx);
-  getDesign()->getTopBlock()->getGCellBox(idx, endBox);
+  frBox computedEndBox;
+  const frBox *endBox = cachedEndBox;
+  if (endBox == nullptr) {
+    frPoint begin, end, idx;
+    guide->getPoints(begin, end);
+    getDesign()->getTopBlock()->getGCellIdx(end, idx);
+    getDesign()->getTopBlock()->getGCellBox(idx, computedEndBox);
+    endBox = &computedEndBox;
+  }
   int wlen = 0;
   auto wlen_helper = iroute->getWlenHelper();
   if (wlen_helper <= 0) {
     if (isH) {
-      wlen = abs(wlen_helper) * (trackLoc - endBox.bottom());
+      wlen = abs(wlen_helper) * (trackLoc - endBox->bottom());
     } else {
-      wlen = abs(wlen_helper) * (trackLoc - endBox.left());
+      wlen = abs(wlen_helper) * (trackLoc - endBox->left());
     }
   } else {
     if (isH) {
-      wlen = abs(wlen_helper) * (endBox.top()   - trackLoc);
+      wlen = abs(wlen_helper) * (endBox->top()   - trackLoc);
     } else {
-      wlen = abs(wlen_helper) * (endBox.right() - trackLoc);
+      wlen = abs(wlen_helper) * (endBox->right() - trackLoc);
     }
   }
   if (wlen < 0) {
     double dbu = getDesign()->getTopBlock()->getDBUPerUU();
     cout <<"Error: getWlenCost has wlenCost < 0" <<", trackLoc@" <<trackLoc / dbu <<" box (" 
-         <<endBox.left()  / dbu  <<", " <<endBox.bottom() / dbu <<") (" 
-         <<endBox.right() / dbu  <<", " <<endBox.top()    / dbu <<")" <<endl;
+         <<endBox->left()  / dbu  <<", " <<endBox->bottom() / dbu <<") ("
+         <<endBox->right() / dbu  <<", " <<endBox->top()    / dbu <<")" <<endl;
     return (frUInt4)0;
   } else {
     return (frUInt4)wlen;
@@ -652,10 +655,10 @@ frUInt4 FlexTAWorker::assignIroute_getPinCost(taPin* iroute, frCoord trackLoc) {
   return sol;
 }
 
-frUInt4 FlexTAWorker::assignIroute_getDRCCost_helper(taPin* iroute, const frBox &box, frLayerNum lNum) {
+frUInt4 FlexTAWorker::assignIroute_getDRCCost_helper(taPin* iroute, const frBox &box, frLayerNum lNum, CostHits &result) {
   auto &workerRegionQuery = getWorkerRegionQuery();
-  vector<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> > > result;
   int overlap = 0;
+  result.clear();
   workerRegionQuery.queryCost(box, lNum, result);
   bool isCut = false;
   for (auto &[boostb, pr]: result) {
@@ -706,7 +709,7 @@ frUInt4 FlexTAWorker::assignIroute_getDRCCost_helper(taPin* iroute, const frBox 
   return (overlap == 0) ? 0 : (isCut ? pitch * 2: max(pitch * 2, overlap));
 }
 
-frUInt4 FlexTAWorker::assignIroute_getDRCCost(taPin* iroute, frCoord trackLoc) {
+frUInt4 FlexTAWorker::assignIroute_getDRCCost(taPin* iroute, frCoord trackLoc, CostHits &hits) {
   frUInt4 cost = 0;
   frPoint bp, ep;
   bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
@@ -721,7 +724,7 @@ frUInt4 FlexTAWorker::assignIroute_getDRCCost(taPin* iroute, frCoord trackLoc) {
         bp.set(trackLoc, bp.y());
         ep.set(trackLoc, ep.y());
       }
-      frUInt4 wireCost = assignIroute_getDRCCost_helper(iroute, frBox(bp, ep), obj->getLayerNum());
+      frUInt4 wireCost = assignIroute_getDRCCost_helper(iroute, frBox(bp, ep), obj->getLayerNum(), hits);
       cost += wireCost;
     } else if (uPinFig->typeId() == tacVia) {
       auto obj = static_cast<taVia*>(uPinFig.get());
@@ -731,7 +734,7 @@ frUInt4 FlexTAWorker::assignIroute_getDRCCost(taPin* iroute, frCoord trackLoc) {
       } else {
         bp.set(trackLoc, bp.y());
       }
-      frUInt4 viaCost = assignIroute_getDRCCost_helper(iroute, frBox(bp, bp), obj->getViaDef()->getCutLayerNum());
+      frUInt4 viaCost = assignIroute_getDRCCost_helper(iroute, frBox(bp, bp), obj->getViaDef()->getCutLayerNum(), hits);
       cost += viaCost;
     } else {
       cout <<"Error: assignIroute_updateIroute unsupported pinFig" <<endl;
@@ -752,20 +755,14 @@ frUInt4 FlexTAWorker::assignIroute_getAlignCost(taPin* iroute, frCoord trackLoc)
       obj->getPoints(bp, ep);
       auto lNum = obj->getLayerNum();
       pitch = getDesign()->getTech()->getLayer(lNum)->getPitch();
-      auto &workerRegionQuery = getWorkerRegionQuery();
-      set<taPin*, frBlockObjectComp> result;
       frBox box;
       if (isH) {
         box.set(bp.x(), trackLoc, ep.x(), trackLoc);
       } else {
         box.set(trackLoc, bp.y(), trackLoc, ep.y());
       }
-      workerRegionQuery.query(box, lNum, result);
-      for (auto &iroute2: result) {
-        if (iroute2->getGuide()->getNet() == iroute->getGuide()->getNet()) {
-          sol = 1;
-          break;
-        }
+      if (getWorkerRegionQuery().hasSameNet(box, lNum, iroute->getGuide()->getNet())) {
+        sol = 1;
       }
     }
     if (sol == 1) {
@@ -775,12 +772,13 @@ frUInt4 FlexTAWorker::assignIroute_getAlignCost(taPin* iroute, frCoord trackLoc)
   return pitch * sol;
 }
 
-frUInt4 FlexTAWorker::assignIroute_getCost(taPin* iroute, frCoord trackLoc, frUInt4 &outDrcCost) {
+frUInt4 FlexTAWorker::assignIroute_getCost(taPin* iroute, frCoord trackLoc, frUInt4 &outDrcCost,
+                                           CostHits &hits, const frBox *wlenEndBox) {
   frCoord irouteLayerPitch = getTech()->getLayer(iroute->getGuide()->getBeginLayerNum())->getPitch();
   bool enableOutput = false;
-  outDrcCost     = assignIroute_getDRCCost(iroute, trackLoc);
+  outDrcCost     = assignIroute_getDRCCost(iroute, trackLoc, hits);
   int drcCost    = (isInitTA()) ? (0.05 * outDrcCost) : (TADRCCOST * outDrcCost);
-  int wlenCost   = assignIroute_getWlenCost(iroute, trackLoc);
+  int wlenCost   = assignIroute_getWlenCost(iroute, trackLoc, wlenEndBox);
   int tmpPinCost = assignIroute_getPinCost(iroute, trackLoc);
   int pinCost    = (tmpPinCost == 0) ? 0 : TAPINCOST * irouteLayerPitch + tmpPinCost;
   int tmpAlignCost = assignIroute_getAlignCost(iroute, trackLoc);
@@ -792,9 +790,10 @@ frUInt4 FlexTAWorker::assignIroute_getCost(taPin* iroute, frCoord trackLoc, frUI
 }
 
 void FlexTAWorker::assignIroute_bestTrack_helper(taPin* iroute, frLayerNum lNum, int trackIdx, frUInt4 &bestCost, 
-                                                 frCoord &bestTrackLoc, int &bestTrackIdx, frUInt4 &drcCost) {
+                                                 frCoord &bestTrackLoc, int &bestTrackIdx, frUInt4 &drcCost,
+                                                 CostHits &hits, const frBox &wlenEndBox) {
   auto trackLoc = getTrackLocs(lNum)[trackIdx];
-  auto currCost = assignIroute_getCost(iroute, trackLoc, drcCost);
+  auto currCost = assignIroute_getCost(iroute, trackLoc, drcCost, hits, &wlenEndBox);
   auto selectionCost = isInitTA() ? currCost : drcCost;
   if (selectionCost < bestCost) {
     bestCost = selectionCost;
@@ -808,9 +807,15 @@ int FlexTAWorker::assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx
   int     bestTrackIdx = -1;
   frUInt4 bestCost = std::numeric_limits<frUInt4>::max();
   frUInt4 drcCost = 0;
+  CostHits hits;
+  frPoint begin, end, idx;
+  iroute->getGuide()->getPoints(begin, end);
+  getDesign()->getTopBlock()->getGCellIdx(end, idx);
+  frBox wlenEndBox;
+  getDesign()->getTopBlock()->getGCellBox(idx, wlenEndBox);
   auto tryTrack = [&](int trackIdx) {
     assignIroute_bestTrack_helper(
-        iroute, lNum, trackIdx, bestCost, bestTrackLoc, bestTrackIdx, drcCost);
+        iroute, lNum, trackIdx, bestCost, bestTrackLoc, bestTrackIdx, drcCost, hits, wlenEndBox);
     return drcCost != 0;
   };
   auto tryRange = [&](int first, int last, int step) {
@@ -934,6 +939,7 @@ void FlexTAWorker::assignIroute_updateOthers(set<taPin*, frBlockObjectComp> &pin
   bool enableOutput = false;
   bool isH = (getDir() == frPrefRoutingDirEnum::frcHorzPrefRoutingDir);
   frPoint bp, ep;
+  CostHits costHits;
   if (isInitTA()) {
     return;
   }
@@ -958,7 +964,7 @@ void FlexTAWorker::assignIroute_updateOthers(set<taPin*, frBlockObjectComp> &pin
       exit(1);
     }
     totCost    -= iroute->getCost();
-    assignIroute_getCost(iroute, trackLoc, drcCost);
+    assignIroute_getCost(iroute, trackLoc, drcCost, costHits);
     iroute->setCost(drcCost);
     totCost    += iroute->getCost();
     if (drcCost && iroute->getNumAssigned() < maxRetry) {

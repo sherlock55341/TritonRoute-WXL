@@ -75,6 +75,7 @@ namespace fr {
     void add(taPinFig* fig);
     void remove(taPinFig* fig);
     void query(const frBox &box, frLayerNum layerNum, std::set<taPin*, frBlockObjectComp> &result);
+    bool hasSameNet(const frBox &box, frLayerNum layerNum, frNet* net) const;
 
     void addCost(const frBox &box, frLayerNum layerNum, frBlockObject* obj, frConstraint* con);
     void removeCost(const frBox &box, frLayerNum layerNum, frBlockObject* obj, frConstraint* con);
@@ -241,14 +242,17 @@ namespace fr {
     void assignIroute_init(taPin* iroute, std::set<taPin*, frBlockObjectComp> *pinS);
     void assignIroute_availTracks(taPin* iroute, frLayerNum &lNum, int &idx1, int &idx2);
     int  assignIroute_bestTrack(taPin* iroute, frLayerNum lNum, int idx1, int idx2);
+    using CostHits = std::vector<rq_generic_value_t<std::pair<frBlockObject*, frConstraint*> > >;
     void assignIroute_bestTrack_helper(taPin* iroute, frLayerNum lNum, int trackIdx, frUInt4 &bestCost, 
-                                       frCoord &bestTrackLoc, int &bestTrackIdx, frUInt4 &drcCost);
-    frUInt4 assignIroute_getCost(taPin *iroute, frCoord trackLoc, frUInt4 &drcCost);
-    frUInt4 assignIroute_getWlenCost(taPin *iroute, frCoord trackLoc);
+                                       frCoord &bestTrackLoc, int &bestTrackIdx, frUInt4 &drcCost,
+                                       CostHits &hits, const frBox &wlenEndBox);
+    frUInt4 assignIroute_getCost(taPin *iroute, frCoord trackLoc, frUInt4 &drcCost,
+                                 CostHits &hits, const frBox *wlenEndBox = nullptr);
+    frUInt4 assignIroute_getWlenCost(taPin *iroute, frCoord trackLoc, const frBox *endBox = nullptr);
     frUInt4 assignIroute_getPinCost(taPin* iroute, frCoord trackLoc);
     frUInt4 assignIroute_getAlignCost(taPin* iroute, frCoord trackLoc);
-    frUInt4 assignIroute_getDRCCost(taPin *iroute, frCoord trackLoc);
-    frUInt4 assignIroute_getDRCCost_helper(taPin* iroute, const frBox &box, frLayerNum lNum);
+    frUInt4 assignIroute_getDRCCost(taPin *iroute, frCoord trackLoc, CostHits &hits);
+    frUInt4 assignIroute_getDRCCost_helper(taPin* iroute, const frBox &box, frLayerNum lNum, CostHits &hits);
     void assignIroute_updateIroute(taPin* iroute, frCoord bestTrackLoc, std::set<taPin*, frBlockObjectComp> *pinS);
     void assignIroute_updateOthers(std::set<taPin*, frBlockObjectComp> &pinS);
 

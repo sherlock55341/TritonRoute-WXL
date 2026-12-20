@@ -22,6 +22,24 @@ python tools/ispd_score.py run --run-dir "$run" --evaluator ../DetailedRouting/d
 
 Use `--mode unguided` to exercise GR and DR. The runner stages both FLUTE tables and keeps the generated `route.guide`. Scoring uses `input.guide` in either mode. Use `--entry params` to exercise the parameter-file interface. Inspect `router.params` for all supplied values. Both interfaces use the compiled cost and iteration defaults. The completion record in `router.log`, process status, and parser's end-of-design event qualify the `routed` status. Official metrics and deterministic equivalence have their own checks.
 
+## Short regression during development
+
+See the [first-commit comparison](first-commit-regression.md) for measured results.
+
+Run `tools/ispd_short.sh build/short-001` after building the Release router and
+DEF reader. The script uses a new output directory, scores each route and
+compares the annual metrics against the retained first-commit runs. Set
+`ISPD_BASELINE` to the directory containing the scored `cdca66c` runs and
+`ISPD_EVALUATORS` to the parent of both annual evaluator directories if the
+local defaults differ. The optional second argument selects the router binary.
+
+Keep guided ISPD18 sample2, unguided ISPD19 sample, guided ISPD19 sample2 and
+guided ISPD19 test1 in this order, all at one thread. The final design typically
+takes about five to six minutes on the baseline host. Let it complete all
+iterations. Scoring time is separate. Run the larger guided cases after the
+candidate is frozen. Use the geometry and paired performance checks separately
+when qualifying a change.
+
 ## Implementation record
 
 | Revision | Production behavior under observation | Change and rollback |

@@ -48,7 +48,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
   frBox dieBox;
   getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
 
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
+  const auto &gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
 
@@ -134,6 +134,7 @@ void FlexDR::initDR(int size, bool enableDRC) {
       xIdx++;
     }
 
+    removeGCell2BoundaryPin();
     omp_set_num_threads(config.settings.threads);
 
     // parallel execution
@@ -190,7 +191,9 @@ void FlexDR::initDR(int size, bool enableDRC) {
     }
   }
 
-  removeGCell2BoundaryPin();
+  if (TEST) {
+    removeGCell2BoundaryPin();
+  }
   numViols.push_back(getDesign()->getTopBlock()->getNumMarkers());
   if (config.settings.verbose > 0) {
     if (enableDRC) {

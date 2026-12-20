@@ -28,6 +28,7 @@
 
 #include "dr/FlexDR.h"
 #include <algorithm>
+#include <boost/iterator/function_output_iterator.hpp>
 
 using namespace std;
 using namespace fr;
@@ -125,9 +126,10 @@ void FlexDRWorker::initNets_numPinsIn() {
     }
     if (left <= right && bottom <= top) {
       const box_t bounds(point_t(left, bottom), point_t(right, top));
-      pins.clear();
-      pinRegionQuery.query(bgi::intersects(bounds), back_inserter(pins));
-      net->setNumPinsIn(pins.size());
+      // The R-tree counts every hit, including coincident pins. Only the count is needed.
+      const auto count = pinRegionQuery.query(
+          bgi::intersects(bounds), boost::make_function_output_iterator([](const auto&) {}));
+      net->setNumPinsIn(count);
       net->setPinBox(frBox(left, bottom, right, top));
     } else {
       net->setNumPinsIn(99999);

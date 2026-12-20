@@ -166,16 +166,16 @@ namespace fr {
                              std::vector<int> &vioEdges,
                              std::set<std::pair<int, int> > &usedAccessPoints,
                              std::set<std::pair<int, int> > &violAccessPoints,
-                             int currUniqueInstIdx,
-                             int maxAccessPointSize);
+                             int maxAccessPointSize,
+                             const frTransform &xform);
     int getEdgeCost(int prevNodeIdx, int currNodeIdx, 
                     const std::vector<FlexDPNode> &nodes,
                     const std::vector<std::pair<frPin*, frInstTerm*> > &pins,
                     std::vector<int> &vioEdges,
                     std::set<std::pair<int, int> > &usedAccessPoints,
                     std::set<std::pair<int, int> > &violAccessPoints,
-                    int currUniqueInstIdx,
-                    int maxAccessPointSize);
+                    int maxAccessPointSize,
+                    const frTransform &xform);
     bool genPatterns_commit(std::vector<FlexDPNode> &nodes,
                             const std::vector<std::pair<frPin*, frInstTerm*> > &pins, bool &isValid,
                             std::set<std::vector<int> > &instAccessPatterns,

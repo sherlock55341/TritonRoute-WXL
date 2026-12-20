@@ -150,15 +150,8 @@ void FlexDR::initFromTA() {
 }
 
 void FlexDR::initGCell2BoundaryPin() {
-  bool enableOutput = false;
-  // initiailize size
-  frBox dieBox;
-  getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
-  auto &xgp = gCellPatterns.at(0);
-  auto &ygp = gCellPatterns.at(1);
-  auto tmpVec = vector<map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> >((int)ygp.getCount());
-  gcell2BoundaryPin = vector<vector<map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> > >((int)xgp.getCount(), tmpVec);
+  const auto& patterns = getDesign()->getTopBlock()->getGCellPatterns();
+  gcell2BoundaryPin.assign(patterns.at(0).getCount(), vector<vector<BoundaryPin>>(patterns.at(1).getCount()));
   for (auto &net: getDesign()->getTopBlock()->getNets()) {
     auto netPtr = net.get();
     for (auto &guide: net->getGuides()) {
@@ -176,100 +169,31 @@ void FlexDR::initGCell2BoundaryPin() {
           frPoint idx1, idx2;
           getDesign()->getTopBlock()->getGCellIdx(bp, idx1);
           getDesign()->getTopBlock()->getGCellIdx(ep, idx2);
-          // update gcell2BoundaryPin
-          // horizontal
+          // The start is exclusive and the end inclusive at a GCell boundary.
           if (bp.y() == ep.y()) {
-            int x1 = idx1.x();
-            int x2 = idx2.x();
-            int y  = idx1.y();
-
-            for (auto x = x1; x <= x2; ++x) {
-              frBox gcellBox;
-              getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), gcellBox);
-              frCoord leftBound  = gcellBox.left();
-              frCoord rightBound = gcellBox.right();
-              bool hasLeftBound  = true;
-              bool hasRightBound = true;
-              if (bp.x() < leftBound) {
-                hasLeftBound = true;
-              } else {
-                hasLeftBound = false;
+            const int y = idx1.y();
+            for (int x = idx1.x(); x <= idx2.x(); ++x) {
+              frBox cell;
+              getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), cell);
+              auto& pins = gcell2BoundaryPin[x][y];
+              if (bp.x() < cell.left()) {
+                pins.push_back({netPtr, frPoint(cell.left(), bp.y()), layerNum});
               }
-              if (ep.x() >= rightBound) {
-                hasRightBound = true;
-              } else {
-                hasRightBound = false;
-              }
-              if (hasLeftBound) {
-                frPoint boundaryPt(leftBound, bp.y());
-                gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
-                if (enableOutput) {
-                  cout << "init left boundary pin ("
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
-                       << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") "
-                       << getTech()->getLayer(layerNum)->getName() <<" "
-                       << string((net == nullptr) ? "null" : net->getName()) <<"\n";
-                }
-              }
-              if (hasRightBound) {
-                frPoint boundaryPt(rightBound, ep.y());
-                gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
-                if (enableOutput) {
-                  cout << "init right boundary pin ("
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
-                       << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") "
-                       << getTech()->getLayer(layerNum)->getName() <<" "
-                       << string((net == nullptr) ? "null" : net->getName()) <<"\n";
-                }
+              if (ep.x() >= cell.right()) {
+                pins.push_back({netPtr, frPoint(cell.right(), ep.y()), layerNum});
               }
             }
           } else if (bp.x() == ep.x()) {
-            int x  = idx1.x();
-            int y1 = idx1.y();
-            int y2 = idx2.y();
-
-            for (auto y = y1; y <= y2; ++y) {
-              frBox gcellBox;
-              getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), gcellBox);
-              frCoord bottomBound = gcellBox.bottom();
-              frCoord topBound    = gcellBox.top();
-              bool hasBottomBound = true;
-              bool hasTopBound    = true;
-              if (bp.y() < bottomBound) {
-                hasBottomBound = true;
-              } else {
-                hasBottomBound = false;
+            const int x = idx1.x();
+            for (int y = idx1.y(); y <= idx2.y(); ++y) {
+              frBox cell;
+              getDesign()->getTopBlock()->getGCellBox(frPoint(x, y), cell);
+              auto& pins = gcell2BoundaryPin[x][y];
+              if (bp.y() < cell.bottom()) {
+                pins.push_back({netPtr, frPoint(bp.x(), cell.bottom()), layerNum});
               }
-              if (ep.y() >= topBound) {
-                hasTopBound = true;
-              } else {
-                hasTopBound = false;
-              }
-              if (hasBottomBound) {
-                frPoint boundaryPt(bp.x(), bottomBound);
-                gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
-                if (enableOutput) {
-                  cout << "init bottom boundary pin ("
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
-                       << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") "
-                       << getTech()->getLayer(layerNum)->getName() <<" "
-                       << string((net == nullptr) ? "null" : net->getName()) <<"\n";
-                }
-              }
-              if (hasTopBound) {
-                frPoint boundaryPt(ep.x(), topBound);
-                gcell2BoundaryPin[x][y][netPtr].insert(make_pair(boundaryPt, layerNum));
-                if (enableOutput) {
-                  cout << "init top boundary pin ("
-                       << boundaryPt.x() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ", "
-                       << boundaryPt.y() * 1.0 / getDesign()->getTopBlock()->getDBUPerUU() << ") at ("
-                       << x <<", " <<y <<") "
-                       << getTech()->getLayer(layerNum)->getName() <<" "
-                       << string((net == nullptr) ? "null" : net->getName()) <<"\n";
-                }
+              if (ep.y() >= cell.top()) {
+                pins.push_back({netPtr, frPoint(ep.x(), cell.top()), layerNum});
               }
             }
           } else {
@@ -306,18 +230,15 @@ void FlexDR::removeGCell2BoundaryPin() {
 
 map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> FlexDR::initDR_mergeBoundaryPin(int startX, int startY, int size, const frBox &routeBox) {
   map<frNet*, set<pair<frPoint, frLayerNum> >, frBlockObjectComp> bp;
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
+  const auto &gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
   for (int i = startX; i < (int)xgp.getCount() && i < startX + size; i++) {
     for (int j = startY; j < (int)ygp.getCount() && j < startY + size; j++) {
-      auto &currBp = gcell2BoundaryPin[i][j];
-      for (auto &[net, s]: currBp) {
-        for (auto &[pt, lNum]: s) {
-          if (pt.x() == routeBox.left()   || pt.x() == routeBox.right() ||
-              pt.y() == routeBox.bottom() || pt.y() == routeBox.top()) {
-            bp[net].insert(make_pair(pt, lNum));
-          }
+      for (const auto& [net, pt, layer] : gcell2BoundaryPin[i][j]) {
+        if (pt.x() == routeBox.left() || pt.x() == routeBox.right() ||
+            pt.y() == routeBox.bottom() || pt.y() == routeBox.top()) {
+          bp[net].emplace(pt, layer);
         }
       }
     }
@@ -357,9 +278,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
     }
     cout <<suffix <<" optimization iteration ..." <<endl;
   }
-  frBox dieBox;
-  getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
+  const auto &gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
   int numQuickMarkers = 0;
@@ -450,6 +369,11 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
       xIdx++;
     }
 
+    // Every worker now owns its merged pins. Release the staging table
+    // before allocating any of the per-worker routing grids.
+    if (!iter) {
+      removeGCell2BoundaryPin();
+    }
     omp_set_num_threads(config.settings.threads);
 
     // parallel execution
@@ -488,7 +412,7 @@ void FlexDR::searchRepair(int iter, int size, int offset, int mazeEndIter,
       }
     }
   }
-  if (!iter) {
+  if (TEST && !iter) {
     removeGCell2BoundaryPin();
   }
   if (config.settings.verbose > 0) {

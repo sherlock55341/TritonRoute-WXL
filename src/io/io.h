@@ -211,7 +211,8 @@ namespace fr {
       // others
       void writeFromTA(ReferenceDef& reference, const std::string& outputPath);
       void writeFromDR(ReferenceDef& reference, const std::string& outputPath);
-      std::map< frString, std::list<std::shared_ptr<frConnFig> > > connFigs; // all connFigs ready to def
+      std::map< frString, std::list<std::shared_ptr<frConnFig> > > connFigs; // mutable TA copies
+      std::multimap<frString, const frNet*, std::less<>> routedNets; // borrowed during DR output
       std::vector<frViaDef*> viaDefs;
     protected:
       frTechObject*                                  tech;
@@ -220,7 +221,7 @@ namespace fr {
       
       void fillViaDefs();
       void fillConnFigs(bool isTA);
-      void fillConnFigs_net(frNet* net, bool isTA);
+      void copyGuideRoutes(frNet* net);
       void mergeSplitConnFigs(std::list<std::shared_ptr<frConnFig> > &connFigs);
       void splitVia_helper(frLayerNum layerNum, int isH, frCoord trackLoc, frCoord x, frCoord y, 
                            std::vector< std::vector< std::map<frCoord, std::vector<std::shared_ptr<frPathSeg> > > > > &mergedPathSegs);

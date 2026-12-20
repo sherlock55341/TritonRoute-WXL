@@ -162,11 +162,62 @@ int main() {
       require(layer == 0 ? hits.empty() : hits.size() == 1 && hits.front() == gp,
               "Incorrect layer span or edge in guide index");
     }
+    std::vector<frGuide*> acrossLayers{nullptr};
+    index.queryGuide({i, 5, i + 4, 8}, acrossLayers);
+    require(acrossLayers == std::vector<frGuide*>{nullptr, gp, gp, gp},
+            "Guide query must append one hit per indexed layer");
     index.clearGuides();
     net.clearGuides();
     std::vector<frGuide*> hits;
     index.queryGuide({-10, -10, 100, 100}, hits);
     require(hits.empty(), "Guide index retained destroyed guide");
   }
+
+  // DR indexes one bounding box per via, including multi-cut vias.
+  frViaDef multiCutDef("multiCutVia");
+  auto wideCut = rectangle(2, {-2, -2, 2, 2});
+  auto narrowCut = rectangle(2, {-1, -1, 1, 1});
+  multiCutDef.addCutFig(wideCut);
+  multiCutDef.addCutFig(narrowCut);
+  auto multiCutVia = std::make_unique<frVia>(&multiCutDef);
+  multiCutVia->setOrigin({0, 0});
+  auto* multiCutPtr = multiCutVia.get();
+  index.addRoutedVia(net, std::move(multiCutVia));
+
+  auto second = std::make_unique<frVia>(&def);
+  second->setOrigin({1, 1});
+  auto* secondPtr = second.get();
+  index.addRoutedVia(net, std::move(second));
+
+  const frBox probe(-1, -1, 1, 1);
+  std::vector<rq_rptr_value_t<frBlockObject>> indexedHits;
+  index.queryDRObj(probe, 2, indexedHits);
+  std::vector<frBlockObject*> projectedHits{&net};
+  index.queryDRObj(probe, 2, projectedHits);
+  require(projectedHits.size() == indexedHits.size() + 1 && projectedHits.front() == &net,
+          "Layer pointer query must append to existing output");
+  for (size_t i = 0; i < indexedHits.size(); ++i) {
+    require(projectedHits[i + 1] == indexedHits[i].second,
+            "Layer pointer query changed R-tree result order");
+  }
+  require(std::count(projectedHits.begin() + 1, projectedHits.end(), multiCutPtr) == 1,
+          "DR pointer query must return one entry per via");
+
+  std::vector<frBlockObject*> allLayerHits{&net};
+  index.queryDRObj(probe, allLayerHits);
+  require(allLayerHits.size() == projectedHits.size() && allLayerHits.front() == &net,
+          "All-layer pointer query must append each layer's hits");
+  std::vector<frBlockObject*> expectedAllLayerHits{&net};
+  for (frLayerNum layer = 0; layer < 4; ++layer) {
+    std::vector<rq_rptr_value_t<frBlockObject>> layerHits;
+    index.queryDRObj(probe, layer, layerHits);
+    for (const auto& hit : layerHits) {
+      expectedAllLayerHits.push_back(hit.second);
+    }
+  }
+  require(allLayerHits == expectedAllLayerHits,
+          "All-layer pointer query changed per-layer result order or multiplicity");
+  index.removeRoutedVia(*secondPtr);
+  index.removeRoutedVia(*multiCutPtr);
   stressIndex(index, net, def);
 }

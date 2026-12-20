@@ -18,6 +18,44 @@ class RouterLimitsTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
 
+    def test_unlimited_wait(self):
+        result = ispd_run.run_router(['/bin/sleep', '0.02'], self.directory, 0)
+        self.assertEqual(result['exit_code'], 0)
+        self.assertNotIn('error', result)
+
+    def test_timeout_while_running(self):
+        result = ispd_run.run_router(['/bin/sleep', '30'], self.directory, 0.05)
+        self.assertEqual(result['exit_code'], -signal.SIGKILL)
+        self.assertEqual(result['error'], 'router exceeded 0.05 seconds')
+
+    def test_live_rss_limit(self):
+        with patch.object(ispd_run, 'live_peak_kib', side_effect=[100, 101]):
+            result = ispd_run.run_router(['/bin/sleep', '30'], self.directory, 0, 100)
+        self.assertEqual(result['exit_code'], -signal.SIGKILL)
+        self.assertEqual(result['error'], 'router peak RSS 101 KiB exceeded 100 KiB')
+
+    def test_sigterm_while_waiting(self):
+        def terminate_runner(pid):
+            # SIGTERM is blocked during monitoring and consumed by sigtimedwait.
+            os.kill(os.getpid(), signal.SIGTERM)
+            return 0
+
+        previous = signal.getsignal(signal.SIGTERM)
+        mask = signal.pthread_sigmask(signal.SIG_BLOCK, set())
+        with patch.object(ispd_run, 'live_peak_kib', terminate_runner):
+            result = ispd_run.run_router(['/bin/sleep', '30'], self.directory, 1, 100)
+        self.assertEqual(signal.getsignal(signal.SIGTERM), previous)
+        self.assertEqual(signal.pthread_sigmask(signal.SIG_BLOCK, set()), mask)
+        self.assertEqual(result['exit_code'], -signal.SIGKILL)
+        self.assertEqual(result['error'], 'runner received SIGTERM')
+
+    def test_monitor_error_reaps_child(self):
+        with patch.object(ispd_run, 'live_peak_kib', side_effect=OSError('status unavailable')) as peak:
+            with self.assertRaisesRegex(OSError, 'status unavailable'):
+                ispd_run.run_router(['/bin/sleep', '30'], self.directory, 1, 100)
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(peak.call_args.args[0], os.WNOHANG)
+
     def test_peak_between_samples(self):
         command = [sys.executable, '-c', 'buffer = bytearray(64 * 1024 * 1024)']
         with patch.object(ispd_run, 'live_peak_kib', return_value=0):

@@ -505,7 +505,7 @@ bool FlexGCWorker::checkCutSpacing_main_hasAdjCuts(gcRect* rect, frCutSpacingCon
   }
 }
 
-void FlexGCWorker::checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* con) {
+void FlexGCWorker::checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* con, RectangleHits &hits) {
   bool enableOutput = false;
   auto layerNum = rect->getLayerNum();
   auto maxSpcVal = checkCutSpacing_getMaxSpcVal(con);
@@ -552,14 +552,15 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* co
   }
 
   auto &workerRegionQuery = getWorkerRegionQuery();
-  vector<rq_rptr_value_t<gcRect> > result;
+  // The R-tree appends. Retain capacity only for this worker's spacing pass.
+  hits.clear();
   if (con->hasSecondLayer()) {
-    workerRegionQuery.queryMaxRectangle(queryBox, con->getSecondLayerNum(), result);
+    workerRegionQuery.queryMaxRectangle(queryBox, con->getSecondLayerNum(), hits);
   } else {
-    workerRegionQuery.queryMaxRectangle(queryBox, layerNum, result);
+    workerRegionQuery.queryMaxRectangle(queryBox, layerNum, hits);
   }
   // Short, metSpc, NSMetal here
-  for (auto &[objBox, ptr]: result) {
+  for (auto &[objBox, ptr]: hits) {
     if (con->hasSecondLayer()) {
       if (rect->getNet() != ptr->getNet() || con->getSameNetConstraint() == nullptr) {
         checkCutSpacing_main(rect, ptr, con);
@@ -574,22 +575,22 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* co
   }
 }
 
-void FlexGCWorker::checkCutSpacing_main(gcRect* rect) {
+void FlexGCWorker::checkCutSpacing_main(gcRect* rect, RectangleHits &hits) {
   auto layerNum = rect->getLayerNum();
 
   // CShort
   // diff net same layer
   for (auto con: getDesign()->getTech()->getLayer(layerNum)->getCutSpacing(false)) {
-    checkCutSpacing_main(rect, con);
+    checkCutSpacing_main(rect, con, hits);
   }
   // same net same layer
   for (auto con: getDesign()->getTech()->getLayer(layerNum)->getCutSpacing(true)) {
-    checkCutSpacing_main(rect, con);
+    checkCutSpacing_main(rect, con, hits);
   }
   // diff net diff layer
   for (auto con: getDesign()->getTech()->getLayer(layerNum)->getInterLayerCutSpacingConstraint(false)) {
     if (con) {
-      checkCutSpacing_main(rect, con);
+      checkCutSpacing_main(rect, con, hits);
     }
   }
 
@@ -610,35 +611,8 @@ void FlexGCWorker::checkCutSpacing_main(gcRect* rect) {
 }
 
 void FlexGCWorker::checkCutSpacing() {
-  if (targetNet) {
-    // layer --> net --> polygon --> maxrect
-    for (int i = std::max((frLayerNum)(getDesign()->getTech()->getBottomLayerNum()), minLayerNum);
-         i <= std::min((frLayerNum)(getDesign()->getTech()->getTopLayerNum()), maxLayerNum); i++) {
-      auto currLayer = getDesign()->getTech()->getLayer(i);
-      if (currLayer->getType() != frLayerTypeEnum::CUT) {
-        continue;
-      }
-      for (auto &pin: targetNet->getPins(i)) {
-        for (auto &maxrect: pin->getMaxRectangles()) {
-          checkCutSpacing_main(maxrect.get());
-        }
-      }
-    }
-  } else {
-    // layer --> net --> polygon --> maxrect
-    for (int i = std::max((frLayerNum)(getDesign()->getTech()->getBottomLayerNum()), minLayerNum);
-         i <= std::min((frLayerNum)(getDesign()->getTech()->getTopLayerNum()), maxLayerNum); i++) {
-      auto currLayer = getDesign()->getTech()->getLayer(i);
-      if (currLayer->getType() != frLayerTypeEnum::CUT) {
-        continue;
-      }
-      for (auto &net: getNets()) {
-        for (auto &pin: net->getPins(i)) {
-          for (auto &maxrect: pin->getMaxRectangles()) {
-            checkCutSpacing_main(maxrect.get());
-          }
-        }
-      }
-    }
-  }
+  RectangleHits hits;
+  forEachSpacingRectangle(frLayerTypeEnum::CUT, [&](gcRect* rect) {
+    checkCutSpacing_main(rect, hits);
+  });
 }

@@ -55,21 +55,12 @@ namespace fr {
       return dbUnit;
     }
     void getBBox(frBox &boxIn) const {
-      if (boundaries.size()) {
-        boundaries.begin()->getBBox(boxIn);
-      }
+      getBoundaryBBox(boxIn);
       frCoord llx = boxIn.left();
       frCoord lly = boxIn.bottom();
       frCoord urx = boxIn.right();
       frCoord ury = boxIn.top();
       frBox tmpBox;
-      for (auto &boundary: boundaries) {
-        boundary.getBBox(tmpBox);
-        llx = llx < tmpBox.left()   ? llx : tmpBox.left();
-        lly = lly < tmpBox.bottom() ? lly : tmpBox.bottom();
-        urx = urx > tmpBox.right()  ? urx : tmpBox.right();
-        ury = ury > tmpBox.top()    ? ury : tmpBox.top();
-      }
       for (auto &inst: getInsts()) {
         inst->getBBox(tmpBox);
         llx = llx < tmpBox.left()   ? llx : tmpBox.left();
@@ -91,16 +82,17 @@ namespace fr {
       boxIn.set(llx, lly, urx, ury);
     }
     void getBoundaryBBox(frBox &boxIn) const {
-      if (boundaries.size()) {
-        boundaries.begin()->getBBox(boxIn);
+      if (boundaries.empty()) {
+        return;
       }
+      boundaries.front().getBBox(boxIn);
       frCoord llx = boxIn.left();
       frCoord lly = boxIn.bottom();
       frCoord urx = boxIn.right();
       frCoord ury = boxIn.top();
       frBox tmpBox;
-      for (auto &boundary: boundaries) {
-        boundary.getBBox(tmpBox);
+      for (std::size_t i = 1; i < boundaries.size(); ++i) {
+        boundaries[i].getBBox(tmpBox);
         llx = llx < tmpBox.left()   ? llx : tmpBox.left();
         lly = lly < tmpBox.bottom() ? lly : tmpBox.bottom();
         urx = urx > tmpBox.right()  ? urx : tmpBox.right();
@@ -191,67 +183,21 @@ namespace fr {
         return it->second;
       }
     }
-    // idx must be legal
-    void getGCellBox(const frPoint &idx1, frBox &box) const {
-      frPoint idx(idx1);
-      frBox dieBox;
-      getBoundaryBBox(dieBox);
-      auto &gp = getGCellPatterns();
-      auto &xgp = gp[0];
-      auto &ygp = gp[1];
-      if (idx.x() <= 0) {
-        idx.set(0, idx.y());
-      }
-      if (idx.y() <= 0) {
-        idx.set(idx.x(), 0);
-      }
-      if (idx.x() >= (int)xgp.getCount() - 1) {
-        idx.set((int)xgp.getCount() - 1, idx.y());
-      }
-      if (idx.y() >= (int)ygp.getCount() - 1) {
-        idx.set(idx.x(), (int)ygp.getCount() - 1);
-      }
-      frCoord xl = (frCoord)xgp.getSpacing() * idx.x()       + xgp.getStartCoord();
-      frCoord yl = (frCoord)ygp.getSpacing() * idx.y()       + ygp.getStartCoord();
-      frCoord xh = (frCoord)xgp.getSpacing() * (idx.x() + 1) + xgp.getStartCoord();
-      frCoord yh = (frCoord)ygp.getSpacing() * (idx.y() + 1) + ygp.getStartCoord();
-      if (idx.x() <= 0) {
-        xl = dieBox.left();
-      }
-      if (idx.y() <= 0) {
-        yl = dieBox.bottom();
-      }
-      if (idx.x() >= (int)xgp.getCount() - 1) {
-        xh = dieBox.right();
-      }
-      if (idx.y() >= (int)ygp.getCount() - 1) {
-        yh = dieBox.top();
-      }
-      box.set(xl, yl, xh, yh);
+    void getGCellBox(const frPoint &idx, frBox &box) const {
+      const auto lastX = static_cast<int>(gCellPatterns[0].getCount()) - 1;
+      const auto lastY = static_cast<int>(gCellPatterns[1].getCount()) - 1;
+      const int x = std::min(std::max(idx.x(), 0), lastX);
+      const int y = std::min(std::max(idx.y(), 0), lastY);
+      box = gridBox(x, y, x <= 0, y <= 0, x == lastX, y == lastY);
     }
     void getGCellCenter(const frPoint &idx, frPoint &pt) const {
-      frBox dieBox;
-      getBoundaryBBox(dieBox);
-      auto &gp = getGCellPatterns();
-      auto &xgp = gp[0];
-      auto &ygp = gp[1];
-      frCoord xl = (frCoord)xgp.getSpacing() * idx.x()       + xgp.getStartCoord();
-      frCoord yl = (frCoord)ygp.getSpacing() * idx.y()       + ygp.getStartCoord();
-      frCoord xh = (frCoord)xgp.getSpacing() * (idx.x() + 1) + xgp.getStartCoord();
-      frCoord yh = (frCoord)ygp.getSpacing() * (idx.y() + 1) + ygp.getStartCoord();
-      if (idx.x() == 0) {
-        xl = dieBox.left();
-      }
-      if (idx.y() == 0) {
-        yl = dieBox.bottom();
-      }
-      if (idx.x() == (int)xgp.getCount() - 1) {
-        xh = dieBox.right();
-      }
-      if (idx.y() == (int)ygp.getCount() - 1) {
-        yh = dieBox.top();
-      }
-      pt.set((xl + xh) / 2, (yl + yh) / 2);
+      // Unlike getGCellBox, extrapolate indices outside the grid.
+      const int x = idx.x();
+      const int y = idx.y();
+      const auto box = gridBox(x, y, x == 0, y == 0,
+                               x == static_cast<int>(gCellPatterns[0].getCount()) - 1,
+                               y == static_cast<int>(gCellPatterns[1].getCount()) - 1);
+      pt.set((box.left() + box.right()) / 2, (box.bottom() + box.top()) / 2);
     }
     void getGCellIdx(const frPoint &pt, frPoint &idx) const {
       auto &gp = getGCellPatterns();
@@ -352,6 +298,22 @@ namespace fr {
     }
     friend class io::Parser;
     friend class FlexGR;
+
+  private:
+    frBox gridBox(int x, int y, bool left, bool bottom, bool right, bool top) const {
+      const auto &xgp = gCellPatterns[0];
+      const auto &ygp = gCellPatterns[1];
+      const auto dx = static_cast<frCoord>(xgp.getSpacing());
+      const auto dy = static_cast<frCoord>(ygp.getSpacing());
+      frBox die;
+      if (left || bottom || right || top) {
+        getBoundaryBBox(die);
+      }
+      return frBox(left ? die.left() : dx * x + xgp.getStartCoord(),
+                   bottom ? die.bottom() : dy * y + ygp.getStartCoord(),
+                   right ? die.right() : dx * (x + 1) + xgp.getStartCoord(),
+                   top ? die.top() : dy * (y + 1) + ygp.getStartCoord());
+    }
 
   protected:
     frString                                                      name;

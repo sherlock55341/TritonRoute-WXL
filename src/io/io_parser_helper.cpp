@@ -948,40 +948,26 @@ void io::Parser::buildGCellPatterns() {
 }
 
 void io::Parser::buildCMap() {
-  bool enableOutput = false;
   if (verbosity > 0) {
     cout <<endl <<"building cmap ... " <<endl;
   }
 
-  auto guides = design->getTopBlock()->getGuides();
-  if (enableOutput) {
-    cout <<"all guides = " <<guides.size() <<endl;
-  }
-  auto &cmap = design->getTopBlock()->getCMap();
-
-  frPoint begin, end;
-  frUInt4 xIndex1   = 0;
-  frUInt4 yIndex1   = 0;
-  frUInt4 layerNum1 = 0;
-  frUInt4 xIndex2   = 0;
-  frUInt4 yIndex2   = 0;
-  frUInt4 layerNum2 = 0;
-  for (auto &guide: guides) {
-    guide->getPoints(begin, end);
-    
-    frPoint idx;
-    design->getTopBlock()->getGCellIdx(begin, idx);
-    xIndex1 = idx.x();
-    yIndex1 = idx.y();
-    design->getTopBlock()->getGCellIdx(end, idx);
-    xIndex2 = idx.x();
-    yIndex2 = idx.y();
-
-    layerNum1 = guide->getBeginLayerNum();
-    layerNum2 = guide->getEndLayerNum();
-    bool isHLine = (xIndex1 == xIndex2) ? false : true;
-    bool isVia   = (layerNum1 == layerNum2) ? false : true;
-    bool isLocal = (xIndex1 == xIndex2 && yIndex1 == yIndex2) ? true : false;
+  auto *block = design->getTopBlock();
+  auto &cmap = block->getCMap();
+  auto addDemand = [&](const frGuide &guide) {
+    frPoint begin, end, first, last;
+    guide.getPoints(begin, end);
+    block->getGCellIdx(begin, first);
+    block->getGCellIdx(end, last);
+    const frUInt4 xIndex1 = first.x();
+    const frUInt4 yIndex1 = first.y();
+    const frUInt4 xIndex2 = last.x();
+    const frUInt4 yIndex2 = last.y();
+    const frUInt4 layerNum1 = guide.getBeginLayerNum();
+    const frUInt4 layerNum2 = guide.getEndLayerNum();
+    const bool isHLine = xIndex1 != xIndex2;
+    const bool isVia = layerNum1 != layerNum2;
+    const bool isLocal = xIndex1 == xIndex2 && yIndex1 == yIndex2;
 
     if (isVia) {
       cmap.setUpDemand(xIndex1, yIndex1, layerNum1, cmap.getUpDemand(xIndex1, yIndex1, layerNum1) + 1);
@@ -1002,12 +988,13 @@ void io::Parser::buildCMap() {
         }
       }
     }
-  }
+  };
 
-  if (enableOutput) {
-    design->printCMap();
+  for (const auto &net: block->getNets()) {
+    for (const auto &guide: net->getGuides()) {
+      addDemand(*guide);
+    }
   }
-
 }
 
 void io::Parser::writeGuideFile(const string& outputPath) {

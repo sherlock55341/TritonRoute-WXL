@@ -75,7 +75,14 @@ namespace fr {
     frDesign*          design;
     io::ReferenceDef& referenceDef;
     const RouterConfig& config;
-    std::vector<std::vector<std::map<frNet*, std::set<std::pair<frPoint, frLayerNum> >, frBlockObjectComp> > > gcell2BoundaryPin;
+    struct BoundaryPin {
+      frNet* net;
+      frPoint point;
+      frLayerNum layer;
+    };
+    // Collect crossings in GCell order. The per-worker map deduplicates
+    // boundary points and imposes the net and point order used in routing.
+    std::vector<std::vector<std::vector<BoundaryPin>>> gcell2BoundaryPin;
 
     std::vector<std::pair<frCoord, frCoord> >  halfViaEncArea; // std::pair<layer1area, layer2area>
     // via2viaMinLen[z][0], last via is down, curr via is down

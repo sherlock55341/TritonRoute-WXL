@@ -26,6 +26,48 @@ bool matchesDecomposition(gcPin& pin, bool fixed) {
   }
   return true;
 }
+
+bool hasValidEdgeRings(const gcPin& pin, bool fixed) {
+  const auto* polygon = pin.getPolygon();
+  const auto& rings = pin.getPolygonEdges();
+  if (rings.size() != 1 + polygon->size_holes() || rings.empty()) {
+    return false;
+  }
+  auto ringIt = rings.begin();
+  const auto checkRing = [fixed](const auto& points, const auto& edges) {
+    if (points.size() != edges.size() || edges.size() < 4) {
+      return false;
+    }
+    auto point = points.begin();
+    for (size_t i = 0; i < edges.size(); ++i, ++point) {
+      const auto* previous = edges[(i + edges.size() - 1) % edges.size()].get();
+      const auto* current = edges[i].get();
+      const auto* next = edges[(i + 1) % edges.size()].get();
+      if (current->low() != *point || current->isFixed() != fixed
+          || current->getPrevEdge() != previous || current->getNextEdge() != next
+          || current->high() != next->low()
+          || current->getLowCorner() == nullptr || current->getHighCorner() == nullptr
+          || current->getHighCorner() != next->getLowCorner()
+          || current->getLowCorner()->getPrevEdge() != previous
+          || current->getLowCorner()->getNextEdge() != current
+          || current->getLowCorner()->getNextCorner() != current->getHighCorner()
+          || current->getHighCorner()->getPrevCorner() != current->getLowCorner()) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  if (!checkRing(*polygon, *ringIt++)) {
+    return false;
+  }
+  for (auto hole = polygon->begin_holes(); hole != polygon->end_holes(); ++hole) {
+    if (ringIt == rings.end() || !checkRing(*hole, *ringIt++)) {
+      return false;
+    }
+  }
+  return ringIt == rings.end();
+}
 }  // namespace
 
 int main() {
@@ -50,8 +92,8 @@ int main() {
       return 1;
     }
     for (const auto& pin : net.getPins(0)) {
-      if (!matchesDecomposition(*pin, fixed)) {
-        std::cerr << "Incorrect maximal rectangles for pin " << pin->getId() << '\n';
+      if (!matchesDecomposition(*pin, fixed) || !hasValidEdgeRings(*pin, fixed)) {
+        std::cerr << "Incorrect geometry for pin " << pin->getId() << '\n';
         return 1;
       }
     }

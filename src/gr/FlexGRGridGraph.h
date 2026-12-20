@@ -48,7 +48,7 @@ namespace fr {
   public:
     // constructors
     FlexGRGridGraph(frDesign* designIn, FlexGRWorker* workerIn):
-      design(designIn), grWorker(workerIn), xgp(nullptr), ygp(nullptr), bits(), 
+      design(designIn), grWorker(workerIn), bits(),
       prevDirs(), srcs(), dsts(),
       xCoords(), yCoords(), zCoords(), zHeights(), zDirs(),
       ggCongCost(0), ggHistCost(0),
@@ -552,8 +552,6 @@ namespace fr {
   protected:
     frDesign*     design;
     FlexGRWorker* grWorker;
-    frGCellPattern *xgp;
-    frGCellPattern *ygp;
 
     // [0] hasEEdge; [1] hasNEdge; [2] hasUEdge
     // [3] blockE;   [4] blockN;   [5] blockU

@@ -29,7 +29,8 @@
 #include "dr/FlexDR.h"
 #include "gc/FlexGC.h"
 #include <chrono>
-#include <boost/multiprecision/cpp_int.hpp>
+#include <cstdint>
+#include <limits>
 #include <algorithm>
 #include <random>
 
@@ -38,12 +39,13 @@ using namespace fr;
 
 namespace {
 
-boost::multiprecision::int128_t pinBoxArea(drNet* net) {
+std::uint64_t pinBoxArea(drNet* net) {
+  // A normalized pin box spans at most 2^32 - 1 DBU on either axis.
+  static_assert(std::numeric_limits<frCoord>::digits <= 31);
   frBox box;
   net->getPinBox(box);
-  using boost::multiprecision::int128_t;
-  const auto width = int128_t(box.right()) - box.left();
-  const auto height = int128_t(box.top()) - box.bottom();
+  const std::uint64_t width = std::int64_t{box.right()} - box.left();
+  const std::uint64_t height = std::int64_t{box.top()} - box.bottom();
   return width * height;
 }
 

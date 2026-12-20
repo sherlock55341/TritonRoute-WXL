@@ -103,7 +103,7 @@ void FlexGR::searchRepairMacro(int iter, int size, int mazeEndIter, unsigned wor
   frBox dieBox;
   getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
 
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
+  const auto &gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
 
@@ -196,7 +196,7 @@ void FlexGR::searchRepair(int iter, int size, int offset, int mazeEndIter,
   frBox dieBox;
   getDesign()->getTopBlock()->getBoundaryBBox(dieBox);
 
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
+  const auto &gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
   auto &xgp = gCellPatterns.at(0);
   auto &ygp = gCellPatterns.at(1);
 

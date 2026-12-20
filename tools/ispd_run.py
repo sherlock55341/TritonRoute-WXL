@@ -23,6 +23,28 @@ def live_peak_kib(pid):
     return 0
 
 
+def wait_for_router(pid, wake_signals, deadline, timeout, rss_limit_kib):
+    """Return None on exit or a reason to kill the child. The caller reaps it."""
+    while True:
+        if os.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT | os.WNOHANG):
+            return None
+        remaining = None if deadline is None else (deadline - time.monotonic_ns()) / 10**9
+        if remaining is not None and remaining <= 0:
+            return f'router exceeded {timeout} seconds'
+        if rss_limit_kib:
+            peak = live_peak_kib(pid)
+            if peak > rss_limit_kib:
+                return f'router peak RSS {peak} KiB exceeded {rss_limit_kib} KiB'
+            remaining = min(remaining, 0.1) if remaining is not None else 0.1
+        if remaining is None:
+            signum = signal.sigwait(wake_signals)
+        else:
+            event = signal.sigtimedwait(wake_signals, remaining)
+            signum = event.si_signo if event else None
+        if signum == signal.SIGTERM:
+            return 'runner received SIGTERM'
+
+
 def run_router(command, directory, timeout, rss_limit_kib=0):
     """Measure wall time and the Linux wait4 high-water mark for the child's lifetime."""
     termination_requested = False
@@ -40,30 +62,12 @@ def run_router(command, directory, timeout, rss_limit_kib=0):
             child = subprocess.Popen(command, cwd=directory, stdout=log, stderr=subprocess.STDOUT)
             wake_signals = {signal.SIGCHLD, signal.SIGTERM}
             old_mask = signal.pthread_sigmask(signal.SIG_BLOCK, wake_signals)
-            error = None
             exited = False
+            error = None
             try:
-                while not termination_requested:
-                    if os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG):
-                        exited = True
-                        break
-                    remaining = None if deadline is None else (deadline - time.monotonic_ns()) / 10**9
-                    if remaining is not None and remaining <= 0:
-                        error = f'router exceeded {timeout} seconds'
-                        break
-                    if rss_limit_kib:
-                        peak = live_peak_kib(child.pid)
-                        if peak > rss_limit_kib:
-                            error = f'router peak RSS {peak} KiB exceeded {rss_limit_kib} KiB'
-                            break
-                        remaining = min(remaining, 0.1) if remaining is not None else 0.1
-                    if remaining is None:
-                        signum = signal.sigwait(wake_signals)
-                    else:
-                        event = signal.sigtimedwait(wake_signals, remaining)
-                        signum = event.si_signo if event else None
-                    if signum == signal.SIGTERM:
-                        termination_requested = True
+                if not termination_requested:
+                    error = wait_for_router(child.pid, wake_signals, deadline, timeout, rss_limit_kib)
+                    exited = error is None
             finally:
                 try:
                     # WNOWAIT keeps the child's PID reserved until this single reap.

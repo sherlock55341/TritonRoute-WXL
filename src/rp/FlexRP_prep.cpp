@@ -36,6 +36,12 @@ using namespace std;
 using namespace fr;
 
 namespace {
+pair<frViaDef*, frViaDef*> adjacentVias(frTechObject* tech, frLayerNum layer) {
+  auto *down = layer > tech->getBottomLayerNum() ? tech->getLayer(layer - 1)->getDefaultViaDef() : nullptr;
+  auto *up = layer < tech->getTopLayerNum() ? tech->getLayer(layer + 1)->getDefaultViaDef() : nullptr;
+  return {down, up};
+}
+
 enum class LowerEndpoint { included, excluded };
 
 // Merge closed DBU intervals first, then apply the table's endpoint rule.
@@ -79,14 +85,7 @@ void FlexRP::prep_viaForbiddenThrough() {
     if (tech->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
       continue;
     }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
+    const auto [downVia, upVia] = adjacentVias(tech, lNum);
     prep_viaForbiddenThrough_helper(lNum, i, 0, downVia, true );
     prep_viaForbiddenThrough_helper(lNum, i, 1, downVia, false);
     prep_viaForbiddenThrough_helper(lNum, i, 2, upVia,   true );
@@ -193,14 +192,7 @@ void FlexRP::prep_viaForbiddenPlanarLen() {
     if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
       continue;
     }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
+    const auto [downVia, upVia] = adjacentVias(tech, lNum);
     fillPlanarExclusions(lNum, i, 0, downVia, true );
     fillPlanarExclusions(lNum, i, 1, downVia, false);
     fillPlanarExclusions(lNum, i, 2, upVia  , true );
@@ -243,14 +235,7 @@ void FlexRP::prep_viaForbiddenTurnLen() {
     if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
       continue;
     }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
+    const auto [downVia, upVia] = adjacentVias(tech, lNum);
     prep_viaForbiddenTurnLen_helper(lNum, i, 0, downVia, true );
     prep_viaForbiddenTurnLen_helper(lNum, i, 1, downVia, false);
     prep_viaForbiddenTurnLen_helper(lNum, i, 2, upVia,   true );
@@ -333,14 +318,7 @@ void FlexRP::prep_via2viaForbiddenLen() {
     if (getDesign()->getTech()->getLayer(lNum)->getType() != frLayerTypeEnum::ROUTING) {
       continue;
     }
-    frViaDef* downVia = nullptr;
-    frViaDef* upVia = nullptr;
-    if (getDesign()->getTech()->getBottomLayerNum() <= lNum - 1) {
-      downVia = getDesign()->getTech()->getLayer(lNum - 1)->getDefaultViaDef();
-    }
-    if (getDesign()->getTech()->getTopLayerNum() >= lNum + 1) {
-      upVia = getDesign()->getTech()->getLayer(lNum + 1)->getDefaultViaDef();
-    }
+    const auto [downVia, upVia] = adjacentVias(tech, lNum);
     prep_via2viaForbiddenLen_helper(lNum, i, 0, downVia, downVia, true );
     prep_via2viaForbiddenLen_helper(lNum, i, 1, downVia, downVia, false);
     prep_via2viaForbiddenLen_helper(lNum, i, 2, downVia, upVia,   true );

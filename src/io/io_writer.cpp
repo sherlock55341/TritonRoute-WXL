@@ -39,46 +39,18 @@
 using namespace std;
 using namespace fr;
 
-void io::Writer::fillConnFigs_net(frNet* net, bool isTA) {
-  bool enableOutput = false;
-  auto netName = net->getName();
-  if (isTA) {
-    for (auto &uGuide: net->getGuides()) {
-      for (auto &uConnFig: uGuide->getRoutes()) {
-        auto connFig = uConnFig.get();
-        if (connFig->typeId() == frcPathSeg) {
-          connFigs[netName].push_back(make_shared<frPathSeg>(*static_cast<frPathSeg*>(connFig)));
-        } else if (connFig->typeId() == frcVia) {
-          connFigs[netName].push_back(make_shared<frVia>(*static_cast<frVia*>(connFig)));
-        } else {
-          cout <<"Error: io::Writer::filliConnFigs does not support this type" <<endl;
-        }
+void io::Writer::copyGuideRoutes(frNet* net) {
+  const auto& netName = net->getName();
+  for (auto &uGuide: net->getGuides()) {
+    for (auto &uConnFig: uGuide->getRoutes()) {
+      auto connFig = uConnFig.get();
+      if (connFig->typeId() == frcPathSeg) {
+        connFigs[netName].push_back(make_shared<frPathSeg>(*static_cast<frPathSeg*>(connFig)));
+      } else if (connFig->typeId() == frcVia) {
+        connFigs[netName].push_back(make_shared<frVia>(*static_cast<frVia*>(connFig)));
+      } else {
+        cout <<"Error: io::Writer::filliConnFigs does not support this type" <<endl;
       }
-    }
-  } else {
-    if (enableOutput) {
-      cout << netName << ":\n";
-    }
-    for (auto &shape: net->getShapes()) {
-      if (shape->typeId() == frcPathSeg) {
-        auto pathSeg = *static_cast<frPathSeg*>(shape.get());
-        frPoint start, end;
-        pathSeg.getPoints(start, end);
-
-        if (enableOutput) {
-          frLayerNum currLayerNum = pathSeg.getLayerNum();
-          cout << "  connfig pathseg (" << start.x() / 2000.0<< ", " << start.y() / 2000.0
-               << ") - (" << end.x() / 2000.0 << ", " << end.y() / 2000.0 << ") " << currLayerNum  <<"\n";
-        }
-        connFigs[netName].push_back(make_shared<frPathSeg>(pathSeg));
-      }
-    }
-    for (auto &via: net->getVias()) {
-      connFigs[netName].push_back(make_shared<frVia>(*via));
-    }
-    for (auto &shape: net->getPatchWires()) {
-      auto pwire = static_cast<frPatchWire*>(shape.get());
-      connFigs[netName].push_back(make_shared<frPatchWire>(*pwire));
     }
   }
 }
@@ -346,11 +318,18 @@ void io::Writer::fillViaDefs() {
 
 void io::Writer::fillConnFigs(bool isTA) {
   connFigs.clear();
+  routedNets.clear();
   if (verbosity > 0) {
     cout <<endl <<"post processing ..." <<endl;
   }
   for (auto &net: getDesign()->getTopBlock()->getNets()) {
-    fillConnFigs_net(net.get(), isTA);
+    if (isTA) {
+      copyGuideRoutes(net.get());
+    } else {
+      // The DEF callback reads finalized figures in design order, including
+      // when multiple nets share a name. Only TA needs mutable copies.
+      routedNets.emplace(net->getName(), net.get());
+    }
   }
   if (isTA) {
     for (auto &it: connFigs) {
@@ -375,4 +354,5 @@ void io::Writer::writeFromDR(ReferenceDef& reference, const string& outputPath) 
   fillConnFigs(false);
   fillViaDefs();
   writeDef(reference, outputPath);
+  routedNets.clear();
 }

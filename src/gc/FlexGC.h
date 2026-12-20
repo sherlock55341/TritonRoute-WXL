@@ -29,7 +29,9 @@
 #ifndef _FR_FLEXGC_H_
 #define _FR_FLEXGC_H_
 
+#include <algorithm>
 #include <memory>
+#include <vector>
 #include "frDesign.h"
 #include "db/gcObj/gcNet.h"
 #include "dr/FlexDR.h"
@@ -234,10 +236,6 @@ namespace fr {
     void buildPinPolygons(gcNet* net);
     void buildPinEdges(gcNet* net);
     void collectFixedEdges(gcNet* net, std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
-    void buildOuterEdges(gcNet* net, gcPin* pin, gcPolygon* poly, frLayerNum i,
-                         const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
-    void buildHoleEdges(gcNet* net, gcPin* pin, const gtl::polygon_90_data<frCoord> &hole_poly, frLayerNum i,
-                        const std::vector<std::set<std::pair<frPoint, frPoint> > > &fixedPolygonEdges);
     void buildPinCorners(gcNet* net);
     void buildPolygonCorners(gcNet* net, gcPin* pin);
     void buildMaxRectangles(gcNet* net);
@@ -250,10 +248,37 @@ namespace fr {
     // update
     void updateGCWorker();
 
+    using RectangleHits = std::vector<rq_rptr_value_t<gcRect>>;
+    template <typename Visit>
+    void forEachSpacingRectangle(frLayerTypeEnum type, Visit visit) {
+      auto *tech = getDesign()->getTech();
+      const auto first = std::max(tech->getBottomLayerNum(), minLayerNum);
+      const auto last = std::min(tech->getTopLayerNum(), maxLayerNum);
+      for (auto layer = first; layer <= last; ++layer) {
+        if (tech->getLayer(layer)->getType() != type) {
+          continue;
+        }
+        auto visitNet = [&](const gcNet &net) {
+          for (const auto &pin: net.getPins(layer)) {
+            for (const auto &rect: pin->getMaxRectangles()) {
+              visit(rect.get());
+            }
+          }
+        };
+        if (targetNet) {
+          visitNet(*targetNet);
+        } else {
+          for (const auto &net: getNets()) {
+            visitNet(*net);
+          }
+        }
+      }
+    }
+
     void checkMetalSpacing();
     frCoord checkMetalSpacing_getMaxSpcVal(frLayerNum layerNum);
     void myBloat(const gtl::rectangle_data<frCoord> &rect, frCoord val, box_t &box);
-    void checkMetalSpacing_main(gcRect* rect);
+    void checkMetalSpacing_main(gcRect* rect, RectangleHits &hits);
     void checkMetalSpacing_main(gcRect* rect1, gcRect* rect2);
     void checkMetalSpacing_short(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect);
     bool skipObstructionPinShort(gcRect* rect1, gcRect* rect2, const gtl::rectangle_data<frCoord> &markerRect);
@@ -281,7 +306,6 @@ namespace fr {
     void checkMinArea(gcPin* pin);
 
     void checkMetalEndOfLine();
-    void checkPinLineEnds(gcPin* pin);
     void checkLineEnd(gcSegment* edge, frSpacingEndOfLineConstraint* con);
     bool isEndOfLine(gcSegment *edge, frSpacingEndOfLineConstraint *con);
     bool hasParallelEdge(gcSegment *edge, frSpacingEndOfLineConstraint *con, bool &hasRoute);
@@ -295,8 +319,8 @@ namespace fr {
     void checkEndOfLinePair(gcSegment *edge1, gcSegment *edge2, frSpacingEndOfLineConstraint *con);
 
     void checkCutSpacing();
-    void checkCutSpacing_main(gcRect* rect);
-    void checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* con);
+    void checkCutSpacing_main(gcRect* rect, RectangleHits &hits);
+    void checkCutSpacing_main(gcRect* rect, frCutSpacingConstraint* con, RectangleHits &hits);
     bool checkCutSpacing_main_hasAdjCuts(gcRect* rect, frCutSpacingConstraint* con);
     frCoord checkCutSpacing_getMaxSpcVal(frCutSpacingConstraint* con);
     void checkCutSpacing_main(gcRect* ptr1, gcRect* ptr2, frCutSpacingConstraint* con);

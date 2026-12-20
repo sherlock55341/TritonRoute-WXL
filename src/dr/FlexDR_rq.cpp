@@ -27,6 +27,7 @@
  */
 
 #include "dr/FlexDR.h"
+#include "db/infra/frPointerOutputIterator.h"
 
 using namespace std;
 using namespace fr;
@@ -192,10 +193,8 @@ void FlexDRWorkerRegionQuery::remove(drConnFig* connFig) {
 }
 
 void FlexDRWorkerRegionQuery::query(const frBox &box, frLayerNum layerNum, vector<drConnFig*> &result) {
-  vector<rq_rptr_value_t<drConnFig> > temp;
   box_t boostb = box_t(point_t(box.left(), box.bottom()), point_t(box.right(), box.top()));
-  shapes.at(layerNum).query(bgi::intersects(boostb), back_inserter(temp));
-  transform(temp.begin(), temp.end(), back_inserter(result), [](auto &kv) {return kv.second;});
+  shapes.at(layerNum).query(bgi::intersects(boostb), detail::makePointerOutputIterator(result));
 }
 
 void FlexDRWorkerRegionQuery::query(const frBox &box, frLayerNum layerNum, vector<rq_rptr_value_t<drConnFig> > &result) {

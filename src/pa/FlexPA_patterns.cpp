@@ -52,12 +52,11 @@ void FlexPA::genPatterns(const std::vector<std::pair<frPin*, frInstTerm*> > &pin
   int numNode = (pins.size() + 2) * maxAccessPointSize;
   int numEdge = numNode * maxAccessPointSize;
 
-  std::vector<FlexDPNode> nodes(numNode);
-  std::vector<int> vioEdge(numEdge, -1);
-  // moved for mt
   std::set<std::vector<int> > instAccessPatterns;
   std::set<std::pair<int, int> > usedAccessPoints;
   std::set<std::pair<int, int> > violAccessPoints;
+  frTransform xform;
+  uniqueInstances[currUniqueInstIdx]->getUpdatedXform(xform, true);
 
   if (enableOutput) {
     auto &[pin, instTerm] = pins[0];
@@ -65,53 +64,36 @@ void FlexPA::genPatterns(const std::vector<std::pair<frPin*, frInstTerm*> > &pin
     cout << "generate access pattern for uniqueInst" << currUniqueInstIdx << " (" << inst->getName() << ")\n";
   }
 
-  genPatterns_init(nodes, pins, instAccessPatterns, usedAccessPoints, violAccessPoints, maxAccessPointSize);
-  int numValidPattern = 0;
-  for (int i = 0; i < ACCESS_PATTERN_END_ITERATION_NUM; i++) {
-    genPatterns_reset(nodes, pins, maxAccessPointSize);
-    genPatterns_perform(nodes, pins, vioEdge, usedAccessPoints, violAccessPoints, currUniqueInstIdx, maxAccessPointSize);
-    bool isValid = false;
-    if (genPatterns_commit(nodes, pins, isValid, instAccessPatterns, usedAccessPoints, violAccessPoints, currUniqueInstIdx, maxAccessPointSize)) {
-      if (isValid) {
-        numValidPattern++;
-      } else {
-        if (enableOutput) {
-          genPatterns_print_debug(nodes, pins, maxAccessPointSize);
-        }
-      }
-    } else {
-      break;
-    }
-  }
-
-  // try reverse order if no valid pattern
-  if (numValidPattern == 0) {
-    auto reversedPins = pins;
-    reverse(reversedPins.begin(), reversedPins.end());
-
+  auto tryOrder = [&](const auto &orderedPins) {
     std::vector<FlexDPNode> nodes(numNode);
     std::vector<int> vioEdge(numEdge, -1);
-
-    genPatterns_init(nodes, reversedPins, instAccessPatterns, usedAccessPoints, violAccessPoints, maxAccessPointSize);
-    for (int i = 0; i < ACCESS_PATTERN_END_ITERATION_NUM; i++) {
-      genPatterns_reset(nodes, reversedPins, maxAccessPointSize);
-      genPatterns_perform(nodes, reversedPins, vioEdge, usedAccessPoints, violAccessPoints, currUniqueInstIdx, maxAccessPointSize);
+    genPatterns_init(nodes, orderedPins, instAccessPatterns, usedAccessPoints,
+                     violAccessPoints, maxAccessPointSize);
+    bool found = false;
+    for (int i = 0; i < ACCESS_PATTERN_END_ITERATION_NUM; ++i) {
+      genPatterns_reset(nodes, orderedPins, maxAccessPointSize);
+      genPatterns_perform(nodes, orderedPins, vioEdge, usedAccessPoints, violAccessPoints,
+                          maxAccessPointSize, xform);
       bool isValid = false;
-      if (genPatterns_commit(nodes, reversedPins, isValid, instAccessPatterns, usedAccessPoints, violAccessPoints, currUniqueInstIdx, maxAccessPointSize)) {
-        if (isValid) {
-          numValidPattern++;
-        } else {
-          if (enableOutput) {
-            genPatterns_print_debug(nodes, reversedPins, maxAccessPointSize);
-          }
-        }
-      } else {
+      if (!genPatterns_commit(nodes, orderedPins, isValid, instAccessPatterns, usedAccessPoints,
+                              violAccessPoints, currUniqueInstIdx, maxAccessPointSize)) {
         break;
       }
+      if (isValid) {
+        found = true;
+      } else if (enableOutput) {
+        genPatterns_print_debug(nodes, orderedPins, maxAccessPointSize);
+      }
     }
-  }
+    return found;
+  };
 
-  if (numValidPattern == 0) {
+  // Finish collecting every valid pattern before deciding whether to retry.
+  if (tryOrder(pins)) {
+    return;
+  }
+  const std::vector<std::pair<frPin*, frInstTerm*>> reversedPins(pins.rbegin(), pins.rend());
+  if (!tryOrder(reversedPins)) {
     auto inst = pins[0].second->getInst();
     cout << "Error: no valid pattern for unique instance "
          << inst->getName() <<", refBlock is "
@@ -243,8 +225,8 @@ void FlexPA::genPatterns_perform(std::vector<FlexDPNode> &nodes,
                                  std::vector<int> &vioEdges,
                                  std::set<std::pair<int, int> > &usedAccessPoints,
                                  std::set<std::pair<int, int> > &violAccessPoints,
-                                 int currUniqueInstIdx,
-                                 int maxAccessPointSize) {
+                                 int maxAccessPointSize,
+                                 const frTransform &xform) {
   bool enableOutput = false;
   if (enableOutput) {
     cout << "  perform\n" << flush;
@@ -264,7 +246,7 @@ void FlexPA::genPatterns_perform(std::vector<FlexDPNode> &nodes,
           continue;
         }
 
-        int edgeCost = getEdgeCost(prevNodeIdx, currNodeIdx, nodes, pins, vioEdges, usedAccessPoints, violAccessPoints, currUniqueInstIdx, maxAccessPointSize);
+        int edgeCost = getEdgeCost(prevNodeIdx, currNodeIdx, nodes, pins, vioEdges, usedAccessPoints, violAccessPoints, maxAccessPointSize, xform);
         if (currNode.getPathCost() == std::numeric_limits<int>::max() ||
             currNode.getPathCost() > prevNode.getPathCost() + edgeCost) {
           currNode.setPathCost(prevNode.getPathCost() + edgeCost);
@@ -282,8 +264,8 @@ int FlexPA::getEdgeCost(int prevNodeIdx,
                         std::vector<int> &vioEdges,
                         std::set<std::pair<int, int> > &usedAccessPoints,
                         std::set<std::pair<int, int> > &violAccessPoints,
-                        int currUniqueInstIdx,
-                        int maxAccessPointSize) {
+                        int maxAccessPointSize,
+                        const frTransform &xform) {
   int edgeCost = 0;
   int prevIdx1, prevIdx2, currIdx1, currIdx2;
   getNestedIdx(prevNodeIdx, prevIdx1, prevIdx2, maxAccessPointSize);
@@ -298,9 +280,6 @@ int FlexPA::getEdgeCost(int prevNodeIdx,
   if (vioEdges[edgeIdx] != -1) {
     hasVio = (vioEdges[edgeIdx] == 1);
   } else {
-    auto &currUniqueInst = uniqueInstances[currUniqueInstIdx];
-    frTransform xform;
-    currUniqueInst->getUpdatedXform(xform, true);
     // check DRC
     vector<pair<frConnFig*, frBlockObject*> > objs;
     auto &[pin1, instTerm1] = pins[prevIdx1];

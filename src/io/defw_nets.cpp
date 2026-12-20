@@ -61,6 +61,64 @@ int nondefRulef(defrCallbackType_e c, const char* ruleName, defiUserData ud) {
   return 0;
 }
 
+static bool writeRouteFigure(const frConnFig* connFig, int& cnt) {
+  if (cnt == 0) {
+    fprintf(fout, "  + ROUTED ");
+  } else {
+    fprintf(fout, "    NEW ");
+  }
+  if (connFig->typeId() == frcPathSeg) {
+    auto pathSeg = static_cast<const frPathSeg*>(connFig);
+    auto layerName = userData->getTech()->getLayer(pathSeg->getLayerNum())->getName();
+    fprintf(fout, "%s", layerName.c_str());
+    frPoint begin, end;
+    frSegStyle segStyle;
+    pathSeg->getPoints(begin, end);
+
+    pathSeg->getStyle(segStyle);
+    if (segStyle.getBeginStyle() == frEndStyle(frcExtendEndStyle)) {
+      fprintf(fout, " ( %d %d )", begin.x(), begin.y());
+    } else if (segStyle.getBeginStyle() == frEndStyle(frcTruncateEndStyle)) {
+      fprintf(fout, " ( %d %d 0 )", begin.x(), begin.y());
+    } else if (segStyle.getBeginStyle() == frEndStyle(frcVariableEndStyle)) {
+      fprintf(fout, " ( %d %d %d )", begin.x(), begin.y(), segStyle.getBeginExt());
+    }
+    if (segStyle.getEndStyle() == frEndStyle(frcExtendEndStyle)) {
+      fprintf(fout, " ( %d %d )", end.x(), end.y());
+    } else if (segStyle.getEndStyle() == frEndStyle(frcTruncateEndStyle)) {
+      fprintf(fout, " ( %d %d 0 )", end.x(), end.y());
+    } else if (segStyle.getEndStyle() == frEndStyle(frcVariableEndStyle)) {
+      fprintf(fout, " ( %d %d %d )", end.x(), end.y(), segStyle.getEndExt());
+    }
+    fprintf(fout, "\n");
+  } else if (connFig->typeId() == frcVia) {
+    auto via = static_cast<const frVia*>(connFig);
+    auto layerName = userData->getTech()->getLayer(via->getViaDef()->getLayer1Num())->getName();
+    auto viaName = via->getViaDef()->getName();
+    frPoint origin;
+    via->getOrigin(origin);
+    fprintf(fout, "%s ( %d %d ) %s\n",
+            layerName.c_str(),
+            origin.x(), origin.y(), viaName.c_str());
+  } else if (connFig->typeId() == frcPatchWire) {
+    auto pwire = static_cast<const frPatchWire*>(connFig);
+    auto layerName = userData->getTech()->getLayer(pwire->getLayerNum())->getName();
+    frPoint origin;
+    frBox offsetBox;
+    pwire->getOrigin(origin);
+    pwire->getOffsetBox(offsetBox);
+    fprintf(fout, "%s ( %d %d ) RECT ( %d %d %d %d )\n",
+            layerName.c_str(),
+            origin.x(), origin.y(),
+            offsetBox.left(), offsetBox.bottom(), offsetBox.right(), offsetBox.top());
+  } else {
+    std::cout <<"Error: unknown drt type" <<std::endl;
+    return false;
+  }
+  ++cnt;
+  return true;
+}
+
 int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
   // For net and special net.
   int        i, j, k, w, x, y, z, count, newLayer;
@@ -97,68 +155,30 @@ int netf(defrCallbackType_e c, defiNet* net, defiUserData ud) {
   int cnt = 0;
   fprintf(fout, "\n");
 
-  if (true) {
-    if (userData->connFigs.find(net->name()) == userData->connFigs.end()) {
-    } else {
-      for (auto &connFig: userData->connFigs.at(net->name())) {
-        if (cnt == 0) {
-          fprintf(fout, "  + ROUTED ");
-        } else {
-          fprintf(fout, "    NEW ");
-        }
-        if (connFig->typeId() == frcPathSeg) {
-          auto pathSeg = std::dynamic_pointer_cast<frPathSeg>(connFig);
-          auto layerName = userData->getTech()->getLayer(pathSeg->getLayerNum())->getName();
-          fprintf(fout, "%s", layerName.c_str());
-          frPoint begin, end;
-          frSegStyle segStyle;
-          pathSeg->getPoints(begin, end);
-
-            pathSeg->getStyle(segStyle);
-            if (segStyle.getBeginStyle() == frEndStyle(frcExtendEndStyle)) {
-              fprintf(fout, " ( %d %d )", begin.x(), begin.y());
-            } else if (segStyle.getBeginStyle() == frEndStyle(frcTruncateEndStyle)) {
-              fprintf(fout, " ( %d %d 0 )", begin.x(), begin.y());
-            } else if (segStyle.getBeginStyle() == frEndStyle(frcVariableEndStyle)) {
-              fprintf(fout, " ( %d %d %d )", begin.x(), begin.y(), segStyle.getBeginExt());
-            } else {
-              ;
-            }
-            if (segStyle.getEndStyle() == frEndStyle(frcExtendEndStyle)) {
-              fprintf(fout, " ( %d %d )", end.x(), end.y());
-            } else if (segStyle.getEndStyle() == frEndStyle(frcTruncateEndStyle)) {
-              fprintf(fout, " ( %d %d 0 )", end.x(), end.y());
-            } else if (segStyle.getEndStyle() == frEndStyle(frcVariableEndStyle)) {
-              fprintf(fout, " ( %d %d %d )", end.x(), end.y(), segStyle.getEndExt());
-            } else {
-              ;
-            }
-          fprintf(fout, "\n");
-        } else if (connFig->typeId() == frcVia) {
-          auto via = std::dynamic_pointer_cast<frVia>(connFig);
-          auto layerName = userData->getTech()->getLayer(via->getViaDef()->getLayer1Num())->getName();
-          auto viaName = via->getViaDef()->getName();
-          frPoint origin;
-          via->getOrigin(origin);
-          fprintf(fout, "%s ( %d %d ) %s\n",
-                  layerName.c_str(),
-                  origin.x(), origin.y(), viaName.c_str());
-        } else if (connFig->typeId() == frcPatchWire) {
-          auto pwire = std::dynamic_pointer_cast<frPatchWire>(connFig);
-          auto layerName = userData->getTech()->getLayer(pwire->getLayerNum())->getName();
-          frPoint origin;
-          frBox offsetBox;
-          pwire->getOrigin(origin);
-          pwire->getOffsetBox(offsetBox);
-          fprintf(fout, "%s ( %d %d ) RECT ( %d %d %d %d )\n",
-                  layerName.c_str(),
-                  origin.x(), origin.y(),
-                  offsetBox.left(), offsetBox.bottom(), offsetBox.right(), offsetBox.top());
-        } else {
-          std::cout <<"Error: unknown drt type" <<std::endl;
-          return 1;
-        }
-        cnt++;
+  const auto ta = userData->connFigs.find(net->name());
+  if (ta != userData->connFigs.end()) {
+    for (const auto& fig : ta->second) {
+      if (!writeRouteFigure(fig.get(), cnt)) {
+        return 1;
+      }
+    }
+  }
+  const auto range = userData->routedNets.equal_range(net->name());
+  for (auto it = range.first; it != range.second; ++it) {
+    const auto& routed = *it->second;
+    for (const auto& shape : routed.getShapes()) {
+      if (shape->typeId() == frcPathSeg && !writeRouteFigure(shape.get(), cnt)) {
+        return 1;
+      }
+    }
+    for (const auto& via : routed.getVias()) {
+      if (!writeRouteFigure(via.get(), cnt)) {
+        return 1;
+      }
+    }
+    for (const auto& patch : routed.getPatchWires()) {
+      if (!writeRouteFigure(patch.get(), cnt)) {
+        return 1;
       }
     }
   }

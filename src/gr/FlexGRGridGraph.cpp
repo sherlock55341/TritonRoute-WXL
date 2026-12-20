@@ -34,11 +34,8 @@ using namespace std;
 using namespace fr;
 
 void FlexGRGridGraph::init() {
-  bool enableOutput = false;
-  auto gCellPatterns = getDesign()->getTopBlock()->getGCellPatterns();
-  xgp = &(gCellPatterns.at(0));
-  ygp = &(gCellPatterns.at(1));
-
+  // Validate both grid axes before changing any worker state.
+  getDesign()->getTopBlock()->getGCellPatterns().at(1);
   initCoords();
   initGrids();
   initEdges();

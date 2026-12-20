@@ -74,13 +74,12 @@ void FlexGridGraph::initializeCells(const map<frCoord, map<frLayerNum, frTrackPa
   bits.clear();
   bits.resize(xDim*yDim*zDim, 0);
   astarCosts.clear();
-  prevDirs.clear();
   srcs.clear();
   dsts.clear();
   if (storage == AStarStorage::allocate) {
     astarCosts.resize(bits.size(), UINT_MAX);
   }
-  prevDirs.resize(xDim*yDim*zDim*3, 0);
+  initPrevDirs(bits.size());
   srcs.resize(xDim*yDim*zDim, 0);
   dsts.resize(xDim*yDim*zDim, 0);
   guides.clear();
@@ -118,212 +117,84 @@ void FlexGridGraph::initEdges(const map<frCoord, map<frLayerNum, frTrackPattern*
                               const map<frCoord, map<frLayerNum, frTrackPattern* > > &yMap,
                               const map<frLayerNum, frPrefRoutingDirEnum> &zMap,
                               const frBox &bbox, bool initDR) {
-  bool enableOutput = false;
-  frMIdx xDim, yDim, zDim;
-  getDim(xDim, yDim, zDim);
-  // initialize grid graph
-  frMIdx xIdx = 0, yIdx = 0, zIdx = 0;
-  bool flag = false;
-
-  // add cost to out-of-die edge
-
-  const bool useNonPreferredTracks = getTech()->useNonPreferredTracks();
-  for (auto &[layerNum, dir]: zMap) {
-    const bool routingLayerEnabled = layerNum >= getTech()->bottomRoutingLayer()
-                                 && layerNum <= getTech()->topRoutingLayer();
-    frLayerNum nonPrefLayerNum;
-    if (layerNum + 2 <= getTech()->getTopLayerNum()) {
-      nonPrefLayerNum = layerNum + 2;
-    } else if (layerNum - 2 >= getTech()->getBottomLayerNum()) {
-      nonPrefLayerNum = layerNum - 2;
-    } else {
-      nonPrefLayerNum = layerNum;
+  // A missing layer and a null track pattern are different. The latter
+  // represents an off-grid coordinate that may be usable at extra cost.
+  struct Crossing {
+    bool upper;
+    bool offGrid;
+    bool nonPreferred;
+  };
+  vector<Crossing> crossings;
+  crossings.reserve(max(xMap.size(), yMap.size()));
+  const auto* tech = getTech();
+  frMIdx z = -1;
+  for (const auto& [layer, direction] : zMap) {
+    ++z;
+    const bool horizontal = direction == frcHorzPrefRoutingDir;
+    if (!horizontal && direction != frcVertPrefRoutingDir) {
+      continue;
     }
-    yIdx = 0;
-    for (auto &[yCoord, ySubMap]: yMap) {
-      auto yIt  = ySubMap.find(layerNum);
-      auto yIt2 = ySubMap.find(layerNum+2);
-      auto yIt3 = ySubMap.find(nonPrefLayerNum);
-      bool yFound  = (yIt != ySubMap.end());
-      bool yFound2 = (yIt2 != ySubMap.end());
-      bool yFound3 = (yIt3 != ySubMap.end());
-      xIdx = 0;
-      for (auto &[xCoord, xSubMap]: xMap) {
-        auto xIt  = xSubMap.find(layerNum);
-        auto xIt2 = xSubMap.find(layerNum+2);
-        auto xIt3 = xSubMap.find(nonPrefLayerNum);
-        bool xFound  = (xIt != xSubMap.end());
-        bool xFound2 = (xIt2 != xSubMap.end());
-        bool xFound3 = (xIt3 != xSubMap.end());
+    const bool enabled = layer >= tech->bottomRoutingLayer() && layer <= tech->topRoutingLayer();
+    const bool allowNonPreferred = enabled && tech->useNonPreferredTracks();
+    const auto upper = layer + 2;
+    const auto adjacent = upper <= tech->getTopLayerNum() ? upper :
+                          (layer - 2 >= tech->getBottomLayerNum() ? layer - 2 : layer);
+    const bool onGridOnly = tech->getLayer(layer)->getLef58RightWayOnGridOnlyConstraint() != nullptr;
+    const bool adjacentOnGridOnly = tech->getLayer(adjacent)->getLef58RightWayOnGridOnlyConstraint() != nullptr;
 
-        // add cost to out-of-die edge
-        bool outOfDiePlanar = false;
-        bool outOfDieVia    = false;
-        // add edge for preferred direction
-        if (dir == frcHorzPrefRoutingDir && yFound) {
-          if (routingLayerEnabled) {
-            if (enableOutput) {
-              if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::E)) {
-                cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) already set" <<endl;
-              }
-            }
-            if (getTech()->getLayer(layerNum)->getLef58RightWayOnGridOnlyConstraint() == nullptr || yIt->second != nullptr) {
-              flag = addEdge(xIdx, yIdx, zIdx, frDirEnum::E, bbox, initDR);
-              if (yIt->second == nullptr || outOfDiePlanar) {
-                setGridCostE(xIdx, yIdx, zIdx);
-              }
-              if (enableOutput) {
-                if (!flag) {
-                  cout <<"edge out of bound (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E)" <<endl;
-                } else if (!hasEdge(xIdx, yIdx, zIdx, frDirEnum::E)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) not set" <<endl;
-                } else {
-                  if (hasGridCostE(xIdx, yIdx, zIdx) != ((yIt->second || outOfDiePlanar) ? false : true)) {
-                    cout <<"check edge cost failed (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) != 1" <<endl;
-                  }
-                  cout <<"add edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E)" <<endl;
-                }
-              }
-            }
-          }
-          // via to upper layer
-          if (xFound2) {
-            if (enableOutput) {
-              if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::U)) {
-                cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U) already set" <<endl;
-              }
-            }
-            if ((getTech()->getLayer(layerNum)->getLef58RightWayOnGridOnlyConstraint() != nullptr && yIt->second == nullptr) || 
-                (getTech()->getLayer(nonPrefLayerNum)->getLef58RightWayOnGridOnlyConstraint() != nullptr && xIt2->second == nullptr)) {
-              ;
-            } else {
-              flag = addEdge(xIdx, yIdx, zIdx, frDirEnum::U, bbox, initDR);
-              bool condition = (yIt->second == nullptr || xIt2->second == nullptr);
-              if (condition || outOfDieVia) {
-                setGridCostU(xIdx, yIdx, zIdx);
-              }
-              if (enableOutput) {
-                if (!flag) {
-                  cout <<"edge out of bound (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U)" <<endl;
-                } else if (!hasEdge(xIdx, yIdx, zIdx, frDirEnum::U)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U) not set" <<endl;
-                } else {
-                  cout <<"add edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U)" <<endl;
-                }
-              }
-            }
-          }
-        } else if (dir == frcVertPrefRoutingDir && xFound) {
-          if (routingLayerEnabled) {
-            if (enableOutput) {
-              if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
-                cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) already set" <<endl;
-              }
-            }
-            if (getTech()->getLayer(layerNum)->getLef58RightWayOnGridOnlyConstraint() == nullptr || xIt->second != nullptr) {
-              flag = addEdge(xIdx, yIdx, zIdx, frDirEnum::N, bbox, initDR);
-              if (xIt->second == nullptr || outOfDiePlanar) {
-                setGridCostN(xIdx, yIdx, zIdx);
-              }
-              if (enableOutput) {
-                if (!flag) {
-                  cout <<"edge out of bound (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N)" <<endl;
-                } else if (!hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) not set" <<endl;
-                } else {
-                  if (hasGridCostN(xIdx, yIdx, zIdx) != ((xIt->second || outOfDiePlanar) ? false : true)) {
-                    cout <<"check edge cost failed (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) != 1" <<endl;
-                  }
-                  cout <<"add edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N)" <<endl;
+    // Resolve each crossing once per layer, then walk contiguous cells in
+    // the grid's preferred direction. Each cell owns its E, N and U bits.
+    const auto& tracks = horizontal ? yMap : xMap;
+    const auto& perpendicular = horizontal ? xMap : yMap;
+    crossings.clear();
+    for (const auto& entry : perpendicular) {
+      const auto& layers = entry.second;
+      const auto it = layers.find(upper);
+      const bool found = it != layers.end();
+      const bool offGrid = found && it->second == nullptr;
+      const bool nonPreferred = allowNonPreferred &&
+                                (adjacent == upper ? found : layers.count(adjacent) != 0);
+      crossings.push_back({found && (!offGrid || !adjacentOnGridOnly), offGrid, nonPreferred});
+    }
 
-                }
-              }
-            }
-          }
-          // via to upper layer
-          if (yFound2) {
-            if (enableOutput) {
-              if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::U)) {
-                cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U) already set" <<endl;
-              }
-            }
-            if ((getTech()->getLayer(layerNum)->getLef58RightWayOnGridOnlyConstraint() != nullptr && xIt->second == nullptr) || 
-                (getTech()->getLayer(nonPrefLayerNum)->getLef58RightWayOnGridOnlyConstraint() != nullptr && yIt2->second == nullptr)) {
-              ;
+    frMIdx track = -1;
+    for (const auto& entry : tracks) {
+      ++track;
+      const auto it = entry.second.find(layer);
+      const bool offGrid = it != entry.second.end() && it->second == nullptr;
+      const bool usable = it != entry.second.end() && (!offGrid || !onGridOnly);
+      for (frMIdx along = 0; along < static_cast<frMIdx>(crossings.size()); ++along) {
+        const auto x = horizontal ? along : track;
+        const auto y = horizontal ? track : along;
+        const auto& crossing = crossings[along];
+        if (usable && enabled) {
+          addEdge(x, y, z, horizontal ? frDirEnum::E : frDirEnum::N, bbox, initDR);
+          if (offGrid) {
+            if (horizontal) {
+              setGridCostE(x, y, z);
             } else {
-              flag = addEdge(xIdx, yIdx, zIdx, frDirEnum::U, bbox, initDR);
-              bool condition = (yIt2->second == nullptr || xIt->second == nullptr);
-              if (condition || outOfDieVia) {
-                setGridCostU(xIdx, yIdx, zIdx);
-              }
-              if (enableOutput) {
-                if (!flag) {
-                  cout <<"edge out of bound (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U)" <<endl;
-                } else if (!hasEdge(xIdx, yIdx, zIdx, frDirEnum::U)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U) not set" <<endl;
-                } else {
-                  cout <<"add edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", U)" <<endl;
-                }
-              }
+              setGridCostN(x, y, z);
             }
           }
         }
-        // get non pref track layer --> use upper layer pref dir track if possible
-        if (useNonPreferredTracks) {
-          // add edge for non-preferred direction
-          // vertical non-pref track
-          if (dir == frcHorzPrefRoutingDir && xFound3) {
-            if (routingLayerEnabled) {
-              if (enableOutput) {
-                if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) already set" <<endl;
-                }
-              }
-              flag = addEdge(xIdx, yIdx, zIdx, frDirEnum::N, bbox, initDR);
-              setGridCostN(xIdx, yIdx, zIdx);
-              if (enableOutput) {
-                if (!flag) {
-                  cout <<"edge out of bound (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N)" <<endl;
-                } else if (!hasEdge(xIdx, yIdx, zIdx, frDirEnum::N)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) not set" <<endl;
-                } else {
-                  if (!hasGridCostN(xIdx, yIdx, zIdx)) {
-                    cout <<"check edge cost failed (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N) != 1" <<endl;
-                  }
-                  cout <<"add edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", N)" <<endl;
-                }
-              }
-            }
-          // horizontal non-pref track
-          } else if (dir == frcVertPrefRoutingDir && yFound3) {
-            if (routingLayerEnabled) {
-              if (enableOutput) {
-                if (hasEdge(xIdx, yIdx, zIdx, frDirEnum::E)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) already set" <<endl;
-                }
-              }
-              flag = addEdge(xIdx, yIdx, zIdx, frDirEnum::E, bbox, initDR);
-              setGridCostE(xIdx, yIdx, zIdx);
-              if (enableOutput) {
-                if (!flag) {
-                  cout <<"edge out of bound (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E)" <<endl;
-                } else if (!hasEdge(xIdx, yIdx, zIdx, frDirEnum::E)) {
-                  cout <<"Error: (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) not set" <<endl;
-                } else {
-                  if (!hasGridCostE(xIdx, yIdx, zIdx)) {
-                    cout <<"check edge cost failed (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E) != 1" <<endl;
-                  }
-                  cout <<"add edge (" <<xIdx <<", " <<yIdx <<", " <<zIdx <<", E)" <<endl;
-                }
-              }
-            }
+        // Via availability is independent of the planar routing range.
+        if (usable && crossing.upper) {
+          addEdge(x, y, z, frDirEnum::U, bbox, initDR);
+          if (offGrid || crossing.offGrid) {
+            setGridCostU(x, y, z);
           }
         }
-        ++xIdx;
+        if (crossing.nonPreferred) {
+          if (horizontal) {
+            addEdge(x, y, z, frDirEnum::N, bbox, initDR);
+            setGridCostN(x, y, z);
+          } else {
+            addEdge(x, y, z, frDirEnum::E, bbox, initDR);
+            setGridCostE(x, y, z);
+          }
+        }
       }
-      ++yIdx;
     }
-    ++zIdx;
   }
 }
 
